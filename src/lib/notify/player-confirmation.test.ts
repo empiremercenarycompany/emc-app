@@ -49,7 +49,7 @@ describe("player confirmation template", () => {
       "Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does. Nothing has been charged yet.",
     );
     expect(message.text).toContain(
-      "Your rate: $120 a month with your Empire Strength and Fitness membership included, or $60 a month if you're a current Empire member. Staff will confirm which applies when they confirm your seat.",
+      "Your rate: $120 a month with your Empire Strength and Fitness membership included, or $60 a month if you're a current Empire member. Staff will confirm which applies when they confirm your seat. Sales tax may be added at checkout.",
     );
     expect(message.text).toContain("you go on the waitlist for it. Staff will find a Saturday time that works.");
     expect(message.text).toContain("Use this same email (recruit@example.test).");
@@ -85,7 +85,7 @@ describe("player confirmation template", () => {
   it("states the answered rate, and the writ line for any gamegrid src", () => {
     const current = renderPlayerConfirmation({ ...input, gymMember: "current", signupSrc: "gamegrid-writ" });
     expect(current.text).toContain(
-      "Your rate: $60 a month. Current Empire Strength and Fitness members pay $60 a month. Have your membership number handy? Add it. If not, leave it blank and staff will look you up.",
+      "Your rate: $60 a month. Current Empire Strength and Fitness members pay $60 a month. Have your membership number handy? Add it. If not, leave it blank and staff will look you up. Sales tax may be added at checkout.",
     );
     expect(current.text).toContain(
       "You came in on an Enlistment Writ. Your first Game Grid paint night is on the Company after your first paid month. Bring your writ.",
@@ -94,7 +94,7 @@ describe("player confirmation template", () => {
     expect(beforeBonus).not.toMatch(/shieldmate/i);
     const former = renderPlayerConfirmation({ ...input, gymMember: "former", signupSrc: "gamegrid-poster" });
     expect(former.text).toContain(
-      "Your rate: $120 a month, the Founding Recruit Rate with your Empire Strength and Fitness membership included.",
+      "Your rate: $120 a month, the Founding Recruit Rate with your Empire Strength and Fitness membership included. Sales tax may be added at checkout.",
     );
     expect(former.text).toContain("Enlistment Writ");
     expect(renderPlayerConfirmation({ ...input, signupSrc: "friend" }).text).not.toContain("Enlistment Writ");

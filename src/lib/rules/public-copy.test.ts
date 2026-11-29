@@ -6,8 +6,13 @@ import {
   AGE_RULE,
   FAQ_COST_COPY,
   GYM_MEMBER_OPTIONS,
+  MEMBERSHIP_NUMBER_STAFF,
+  PLAN_LABEL_MEMBER,
+  PLAN_LABEL_STANDARD,
   PRICE_ONE_LINE,
+  SALES_TAX_NOTE,
   SCHEDULE_PRICE_COPY,
+  VERIFY_MEMBERSHIP_NOTE,
   confirmationRateLine,
   gamegridLead,
   gamegridWritLine,
@@ -24,12 +29,27 @@ describe("public payment and age copy", () => {
     expect(SCHEDULE_PRICE_COPY.startsWith("Founding Recruit Rate: $120/month")).toBe(true);
     expect(SCHEDULE_PRICE_COPY.indexOf("$120/month")).toBeLessThan(SCHEDULE_PRICE_COPY.indexOf("$60/month"));
     expect(SCHEDULE_PRICE_COPY).toContain("Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.");
-    expect(PRICE_ONE_LINE).toBe("$120/month with gym membership included. Current Empire members: $60/month.");
+    expect(SCHEDULE_PRICE_COPY.endsWith(SALES_TAX_NOTE)).toBe(true);
+    expect(PRICE_ONE_LINE).toBe(
+      "$120/month with gym membership included. Current Empire members: $60/month. Sales tax may be added at checkout.",
+    );
+    expect(PRICE_ONE_LINE.indexOf("$120/month")).toBeLessThan(PRICE_ONE_LINE.indexOf("$60/month"));
+    expect(FAQ_COST_COPY.endsWith(SALES_TAX_NOTE)).toBe(true);
+    expect(FAQ_COST_COPY.indexOf("$120")).toBeLessThan(FAQ_COST_COPY.indexOf("$60"));
     expect(FAQ_COST_COPY).not.toMatch(/shieldmate/i);
     expect(GYM_MEMBER_OPTIONS.map((option) => option.id)).toEqual(["not_yet", "former", "current"]);
     expect(confirmationRateLine("former")).toContain("$120 a month");
+    expect(confirmationRateLine("former").endsWith(SALES_TAX_NOTE)).toBe(true);
+    expect(confirmationRateLine("not_yet").endsWith(SALES_TAX_NOTE)).toBe(true);
     expect(confirmationRateLine("current")).toContain("$60 a month");
+    expect(confirmationRateLine("current").endsWith(SALES_TAX_NOTE)).toBe(true);
     expect(confirmationRateLine(null)).toContain("Staff will confirm which applies");
+    expect(confirmationRateLine(null).indexOf("$120")).toBeLessThan(confirmationRateLine(null).indexOf("$60"));
+    expect(confirmationRateLine(null).endsWith(SALES_TAX_NOTE)).toBe(true);
+    expect(PLAN_LABEL_STANDARD).toBe("Gym included: $120/month. Sales tax may be added at checkout.");
+    expect(PLAN_LABEL_MEMBER).toBe("Current Empire member: $60/month. Sales tax may be added at checkout.");
+    expect(VERIFY_MEMBERSHIP_NOTE).not.toContain(SALES_TAX_NOTE);
+    expect(MEMBERSHIP_NUMBER_STAFF).not.toContain(SALES_TAX_NOTE);
     expect(gamegridLead("gamegrid-writ")).toBe(true);
     expect(gamegridLead("fb-gamegrid")).toBe(true);
     expect(gamegridLead("friend")).toBe(false);
@@ -53,6 +73,7 @@ describe("public payment and age copy", () => {
     expect(schedule).not.toContain("(18+)");
     expect(intake).toContain("Which rate is yours?");
     expect(intake).toContain("GYM_MEMBER_OPTIONS");
+    expect(intake).toContain("SALES_TAX_NOTE");
     expect(intake).not.toMatch(/shieldmate/i);
     for (const text of [schedule, intake]) {
       expect(text).not.toMatch(/pay on the Empire/i);

@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { withAutomaticTax } from "@/lib/billing/automatic-tax";
 import { WANDERLUST_ADDON } from "@/lib/billing/plans";
 import { PriceConfigError, checkoutPlanFromKey, planLookupKey, priceOverride, type CheckoutPlan } from "@/lib/billing/price";
 import { isMissingResource, isStripeCheckoutUrl, isStripePortalUrl, portalFailureReason } from "@/lib/billing/stripe";
@@ -137,18 +138,27 @@ export async function buildMembershipCheckout(
   });
 }
 
+/** Stripe rejects customer_update once the customer id is gone. */
+function checkoutParamsWithoutCustomer(
+  params: Stripe.Checkout.SessionCreateParams,
+): Stripe.Checkout.SessionCreateParams {
+  const retry: Stripe.Checkout.SessionCreateParams = { ...params };
+  delete retry.customer;
+  delete retry.customer_update;
+  return retry;
+}
+
 /** A deleted customer is retried once without that id. Card data stays on Stripe. */
 export async function createHostedCheckout(
   stripe: Stripe,
   params: Stripe.Checkout.SessionCreateParams,
 ): Promise<Stripe.Checkout.Session> {
+  const sessionParams = withAutomaticTax(params);
   try {
-    return await stripe.checkout.sessions.create(params);
+    return await stripe.checkout.sessions.create(sessionParams);
   } catch (error) {
-    if (!params.customer || !isMissingResource(error)) throw error;
-    const retry = { ...params };
-    delete retry.customer;
-    return stripe.checkout.sessions.create(retry);
+    if (!sessionParams.customer || !isMissingResource(error)) throw error;
+    return stripe.checkout.sessions.create(checkoutParamsWithoutCustomer(sessionParams));
   }
 }
 

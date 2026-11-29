@@ -5,17 +5,24 @@
 export const PAYMENT_STEP =
   "Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.";
 
+/** Short tax note for a price a player sees. Not a refund promise. */
+export const SALES_TAX_NOTE = "Sales tax may be added at checkout.";
+
 /** Schedule price note. $120 is first. $60 is only for a current Empire member. */
 export const SCHEDULE_PRICE_COPY =
   "Founding Recruit Rate: $120/month with your Empire Strength and Fitness membership included, or $60/month if you're already a current Empire member. " +
-  PAYMENT_STEP;
+  PAYMENT_STEP +
+  " " +
+  SALES_TAX_NOTE;
 
 /** One-line price anywhere else in the app. */
-export const PRICE_ONE_LINE = "$120/month with gym membership included. Current Empire members: $60/month.";
+export const PRICE_ONE_LINE =
+  "$120/month with gym membership included. Current Empire members: $60/month. " + SALES_TAX_NOTE;
 
 /** Codex FAQ cost entry. No Shieldmate mention. */
 export const FAQ_COST_COPY =
-  "$120 a month with your Empire Strength and Fitness membership included, or $60 a month if you're a current Empire member. Month to month, cancel anytime.";
+  "$120 a month with your Empire Strength and Fitness membership included, or $60 a month if you're a current Empire member. Month to month, cancel anytime. " +
+  SALES_TAX_NOTE;
 
 export const GYM_MEMBER_OPTIONS = [
   { id: "not_yet", label: "I'm not an Empire member yet: $120/month, gym membership included" },
@@ -32,8 +39,8 @@ export const GYM_MEMBER_HELPER = MEMBER_RATE_COPY;
 
 export const VERIFY_MEMBERSHIP_NOTE = "Verify membership before sending the $60 link.";
 
-export const PLAN_LABEL_STANDARD = "Gym included: $120/month";
-export const PLAN_LABEL_MEMBER = "Current Empire member: $60/month";
+export const PLAN_LABEL_STANDARD = `Gym included: $120/month. ${SALES_TAX_NOTE}`;
+export const PLAN_LABEL_MEMBER = `Current Empire member: $60/month. ${SALES_TAX_NOTE}`;
 
 export const PRODUCT_NAME_STANDARD = "EMC Founding Recruit Rate, gym included";
 export const PRODUCT_NAME_MEMBER = "EMC Founding Recruit Rate, current Empire members";
@@ -97,12 +104,12 @@ export function gamegridLead(src: string | null | undefined): boolean {
 
 export function confirmationRateLine(gymMember: GymMember | null): string {
   if (gymMember === "current") {
-    return `Your rate: $60 a month. ${MEMBER_RATE_COPY}`;
+    return `Your rate: $60 a month. ${MEMBER_RATE_COPY} ${SALES_TAX_NOTE}`;
   }
   if (gymMember === "former" || gymMember === "not_yet") {
-    return "Your rate: $120 a month, the Founding Recruit Rate with your Empire Strength and Fitness membership included.";
+    return `Your rate: $120 a month, the Founding Recruit Rate with your Empire Strength and Fitness membership included. ${SALES_TAX_NOTE}`;
   }
-  return "Your rate: $120 a month with your Empire Strength and Fitness membership included, or $60 a month if you're a current Empire member. Staff will confirm which applies when they confirm your seat.";
+  return `Your rate: $120 a month with your Empire Strength and Fitness membership included, or $60 a month if you're a current Empire member. Staff will confirm which applies when they confirm your seat. ${SALES_TAX_NOTE}`;
 }
 
 export function gamegridWritLine(src: string | null | undefined): string | null {

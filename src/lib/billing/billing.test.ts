@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import Stripe from "stripe";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { automaticTaxEnabled } from "@/lib/billing/automatic-tax";
 import { buildMembershipCheckout, checkoutSelection, createHostedCheckout, openBillingPortal } from "@/lib/billing/checkout";
 import { formatPeriodEnd, statusLabel } from "@/lib/billing/display";
 import { billingFlagEnabled } from "@/lib/billing/flags";
@@ -225,9 +226,149 @@ describe("billing flags and checkout", () => {
       line_items: [{ price: "price_for_emc_monthly", quantity: 1 }],
     });
     expect(session.url).toBe("https://checkout.stripe.com/c/pay/cs_test");
+    expect(created[0]).not.toHaveProperty("automatic_tax");
+    expect(created[0]).not.toHaveProperty("billing_address_collection");
+    expect(created[0]).not.toHaveProperty("customer_update");
     expect(created[1]?.customer).toBeUndefined();
+    expect(created[1]).not.toHaveProperty("customer_update");
+    expect(created[1]).not.toHaveProperty("automatic_tax");
+    expect(created[1]).not.toHaveProperty("billing_address_collection");
+  });
+
+  it("treats only the exact string 1 as Stripe Tax on", () => {
+    expect(automaticTaxEnabled("")).toBe(false);
+    expect(automaticTaxEnabled("true")).toBe(false);
+    expect(automaticTaxEnabled("TRUE")).toBe(false);
+    expect(automaticTaxEnabled("yes")).toBe(false);
+    expect(automaticTaxEnabled("1 ")).toBe(false);
+    expect(automaticTaxEnabled("1")).toBe(true);
+    vi.stubEnv("EMC_STRIPE_AUTOMATIC_TAX", "1");
+    delete process.env.EMC_STRIPE_AUTOMATIC_TAX;
+    expect(automaticTaxEnabled()).toBe(false);
+  });
+
+  it("leaves checkout params unchanged unless EMC_STRIPE_AUTOMATIC_TAX is exactly 1", async () => {
+    vi.stubEnv("EMC_STRIPE_AUTOMATIC_TAX", "true");
+    const params: Stripe.Checkout.SessionCreateParams = {
+      mode: "subscription",
+      customer: "cus_existing",
+      line_items: [{ price: "price_for_emc_monthly", quantity: 1 }],
+      success_url: "https://preview.example/profile?billing=success",
+      cancel_url: "https://preview.example/profile?billing=cancel",
+      metadata: { surface: "app", plan: "emc_monthly" },
+      discounts: [{ coupon: "shieldmate_20x2" }],
+    };
+    const seen: Stripe.Checkout.SessionCreateParams[] = [];
+    await createHostedCheckout(stripeCheckout(seen), params);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toBe(params);
+    expect(seen[0]).not.toHaveProperty("automatic_tax");
+    expect(seen[0]).not.toHaveProperty("billing_address_collection");
+    expect(seen[0]).not.toHaveProperty("customer_update");
+  });
+
+  it("calculates tax and updates an existing customer's address and name", async () => {
+    vi.stubEnv("EMC_STRIPE_AUTOMATIC_TAX", "1");
+    const params: Stripe.Checkout.SessionCreateParams = {
+      mode: "subscription",
+      customer: "cus_existing",
+      line_items: [{ price: "price_for_emc_monthly", quantity: 1 }],
+      success_url: "https://preview.example/profile?billing=success",
+      cancel_url: "https://preview.example/profile?billing=cancel",
+      metadata: { surface: "app", plan: "emc_monthly", user_id: USER },
+      discounts: [{ coupon: "shieldmate_20x2" }],
+      subscription_data: {
+        metadata: { surface: "app", plan: "emc_monthly" },
+        description: "EMC Founding Recruit Rate, current Empire members",
+      },
+    };
+    const seen: Stripe.Checkout.SessionCreateParams[] = [];
+    await createHostedCheckout(stripeCheckout(seen), params);
+    expect(seen[0]?.automatic_tax).toEqual({ enabled: true });
+    expect(seen[0]?.billing_address_collection).toBe("required");
+    expect(seen[0]?.customer).toBe("cus_existing");
+    expect(seen[0]?.customer_update).toEqual({ address: "auto", name: "auto" });
+    expect(seen[0]?.success_url).toBe(params.success_url);
+    expect(seen[0]?.cancel_url).toBe(params.cancel_url);
+    expect(seen[0]?.discounts).toEqual(params.discounts);
+    expect(seen[0]?.metadata).toEqual(params.metadata);
+    expect(seen[0]?.line_items).toEqual(params.line_items);
+    expect(seen[0]?.subscription_data).toEqual(params.subscription_data);
+    expect(params).not.toHaveProperty("automatic_tax");
+    expect(params).not.toHaveProperty("customer_update");
+  });
+
+  it("collects a billing address for tax without customer_update when there is no customer id", async () => {
+    vi.stubEnv("EMC_STRIPE_AUTOMATIC_TAX", "1");
+    const params: Stripe.Checkout.SessionCreateParams = {
+      mode: "subscription",
+      customer_email: "member@example.test",
+      line_items: [{ price: "price_for_emc_gym_monthly", quantity: 1 }],
+      success_url: "https://preview.example/profile?billing=success",
+    };
+    const seen: Stripe.Checkout.SessionCreateParams[] = [];
+    await createHostedCheckout(stripeCheckout(seen), params);
+    expect(seen[0]?.automatic_tax).toEqual({ enabled: true });
+    expect(seen[0]?.billing_address_collection).toBe("required");
+    expect(seen[0]).not.toHaveProperty("customer_update");
+    expect(seen[0]?.customer).toBeUndefined();
+    expect(seen[0]?.customer_email).toBe("member@example.test");
+    expect(seen[0]?.success_url).toBe(params.success_url);
+  });
+
+  it("drops customer_update when a deleted customer is retried with tax on", async () => {
+    vi.stubEnv("EMC_STRIPE_AUTOMATIC_TAX", "1");
+    const created: Stripe.Checkout.SessionCreateParams[] = [];
+    const stripe = {
+      checkout: {
+        sessions: {
+          create: async (params: Stripe.Checkout.SessionCreateParams) => {
+            created.push(params);
+            if (created.length === 1) {
+              const error = new Error("No such customer: cus_gone") as Error & { code: string };
+              error.code = "resource_missing";
+              throw error;
+            }
+            return { id: "cs_test", url: "https://checkout.stripe.com/c/pay/cs_test" } as Stripe.Checkout.Session;
+          },
+        },
+      },
+    } as unknown as Stripe;
+    const session = await createHostedCheckout(stripe, {
+      mode: "subscription",
+      customer: "cus_gone",
+      line_items: [{ price: "price_for_emc_monthly", quantity: 1 }],
+      success_url: "https://preview.example/profile?billing=success",
+      metadata: { plan: "emc_monthly" },
+      discounts: [{ coupon: "shieldmate_20x2" }],
+    });
+    expect(session.url).toBe("https://checkout.stripe.com/c/pay/cs_test");
+    expect(created[0]?.customer).toBe("cus_gone");
+    expect(created[0]?.customer_update).toEqual({ address: "auto", name: "auto" });
+    expect(created[0]?.automatic_tax).toEqual({ enabled: true });
+    expect(created[1]?.customer).toBeUndefined();
+    expect(created[1]).not.toHaveProperty("customer_update");
+    expect(created[1]?.automatic_tax).toEqual({ enabled: true });
+    expect(created[1]?.billing_address_collection).toBe("required");
+    expect(created[1]?.line_items).toEqual([{ price: "price_for_emc_monthly", quantity: 1 }]);
+    expect(created[1]?.success_url).toBe("https://preview.example/profile?billing=success");
+    expect(created[1]?.metadata).toEqual({ plan: "emc_monthly" });
+    expect(created[1]?.discounts).toEqual([{ coupon: "shieldmate_20x2" }]);
   });
 });
+
+function stripeCheckout(seen: Stripe.Checkout.SessionCreateParams[]): Stripe {
+  return {
+    checkout: {
+      sessions: {
+        create: async (params: Stripe.Checkout.SessionCreateParams) => {
+          seen.push(params);
+          return { id: "cs_test", url: "https://checkout.stripe.com/c/pay/cs_test" } as Stripe.Checkout.Session;
+        },
+      },
+    },
+  } as unknown as Stripe;
+}
 
 describe("stripe webhook", () => {
   afterEach(() => {
