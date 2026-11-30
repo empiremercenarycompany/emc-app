@@ -2,11 +2,15 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { SATURDAY_TABLE_COPY } from "@/content/saturday-tables";
+import { formatMuster } from "./dates";
+import { nextSessionCopy } from "./table-sessions";
 import {
   askStaffMailto,
   buildSaturdayHall,
   emailAskedLine,
   hallForApp,
+  hallSessionLine,
+  nextHallSessionDate,
   nextPairTable,
   normalizeTimeslotId,
   seatLine,
@@ -117,6 +121,26 @@ describe("saturday hall", () => {
     expect(href).toContain(`subject=${encodeURIComponent("Shieldmate seats")}`);
     expect(href).toContain(`body=${encodeURIComponent(label)}`);
     expect(decodeURIComponent(href)).not.toContain("18+");
+  });
+
+  it("picks the next hall date the schedule list already shows", () => {
+    const starts = hallForApp([], false).map((table) => table.startsOn);
+    expect(nextHallSessionDate(starts, "2026-11-30")).toBe("2027-01-02");
+    expect(nextHallSessionDate(starts, "2027-01-02")).toBe("2027-01-02");
+    expect(nextHallSessionDate(starts, "2027-01-03")).toBe("2027-01-09");
+    expect(nextHallSessionDate(starts, "2027-01-09T18:00:00")).toBe("2027-01-09");
+    expect(nextHallSessionDate(starts, "2027-01-10")).toBeNull();
+    expect(nextHallSessionDate(["not-a-date", ""], "2026-11-30")).toBeNull();
+    expect(hallSessionLine("2027-01-02")).toBe(`Saturday, ${SATURDAY_TABLE_COPY.dateHead["2027-01-02"]}`);
+    expect(hallSessionLine("2027-01-09")).toBe(`Saturday, ${SATURDAY_TABLE_COPY.dateHead["2027-01-09"]}`);
+    expect(hallSessionLine("2028-06-03")).toBe(`${formatMuster("2028-06-03")}, 2028`);
+    expect(nextSessionCopy(hallSessionLine("2027-01-02"))).toBe("Next session: Saturday, Jan 2, 2027");
+    const schedule = readFileSync(path.join(ROOT, "src/app/schedule/page.tsx"), "utf8");
+    expect(schedule).toContain("nextHallSessionDate");
+    expect(schedule).toContain("hall.map((table) => table.startsOn)");
+    expect(schedule).toContain("viewer.userId");
+    expect(schedule).not.toContain("January 2, 2027");
+    expect(schedule).not.toContain("Jan 2, 2027");
   });
 
   it("uses the locked email sentence", () => {

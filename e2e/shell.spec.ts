@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { ENLIST_BACKSTORY_PROMPT, ENLIST_CITY_BLURB } from "../src/content/enlist";
+import { COMPANY_ZONE, calendarDate, formatDate } from "../src/lib/rules/dates";
+import { hallForApp, hallSessionLine, nextHallSessionDate } from "../src/lib/rules/saturday-tables";
+import { nextSessionCopy } from "../src/lib/rules/table-sessions";
 
 test("barracks shows the company lines", async ({ page }) => {
   await page.goto("/");
@@ -7,6 +10,7 @@ test("barracks shows the company lines", async ({ page }) => {
   await expect(page.getByText("Train. Record. Advance.")).toHaveCount(0);
   await expect(page.getByText("Your week shapes your character and the story.")).toHaveCount(0);
   await expect(page.getByText("Go forth and conquer.")).toBeVisible();
+  await expect(page.locator("footer a[href='/terms']")).toContainText("effective January 2, 2027");
   await expect(page.locator("img[src='/brand/EMC_logo_master-app-mark-dark_2026-11-13_FINAL.svg']").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Join the Company" })).toBeVisible();
 });
@@ -180,7 +184,12 @@ test("the old calendar route opens the schedule", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Schedule", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Calendar", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Next session" })).toBeVisible();
-  await expect(page.getByText("Next session: Not posted yet. Sessions are every other Saturday.")).toBeVisible();
+  const today = formatDate(calendarDate(new Date(), COMPANY_ZONE));
+  const guestStart = nextHallSessionDate(
+    hallForApp([], false).map((table) => table.startsOn),
+    today,
+  );
+  await expect(page.getByText(nextSessionCopy(guestStart ? hallSessionLine(guestStart) : null))).toBeVisible();
   await expect(page.getByText(/^Today,/)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Pick your Saturday table" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Company calendar" })).toBeVisible();
