@@ -99,7 +99,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "goals",
     show: "Goals are the work of the Company. Sleep, meals, a mental aim, a social one, written down, with a shape, not just a hope. Plain on purpose. Fancy boards get ignored.",
     why: "A written goal is easier to keep, and it's what feeds that part of your character's growth. A vague \"I studied\" gives us nothing I can use.",
-    how: "Goals is on the bottom bar, or Open goals from the Barracks. Choose your Constitution habit, then Log this week. Add a mental goal or a Charisma goal, write it so it's clear, measurable, and has a by-when, and mark it Done when you meet it. Longer goals show up here later, when you're ready for them.",
+    how: "Goals is on the bottom bar, or Open goals from the Barracks. Choose your Constitution habit, then Log this week. Add a mental goal or a Charisma goal, answer each part so the goal says what you will do, how you will know, and the day it is due, and mark it Done when you meet it. Longer goals show up here later, when you're ready for them.",
   },
   {
     id: "work",

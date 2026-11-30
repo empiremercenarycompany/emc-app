@@ -14,6 +14,9 @@ export function playerError(message: string): string {
   if (!text) return COULD_NOT;
   const feedback = feedbackFailure(text);
   if (feedback !== text) return feedback;
+  if (text === "A mental goal needs all five checks before it counts") {
+    return "Answer each part of the goal before it can count.";
+  }
   if (/weekly_checkins_character_id_week_start/i.test(text)) return ALREADY_FILED;
   if (/duplicate key value violates unique constraint/i.test(text)) return ALREADY_SAVED;
   if (/schema cache|could not find the table|relation .+ does not exist/i.test(text)) return NOT_OPEN;
