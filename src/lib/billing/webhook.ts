@@ -7,7 +7,8 @@ import { flagOversoldPayment, paidSeatFromEvent } from "@/lib/billing/oversold";
 import { safeBillingMessage, stripeWebhookSecret } from "@/lib/billing/stripe";
 import { NO_TIME_SUBJECT, OWNER_ALERT_EMAIL, noTimeNotice } from "@/lib/notify/no-time";
 import { sendStaffNotice } from "@/lib/notify/staff-notice";
-import type { BillingWrite, StaffPaymentNotice } from "@/lib/billing/types";
+import { sendSitePaidConfirmation } from "@/lib/notify/site-paid-confirm";
+import type { BillingWrite, SiteCheckoutWrite, StaffPaymentNotice } from "@/lib/billing/types";
 
 export type BillingWebhookDeps = {
   secret: string | null;
@@ -16,6 +17,8 @@ export type BillingWebhookDeps = {
   notify: (notice: StaffPaymentNotice) => Promise<void>;
   /** Sends the app sign-in link after a paid site checkout. Tests omit it. */
   invite?: (email: string) => Promise<void>;
+  /** Paid confirmation letter. Defaults to sendSitePaidConfirmation. Tests may mock it. */
+  confirmPaid?: (site: SiteCheckoutWrite) => Promise<void>;
   /** Re-check the sold Saturday table. A full table keeps the payment and flags staff. */
   flagNoTime?: (input: { secret: string; email: string; slot: string }) => Promise<boolean>;
 };
@@ -27,6 +30,7 @@ export function defaultWebhookDeps(): BillingWebhookDeps {
     record: recordBillingEvent,
     notify: notifyStaffOfPayment,
     invite: sendAppInvite,
+    confirmPaid: sendSitePaidConfirmation,
     flagNoTime: flagOversoldPayment,
   };
 }
@@ -98,11 +102,19 @@ export async function handleStripeWebhook(request: Request, deps: BillingWebhook
     }
   }
 
-  if (sendInvite && write.site && deps.invite) {
+  if (sendInvite && write.site) {
+    if (deps.invite) {
+      try {
+        await deps.invite(write.site.email);
+      } catch (error) {
+        log("invite_failed", { eventId: event.id, type: event.type, message: safeBillingMessage(error) });
+      }
+    }
+    const confirmPaid = deps.confirmPaid ?? sendSitePaidConfirmation;
     try {
-      await deps.invite(write.site.email);
+      await confirmPaid(write.site);
     } catch (error) {
-      log("invite_failed", { eventId: event.id, type: event.type, message: safeBillingMessage(error) });
+      log("confirm_email_failed", { eventId: event.id, type: event.type, message: safeBillingMessage(error) });
     }
   }
 
