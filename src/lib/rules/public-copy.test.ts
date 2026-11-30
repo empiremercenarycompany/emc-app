@@ -86,11 +86,11 @@ describe("public payment and age copy", () => {
     const source = read("src/config/johnChoices.ts");
     expect(johnChoices.shieldmateFullSlot).toBe("waitlist");
     expect(johnChoices.confirmationEmailIncludeWaiver).toBe(false);
-    expect(johnChoices.termsEffectiveDate).toBe("November 12, 2026");
+    expect(johnChoices.termsEffectiveDate).toBe("January 2, 2027");
     expect(johnChoices.faqShowCostQuestion).toBe(false);
     expect(johnChoices.faqShow120).toBe(false);
     expect(johnChoices.faqShowEverySaturday).toBe(false);
-    expect(source).toContain('termsEffectiveDate: "November 12, 2026"');
+    expect(source).toContain('termsEffectiveDate: "January 2, 2027"');
   });
 
   it("redirects privacy and terms to the public site", () => {

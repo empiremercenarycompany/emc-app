@@ -1,4 +1,5 @@
 import { SATURDAY_TABLE_COPY, type SaturdayTableKey } from "@/content/saturday-tables";
+import { formatMuster } from "@/lib/rules/dates";
 
 /**
  * Slot ids.
@@ -64,6 +65,41 @@ export function tableKey(timeslotId: string, startsOn: string): SaturdayTableKey
 export function tableLabel(timeslotId: string, startsOn: string): string | null {
   const key = tableKey(timeslotId, startsOn);
   return key ? SATURDAY_TABLE_COPY.labels[key] : null;
+}
+
+/** Earliest hall start on or after today. Duplicate cells share one date. */
+export function nextHallSessionDate(startsOn: readonly string[], today: string): string | null {
+  const day = today.slice(0, 10);
+  let chosen: string | null = null;
+  for (const raw of startsOn) {
+    const start = raw.slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || start < day) continue;
+    if (chosen === null || start < chosen) chosen = start;
+  }
+  return chosen;
+}
+
+function dateHeading(start: string): string | null {
+  if (start in SATURDAY_TABLE_COPY.dateHead) {
+    return SATURDAY_TABLE_COPY.dateHead[start as keyof typeof SATURDAY_TABLE_COPY.dateHead];
+  }
+  return null;
+}
+
+/**
+ * Spoken day for a hall start. The month and year come from the hall's own
+ * date heading when that start is one of the posted tables.
+ */
+export function hallSessionLine(startsOn: string): string {
+  const day = startsOn.slice(0, 10);
+  const spoken = formatMuster(day);
+  const head = dateHeading(day);
+  if (head) {
+    const weekday = spoken.split(",")[0] ?? spoken;
+    return `${weekday}, ${head}`;
+  }
+  const year = day.slice(0, 4);
+  return spoken.includes(year) ? spoken : `${spoken}, ${year}`;
 }
 
 /** Placed characters plus pending seat requests. The number never goes below zero. */

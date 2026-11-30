@@ -16,7 +16,7 @@ import { SaturdayHall } from "@/components/saturday-hall";
 import { setSquadTable } from "@/lib/actions/staff";
 import { SCHEDULE_PRICE_COPY } from "@/lib/rules/public-copy";
 import { SATURDAY_TABLE_COPY } from "@/content/saturday-tables";
-import { hallForApp, tableKey, yourTableLine } from "@/lib/rules/saturday-tables";
+import { hallForApp, hallSessionLine, nextHallSessionDate, tableKey, yourTableLine } from "@/lib/rules/saturday-tables";
 import { loadSaturdayHall } from "@/lib/saturday-board";
 import type { CohortSession } from "@/lib/rules/progression";
 import { createClient } from "@/lib/supabase/server";
@@ -139,6 +139,14 @@ export default async function SchedulePage() {
     adventureTitle: embeddedTitle(session.adventures as { title?: string | null } | { title?: string | null }[] | null),
   }));
   const posted = nextPostedSession(postedRows, today, viewer.character?.squad_id ?? null);
+  // Signed-out visitors skip the sessions query above.
+  // The Saturday hall on this page is the posted list. Use its next start.
+  const guestStart = viewer.userId
+    ? null
+    : nextHallSessionDate(
+        hall.map((table) => table.startsOn),
+        today,
+      );
   const cohort = cohortAdventure(adventureRows ?? [], viewer.config?.cohort_start ?? null);
   return (
     <Page tour="schedule" title="Schedule" lede="Sessions are every other Saturday. An off-week still lets you record work.">
@@ -152,7 +160,9 @@ export default async function SchedulePage() {
                   adventureTitle: posted.adventureTitle,
                   sessionDate: posted.session_date,
                 })
-              : null,
+              : guestStart
+                ? hallSessionLine(guestStart)
+                : null,
           )}
         </p>
         {!viewer.userId ? <SignInPrompt /> : null}

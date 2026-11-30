@@ -18,7 +18,7 @@ export const johnChoices: {
 } = {
   shieldmateFullSlot: "waitlist",
   confirmationEmailIncludeWaiver: false,
-  termsEffectiveDate: "November 12, 2026",
+  termsEffectiveDate: "January 2, 2027",
   faqShowCostQuestion: false,
   faqShow120: false,
   faqShowEverySaturday: false,
