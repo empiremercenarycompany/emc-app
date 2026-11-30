@@ -31,10 +31,10 @@ John has the final say. Decided lines record the 10/28 lock. Open lines are stil
 - A player NPC note is approved only when `profiles.can_approve_lore` is true. An admin sets that in SQL. Other DMs can read a note and send it back. The flag defaults to false.
 - The local test roster is the six officer sheets in `supabase/seed/roster.json`. Squads there are a placeholder. Final scores are stored even when they miss the recruit starting-array check. David's Druid class and the officers' spells are approved. Skill ids `arcana` and `religion` still display as Alchemy and Culture.
 - The FINAL logo (13 Nov 2026, brand guide v3.4) replaces logo set v2. The full badge is the header, sign-in, and splash at about 128px and up. The small mark is the favicon, apple touch icon, PWA icons, and in-app marks under 128px. The parchment badge is retired. The files are not recolored.
+- John, 2026-11-30: A mental goal is written as five answers, one for each CMART part (Clear, Measurable, Attainable, Relevant, Timed). A filled answer satisfies that part. The goal counts when every part is filled, while `scoring_config.mental_goal_cmart` is true. Set that flag false and a mental goal can count with parts still empty. The five yes/no columns stay the scoring record.
 
 ## Still open
 
-- Pending John's confirmation: Intelligence and Wisdom goals must be CMART (Clear, Measurable, Attainable, Relevant, Timed) before they are active or count. The co-DM bot stated the rule. It matches the paper Workout Journal. `scoring_config.mental_goal_cmart` defaults true. Set it false to turn the checks off.
 - Open for John: "all of their Constitution points" is read as Constitution at `con_goal_score_min` (default 15, the buy cap) and nothing left to place from nutrition and sleep. The other reading is that the whole 27 must be spent. "Up to date" is a log of the chosen Constitution goal in the current company week, not the Friday check-in.
 
 - Whether a weekly check-in should also create the attribute logs, or stay a separate tally. Table Muster creates the missing logs. A check-in submitted by the recruit still does not.

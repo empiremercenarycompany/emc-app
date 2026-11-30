@@ -20,7 +20,7 @@ import {
   updateGoal,
 } from "@/lib/actions/activity";
 import { CON_GOAL_OPTIONS } from "@/lib/rules/constitution-goal";
-import { CMART_CHECKS } from "@/lib/rules/cmart";
+import { CMART_CHECKS, type CmartAnswers } from "@/lib/rules/cmart";
 import { compareGoalSteps } from "@/lib/rules/goal-order";
 import { duplicateGoalTitle } from "@/lib/rules/goal-title";
 import { GHOST_CLICK_MS, sheetOpenBlocked } from "@/lib/rules/sheet-guard";
@@ -33,6 +33,7 @@ export type GoalView = {
   category: string;
   categoryLabel: string;
   description: string | null;
+  cmartAnswers: CmartAnswers | null;
   active: boolean;
   longTerm: boolean;
   parentId: string | null;
@@ -266,11 +267,11 @@ export function GoalsBoard({
       <article className="goal-card span-all">
         <h2>Intelligence and Wisdom</h2>
         <p>
-          A mental goal feeds Intelligence or Wisdom. It counts when it is <Term id="cmart">CMART</Term>.
+          A mental goal grows Intelligence or Wisdom. Answer each part of <Term id="cmart">CMART</Term>, and it counts.
         </p>
         {weekly.filter((goal) => goal.category === "intelligence" || goal.category === "wisdom").length === 0 ? (
           <EmptyState title="No mental goal yet">
-            <p>Clear, measurable, attainable, relevant, and timed.</p>
+            <p>What you will do, how you will know, whether you can finish it, why it matters, and the day it is due.</p>
           </EmptyState>
         ) : null}
         {hasCharacter ? (
@@ -283,13 +284,13 @@ export function GoalsBoard({
         <article key={goal.id} className="goal-card span-all">
           <h2>{goal.title}</h2>
           <p className="text-mute">{goal.categoryLabel}</p>
-          {goal.description ? <p>{goal.description}</p> : null}
+          {goal.description ? <p className="goal-detail">{goal.description}</p> : null}
           {stepsFor(goal.id).map((step) => {
             const reward = rewardFor(step.id);
             return (
               <div key={step.id}>
                 <h3>{step.title}</h3>
-                {step.description ? <p>{step.description}</p> : null}
+                {step.description ? <p className="goal-detail">{step.description}</p> : null}
                 {step.completed ? (
                   reward?.status === "recorded" ? (
                     <>
@@ -341,10 +342,10 @@ export function GoalsBoard({
               })}
             </p>
           ) : null}
-          {goal.description ? <p>{goal.description}</p> : null}
+          {goal.description ? <p className="goal-detail">{goal.description}</p> : null}
           {goal.markedDone ? <p>Done.</p> : null}
           {!goal.active && (goal.category === "intelligence" || goal.category === "wisdom") ? (
-            <p>Draft, not counting yet.</p>
+            <p>Saved. It counts once every part has an answer.</p>
           ) : null}
           {goal.editable ? (
             <div className="flex flex-wrap gap-2">
@@ -544,7 +545,7 @@ function EditGoalForm({
         goalId={goal.id}
         initialTitle={goal.title}
         initialCategory={goal.category}
-        initialOn={goal.chips}
+        initialAnswers={goal.cmartAnswers}
         initialDone={goal.markedDone}
         existing={existing}
       />

@@ -9,7 +9,7 @@ import {
   constitutionStatusLine,
   CON_GOAL_SCORE_MIN_DEFAULT,
 } from "@/lib/rules/constitution-goal";
-import { cmartRequired } from "@/lib/rules/cmart";
+import { cmartRequired, parseCmartAnswers, visibleCmartDescription } from "@/lib/rules/cmart";
 import { currentWeekStart } from "@/lib/rules/dates";
 import { isLogApprover } from "@/lib/types";
 
@@ -126,7 +126,8 @@ export default async function GoalsPage() {
     title: goal.title,
     category: goal.category,
     categoryLabel: CATEGORIES.find(([value]) => value === goal.category)?.[1] ?? goal.category,
-    description: goal.description,
+    description: visibleCmartDescription(goal.description),
+    cmartAnswers: parseCmartAnswers(goal.description),
     active: goal.is_active,
     longTerm: goal.is_long_term,
     parentId: goal.parent_id,

@@ -810,6 +810,56 @@ button.weapon-row {
   color: var(--color-ink);
 }
 
+.goal-detail {
+  white-space: pre-line;
+}
+
+label.cmart-part {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  text-transform: none;
+  font-family: var(--font-sans), "Nunito Sans", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+.cmart-name {
+  font-family: var(--font-condensed), "Bebas Neue", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.cmart-ask {
+  font-family: var(--font-sans), "Nunito Sans", sans-serif;
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.45;
+  text-transform: none;
+  color: inherit;
+}
+
+p.cmart-ask,
+p.cmart-name {
+  margin: 0;
+}
+
+.cmart-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  background: var(--field, #fff9ee);
+  color: var(--ink, #1c1916);
+  border: 1px solid var(--line, rgba(74, 46, 30, 0.38));
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+
 .ghost-click-shield {
   position: fixed;
   inset: 0;

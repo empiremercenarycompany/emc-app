@@ -3,7 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { actionClient, asImpact, dbError, requireRole } from "@/lib/action-client";
 import { currentWeekStart } from "@/lib/rules/dates";
-import { cmartComplete, cmartRequired, mentalCategory, type CmartId, CMART_CHECKS } from "@/lib/rules/cmart";
+import {
+  CMART_CHECKS,
+  cmartComplete,
+  cmartFieldsPresent,
+  cmartRequired,
+  emptyCmartAnswers,
+  flagsFromAnswers,
+  goalFromAnswers,
+  mentalCategory,
+  readCmartAnswers,
+} from "@/lib/rules/cmart";
 import { duplicateGoalTitle } from "@/lib/rules/goal-title";
 import type { ActionResult } from "@/lib/types";
 
@@ -75,7 +85,7 @@ export async function logGoal(formData: FormData): Promise<ActionResult> {
       cmart_timed: Boolean(goal.cmart_timed),
     })
   ) {
-    return { error: "All five checks have to be on before this counts." };
+    return { error: "Answer each part of the goal before it can count." };
   }
   const { data, error: rpcError } = await supabase.rpc("log_activity", {
     p_kind: "goal",
@@ -106,17 +116,15 @@ export async function createGoal(formData: FormData): Promise<ActionResult> {
     return { error: "Long-term goals toward level 4 are for level 3." };
   }
   const category = String(formData.get("category") ?? "");
-  const title = String(formData.get("title") ?? "").trim();
-  if (!title) return { error: "Write the goal." };
-  const flags = Object.fromEntries(CMART_CHECKS.map((check) => [check.id, formData.get(check.id) === "on"])) as Partial<
-    Record<CmartId, boolean>
-  >;
+  const mental = mentalCategory(category);
+  const shaped = mental && cmartFieldsPresent(formData);
+  const answers = shaped ? readCmartAnswers(formData) : null;
+  const built = answers ? goalFromAnswers(answers) : null;
+  const title = (built ? built.title : String(formData.get("title") ?? "")).trim();
+  if (!title) return { error: shaped ? "Write what you will do." : "Write the goal." };
+  const flags = flagsFromAnswers(answers ?? emptyCmartAnswers());
   const { data: config } = await supabase.from("scoring_config").select("mental_goal_cmart").eq("id", 1).maybeSingle();
   const required = cmartRequired(config?.mental_goal_cmart);
-  const mental = mentalCategory(category);
-  if (mental && required && !cmartComplete(flags)) {
-    return { error: "All five checks have to be on before this goal is saved." };
-  }
   const { data: existing } = await supabase.from("goals").select("id, title, category").eq("character_id", character.id);
   if (duplicateGoalTitle(existing ?? [], category, title)) {
     return { error: "You already have that goal for this stat." };
@@ -126,7 +134,7 @@ export async function createGoal(formData: FormData): Promise<ActionResult> {
     character_id: character.id,
     category,
     title,
-    description: String(formData.get("description") ?? "").trim() || null,
+    description: built ? built.description : String(formData.get("description") ?? "").trim() || null,
     target_frequency: String(formData.get("target_frequency") ?? "").trim() || null,
     is_long_term: longTerm,
     period_start: periodStart || null,
@@ -174,14 +182,15 @@ export async function updateGoal(formData: FormData): Promise<ActionResult> {
   const locked = await goalStillEditable(supabase, goalId, character.id);
   if (locked) return { error: locked };
   const category = String(formData.get("category") ?? "");
-  const title = String(formData.get("title") ?? "").trim();
-  if (!title) return { error: "Write the goal." };
-  const flags = Object.fromEntries(CMART_CHECKS.map((check) => [check.id, formData.get(check.id) === "on"])) as Partial<
-    Record<CmartId, boolean>
-  >;
+  const mental = mentalCategory(category);
+  const shaped = mental && cmartFieldsPresent(formData);
+  const answers = shaped ? readCmartAnswers(formData) : null;
+  const built = answers ? goalFromAnswers(answers) : null;
+  const title = (built ? built.title : String(formData.get("title") ?? "")).trim();
+  if (!title) return { error: shaped ? "Write what you will do." : "Write the goal." };
+  const flags = flagsFromAnswers(answers ?? emptyCmartAnswers());
   const { data: config } = await supabase.from("scoring_config").select("mental_goal_cmart").eq("id", 1).maybeSingle();
   const required = cmartRequired(config?.mental_goal_cmart);
-  const mental = mentalCategory(category);
   const { data: existing } = await supabase.from("goals").select("id, title, category").eq("character_id", character.id);
   if (duplicateGoalTitle(existing ?? [], category, title, goalId)) {
     return { error: "You already have that goal for this stat." };
@@ -189,7 +198,7 @@ export async function updateGoal(formData: FormData): Promise<ActionResult> {
   const patch: Record<string, string | boolean | null> = {
     category,
     title,
-    description: String(formData.get("description") ?? "").trim() || null,
+    description: built ? built.description : String(formData.get("description") ?? "").trim() || null,
   };
   if (mental) {
     const complete = !required || cmartComplete(flags);
