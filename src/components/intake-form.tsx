@@ -12,6 +12,7 @@ import {
   MEMBERSHIP_NUMBER_HINT,
   MEMBERSHIP_NUMBER_LABEL,
   PRICE_ONE_LINE,
+  SALES_TAX_NOTE,
   membershipNumberError,
   isGameGridSrc,
   type GymMember,
@@ -203,6 +204,7 @@ export function IntakeForm({
             </label>
           ))}
           <p className="text-mute">{GYM_MEMBER_HELPER}</p>
+          {gamegrid ? null : <p>{SALES_TAX_NOTE}</p>}
           {showErrors && errors.gym_member ? <p role="alert">{errors.gym_member}</p> : null}
           {gymMember === "current" ? (
             <label id="field-gym_membership_number">

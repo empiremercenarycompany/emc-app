@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { EMC_GYM_MONTHLY, EMC_MONTHLY } from "@/lib/billing/plans";
 import {
   buildSiteMetadata,
@@ -9,6 +9,10 @@ import {
 } from "@/lib/billing/site-checkout";
 
 describe("site checkout contract", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("uses $60 for a current member with a blank number and $120 otherwise", () => {
     expect(sitePlanFor("current", null)).toBe("member");
     expect(sitePlanFor("current", "")).toBe("member");
@@ -67,5 +71,35 @@ describe("site checkout contract", () => {
     expect(params.success_url).not.toContain("example.test");
     const standard = buildSiteMetadata({ email: "guest@example.test", gymMember: "not_yet" });
     expect(standard.plan).toBe(EMC_GYM_MONTHLY);
+    expect(params).not.toHaveProperty("automatic_tax");
+    expect(params).not.toHaveProperty("billing_address_collection");
+    expect(params).not.toHaveProperty("customer_update");
+  });
+
+  it("adds automatic tax only when EMC_STRIPE_AUTOMATIC_TAX is exactly 1", () => {
+    const metadata = buildSiteMetadata({ email: "member@example.test", gymMember: "not_yet" });
+    const input = {
+      metadata,
+      priceId: "price_standard",
+      origin: "https://emc.example",
+      resumeToken: "opaque-token",
+    };
+    vi.stubEnv("EMC_STRIPE_AUTOMATIC_TAX", "true");
+    const off = siteCheckoutSessionParams(input);
+    expect(off).not.toHaveProperty("automatic_tax");
+    expect(off).not.toHaveProperty("billing_address_collection");
+    expect(off).not.toHaveProperty("customer_update");
+    expect(off.customer_email).toBe("member@example.test");
+    vi.stubEnv("EMC_STRIPE_AUTOMATIC_TAX", "1");
+    const on = siteCheckoutSessionParams(input);
+    expect(on.automatic_tax).toEqual({ enabled: true });
+    expect(on.billing_address_collection).toBe("required");
+    expect(on).not.toHaveProperty("customer_update");
+    expect(on.customer_email).toBe(off.customer_email);
+    expect(on.success_url).toBe(off.success_url);
+    expect(on.cancel_url).toBe(off.cancel_url);
+    expect(on.metadata).toBe(on.subscription_data.metadata);
+    expect(on.line_items).toEqual(off.line_items);
+    expect(on).not.toHaveProperty("discounts");
   });
 });

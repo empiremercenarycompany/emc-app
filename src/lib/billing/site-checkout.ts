@@ -1,3 +1,4 @@
+import { withAutomaticTax } from "@/lib/billing/automatic-tax";
 import { EMC_GYM_MONTHLY, EMC_MONTHLY } from "@/lib/billing/plans";
 import type { CheckoutPlan } from "@/lib/billing/price";
 import { PRODUCT_NAME_MEMBER, PRODUCT_NAME_STANDARD } from "@/lib/rules/public-copy";
@@ -16,6 +17,8 @@ import { PRODUCT_NAME_MEMBER, PRODUCT_NAME_STANDARD } from "@/lib/rules/public-c
  * after a pair is confirmed.
  * Teen waitlist does not get a session. Ages 16–17 can. A parent can pay.
  * Stripe secret env: EMC_STRIPE_SECRET_KEY. Test mode until live keys exist.
+ * EMC_STRIPE_AUTOMATIC_TAX=1 also sets automatic tax and requires a billing
+ * address. Any other value leaves this payload unchanged.
  */
 export const SITE_CHECKOUT_SURFACE = "site";
 
@@ -161,9 +164,11 @@ export function siteCheckoutSessionParams(input: {
   subscription_data: { metadata: SiteMetadata };
   success_url: string;
   cancel_url: string;
+  automatic_tax?: { enabled: true };
+  billing_address_collection?: "required";
 } {
   const token = encodeURIComponent(input.resumeToken);
-  return {
+  return withAutomaticTax({
     mode: "subscription",
     customer_email: input.metadata.signup_email,
     line_items: [{ price: input.priceId, quantity: 1 }],
@@ -171,5 +176,5 @@ export function siteCheckoutSessionParams(input: {
     subscription_data: { metadata: input.metadata },
     success_url: `${input.origin}/pay?paid=1`,
     cancel_url: `${input.origin}/pay?token=${token}&canceled=1`,
-  };
+  });
 }

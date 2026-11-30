@@ -42,7 +42,7 @@ describe("company codex", () => {
     johnChoices.faqShowCostQuestion = true;
     const cost = visibleCodex().find((term) => term.id === "faq-cost");
     expect(cost?.plain).toBe(
-      "$120 a month with your Empire Strength and Fitness membership included, or $60 a month if you're a current Empire member. Month to month, cancel anytime.",
+      "$120 a month with your Empire Strength and Fitness membership included, or $60 a month if you're a current Empire member. Month to month, cancel anytime. Sales tax may be added at checkout.",
     );
     expect(cost?.plain).not.toMatch(/shieldmate/i);
     expect(cost?.plain.indexOf("$120")).toBeLessThan(cost!.plain.indexOf("$60"));
