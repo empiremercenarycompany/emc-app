@@ -22,9 +22,10 @@ import {
   CON_GOAL_SCORE_MIN_DEFAULT,
 } from "@/lib/rules/constitution-goal";
 import { currentWeekStart } from "@/lib/rules/dates";
+import { backgroundLabel, featLabel } from "@/lib/rules/backgrounds";
 import { alsoTrainedLabels, characterSkillIds, proficiencyRecord } from "@/lib/rules/proficiency-grants";
 import { speciesLabel } from "@/lib/rules/species-names";
-import { level0SpeciesTraitLine } from "@/lib/rules/species-traits";
+import { gatedSpeciesTraits, speciesTraitsAt } from "@/lib/rules/species-traits";
 import { ABILITIES, type AbilityName } from "@/lib/rules/starting-array";
 import { GrewUpForm } from "@/components/grew-up-form";
 import { PortraitForm } from "@/components/portrait-form";
@@ -59,6 +60,36 @@ const SOURCE: Record<string, string> = {
 
 function abilityLabel(name: string) {
   return LABELS[name as AbilityName] ?? name;
+}
+
+function SpeciesTraits({
+  species,
+  option,
+  level,
+}: {
+  species: string | null;
+  option?: string | null;
+  level: number;
+}) {
+  const traits = speciesTraitsAt(species, level, option);
+  const gated = gatedSpeciesTraits(species, level, option);
+  if (traits.length === 0 && gated.length === 0) return null;
+  return (
+    <>
+      {traits.length > 0 ? (
+        <ul>
+          {traits.map((trait) => (
+            <li key={trait.id}>
+              {trait.name}. {trait.text}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {gated.length > 0 ? (
+        <p className="text-mute">{gated.map((trait) => `At level ${trait.minLevel}: ${trait.name}`).join(" ")}</p>
+      ) : null}
+    </>
+  );
 }
 
 function ProficiencyRecord({ row }: { row: CharacterRow }) {
@@ -192,6 +223,8 @@ export default async function CharacterPage({
               constitution: recruit.constitution,
               species: recruit.species,
               originWord: recruit.origin_word,
+              originFeat: recruit.origin_feat,
+              humanFeat: recruit.human_feat,
             })
           }
           skillId={recruit.profession_skill}
@@ -211,6 +244,7 @@ export default async function CharacterPage({
                 {recruit.rank} · level {recruit.level}
                 {recruit.species ? ` · ${speciesLabel(recruit.species)}` : ""}
               </p>
+              <SpeciesTraits species={recruit.species} option={recruit.species_option} level={recruit.level} />
               <ProficiencyRecord row={recruit} />
             </>
           }
@@ -407,6 +441,8 @@ export default async function CharacterPage({
           constitution: character.constitution,
           species: character.species,
           originWord: character.origin_word,
+          originFeat: character.origin_feat,
+          humanFeat: character.human_feat,
         })}
         skillId={character.profession_skill}
         skillIds={characterSkillIds(character)}
@@ -447,10 +483,12 @@ export default async function CharacterPage({
               {character.rank} · level {character.level}
               {character.species ? ` · ${speciesLabel(character.species)}` : ""}
             </p>
-            {level0SpeciesTraitLine(character.species) ? <p>{level0SpeciesTraitLine(character.species)}</p> : null}
+            <SpeciesTraits species={character.species} option={character.species_option} level={character.level} />
             <p>
-              {character.profession}
-              {character.origin_feat ? ` · ${character.origin_feat}` : ""}
+              {backgroundLabel(character.background_id, character.profession)}
+              {[character.origin_feat, character.human_feat].filter(Boolean).length > 0
+                ? ` · ${[character.origin_feat, character.human_feat].filter(Boolean).map((feat) => featLabel(feat)).join(" · ")}`
+                : ""}
             </p>
             <ProficiencyRecord row={character} />
             <p className="text-mute">
@@ -460,6 +498,8 @@ export default async function CharacterPage({
                     constitution: character.constitution,
                     species: character.species,
                     originWord: character.origin_word,
+                    originFeat: character.origin_feat,
+                    humanFeat: character.human_feat,
                   })}.`}
             </p>
           </>

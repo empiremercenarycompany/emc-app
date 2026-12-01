@@ -9,12 +9,15 @@ import { createCharacter } from "@/lib/actions/character";
 import {
   BACKGROUND_BLURB,
   BACKGROUNDS,
+  FEAT_BLURB,
   TOOL_LABELS,
   backgroundById,
+  backgroundLabel,
+  backgroundToolPrompt,
+  featLabel,
   papersMissing,
   recruitScores,
   shownScore,
-  toolChoiceLabel,
 } from "@/lib/rules/backgrounds";
 import { skillLabel } from "@/lib/rules/skill-names";
 import {
@@ -26,9 +29,14 @@ import {
   type ProficiencyChoice,
   type ProficiencyOption,
 } from "@/lib/rules/proficiency-grants";
+import { humanFeatChoices } from "@/lib/rules/pending-names";
 import { speciesBlurb } from "@/lib/rules/species-blurbs";
 import { speciesLabel } from "@/lib/rules/species-names";
-import { level0SpeciesTraitLine } from "@/lib/rules/species-traits";
+import {
+  gatedSpeciesTraits,
+  level0SpeciesTraits,
+  speciesOptionGroup,
+} from "@/lib/rules/species-traits";
 import { ABILITIES, type AbilityName } from "@/lib/rules/starting-array";
 
 const SHORT: Record<AbilityName, string> = {
@@ -72,6 +80,9 @@ export function CharacterForm({
   const [plus1, setPlus1] = useState<AbilityName>(background.abilities[1]);
   const [featPicks, setFeatPicks] = useState<string[]>([]);
   const [speciesPick, setSpeciesPick] = useState("");
+  const [humanFeat, setHumanFeat] = useState("");
+  const [humanFeatPicks, setHumanFeatPicks] = useState<string[]>([]);
+  const [speciesOption, setSpeciesOption] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
 
   function chooseBackground(id: string) {
@@ -83,6 +94,8 @@ export function CharacterForm({
     setPlus1(next.abilities[1]);
     setFeatPicks([]);
     setSpeciesPick("");
+    setHumanFeat((current) => (humanFeatChoices(next.feat).some((id) => id === current) ? current : ""));
+    setHumanFeatPicks([]);
   }
 
   function chooseTool(id: string) {
@@ -101,15 +114,23 @@ export function CharacterForm({
     speciesId,
     toolId: toolForGrant,
     featPicks,
+    humanFeat,
+    humanFeatPicks,
   });
   const featGrant = formChoices.find((row) => row.key === "feat") ?? null;
+  const humanGrant = formChoices.find((row) => row.key === "humanFeat") ?? null;
   const speciesGrant = formChoices.find((row) => row.key === "species") ?? null;
+  const lineage = speciesOptionGroup(speciesId);
+  const humanFeats = speciesId === "human" ? humanFeatChoices(background.feat) : [];
   const grantInput = {
     backgroundId: background.id,
     speciesId,
     toolId: toolForGrant,
     featPicks,
     speciesPick,
+    humanFeat,
+    humanFeatPicks,
+    speciesOption,
   };
   const missing = [
     ...papersMissing({
@@ -155,13 +176,25 @@ export function CharacterForm({
       const human = species.find((row) => row.id === "human") ?? species[0];
       if (human) {
         setSpeciesId(human.id);
+        const feat = humanFeatChoices(background.feat)[0] ?? "";
+        setHumanFeat(feat);
+        setSpeciesOption("");
         const next = creationChoices({
           backgroundId: background.id,
           speciesId: human.id,
           toolId: toolForGrant,
           featPicks,
+          humanFeat: feat,
         }).find((row) => row.key === "species");
         setSpeciesPick(next?.options[0]?.token ?? "");
+        const extra = creationChoices({
+          backgroundId: background.id,
+          speciesId: human.id,
+          toolId: toolForGrant,
+          featPicks,
+          humanFeat: feat,
+        }).find((row) => row.key === "humanFeat");
+        setHumanFeatPicks(extra ? extra.options.slice(0, extra.count).map((option) => option.token) : []);
       }
       setProblem(null);
       return;
@@ -194,8 +227,13 @@ export function CharacterForm({
       <input type="hidden" name="plus2" value={plus2} />
       <input type="hidden" name="plus1" value={plus1} />
       <input type="hidden" name="species_pick" value={speciesPick} />
+      <input type="hidden" name="human_feat" value={humanFeat} />
+      <input type="hidden" name="species_option" value={speciesOption} />
       {featPicks.map((pick, index) => (
         <input key={`feat-pick-${index}`} type="hidden" name="feat_pick" value={pick} />
+      ))}
+      {humanFeatPicks.map((pick, index) => (
+        <input key={`human-feat-pick-${index}`} type="hidden" name="human_feat_pick" value={pick} />
       ))}
 
       {step === 0 ? (
@@ -231,7 +269,7 @@ export function CharacterForm({
             <select aria-label="Background" value={background.id} onChange={(event) => chooseBackground(event.target.value)}>
               {BACKGROUNDS.map((row) => (
                 <option key={row.id} value={row.id}>
-                  {row.name}
+                  {backgroundLabel(row.id, row.name)}
                 </option>
               ))}
             </select>
@@ -249,9 +287,9 @@ export function CharacterForm({
           </div>
           {choice ? (
             <label>
-              {toolChoiceLabel(background.toolChoice ?? "artisan")}
+              {backgroundToolPrompt(background)}
               <select
-                aria-label={toolChoiceLabel(background.toolChoice ?? "artisan")}
+                aria-label={backgroundToolPrompt(background)}
                 value={toolId}
                 onChange={(event) => chooseTool(event.target.value)}
               >
@@ -268,8 +306,9 @@ export function CharacterForm({
             </p>
           )}
           <p>
-            Feat <span className="chip">{background.feat}</span> <Term id="feat" />
+            Feat <span className="chip">{featLabel(background.feat)}</span> <Term id="feat" />
           </p>
+          {FEAT_BLURB[background.feat] ? <p>{FEAT_BLURB[background.feat]}</p> : null}
           {featGrant ? (
             <ProficiencySelects
               choice={featGrant}
@@ -310,6 +349,11 @@ export function CharacterForm({
                     if (row.id === speciesId) return;
                     setSpeciesId(row.id);
                     setSpeciesPick("");
+                    setSpeciesOption("");
+                    if (row.id !== "human") {
+                      setHumanFeat("");
+                      setHumanFeatPicks([]);
+                    }
                   }}
                 >
                   <SpeciesMark letter={label.charAt(0)} />
@@ -319,6 +363,39 @@ export function CharacterForm({
               );
             })}
           </div>
+          {speciesId ? (
+            <ul>
+              {level0SpeciesTraits(speciesId, speciesOption).map((trait) => (
+                <li key={trait.id}>
+                  {trait.name}. {trait.text}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {gatedSpeciesTraits(speciesId, 1, speciesOption).length > 0 ? (
+            <p className="text-mute">
+              {gatedSpeciesTraits(speciesId, 1, speciesOption)
+                .map((trait) => `At level ${trait.minLevel}: ${trait.name}`)
+                .join(" ")}
+            </p>
+          ) : null}
+          {lineage ? (
+            <label>
+              {lineage.prompt}
+              <select
+                aria-label={lineage.prompt}
+                value={speciesOption}
+                onChange={(event) => setSpeciesOption(event.target.value)}
+              >
+                <option value="">Choose</option>
+                {lineage.options.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           {speciesGrant ? (
             <ProficiencySelects
               choice={speciesGrant}
@@ -326,6 +403,45 @@ export function CharacterForm({
               onChange={(_index, token) => setSpeciesPick(token)}
             />
           ) : null}
+          {humanFeats.length > 0 ? (
+            <label>
+              Origin feat
+              <select
+                aria-label="Origin feat"
+                value={humanFeat}
+                onChange={(event) => {
+                  setHumanFeat(event.target.value);
+                  setHumanFeatPicks([]);
+                }}
+              >
+                <option value="">Choose</option>
+                {humanFeats.map((id) => (
+                  <option key={id} value={id}>
+                    {featLabel(id)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {humanFeat && FEAT_BLURB[humanFeat] ? <p>{FEAT_BLURB[humanFeat]}</p> : null}
+          {humanGrant ? (
+            <ProficiencySelects
+              choice={humanGrant}
+              values={humanFeatPicks}
+              onChange={(index, token) => {
+                setHumanFeatPicks((current) => {
+                  const next = Array.from({ length: humanGrant.count }, (_, item) => current[item] ?? "");
+                  next[index] = token;
+                  return next;
+                });
+              }}
+            />
+          ) : null}
+          {humanFeat ? automaticGrantLabels(humanFeat).map((label) => (
+            <p key={label}>
+              Weapon <span className="chip">{label}</span>
+            </p>
+          )) : null}
         </section>
       ) : null}
 
@@ -384,17 +500,34 @@ export function CharacterForm({
             {pronouns ? ` · ${pronouns}` : ""}
           </p>
           <p>
-            {background.name}. {BACKGROUND_BLURB[background.id]}
+            {backgroundLabel(background.id, background.name)}. {BACKGROUND_BLURB[background.id]}
           </p>
-          <p>{background.feat}</p>
+          <p>
+            {featLabel(background.feat)}
+            {humanFeat ? ` · ${featLabel(humanFeat)}` : ""}
+          </p>
           <ReviewGrants
             backgroundSkills={background.skills}
             toolId={toolForGrant}
             feat={background.feat}
+            extraFeat={humanFeat}
             grants={resolveCreationGrants(grantInput)}
           />
           <p>{speciesLabel(speciesId, species.find((row) => row.id === speciesId)?.name)}</p>
-          <p>{level0SpeciesTraitLine(speciesId)}</p>
+          <ul>
+            {level0SpeciesTraits(speciesId, speciesOption).map((trait) => (
+              <li key={trait.id}>
+                {trait.name}. {trait.text}
+              </li>
+            ))}
+          </ul>
+          {gatedSpeciesTraits(speciesId, 1, speciesOption).length > 0 ? (
+            <p className="text-mute">
+              {gatedSpeciesTraits(speciesId, 1, speciesOption)
+                .map((trait) => `At level ${trait.minLevel}: ${trait.name}`)
+                .join(" ")}
+            </p>
+          ) : null}
           <ul className="ability-row" data-testid="score-preview">
             {ABILITIES.map((ability) => (
               <li key={ability} className="stat">
@@ -464,7 +597,13 @@ function ProficiencySelects({
   return (
     <div
       className="flex flex-col gap-3"
-      data-testid={choice.key === "feat" ? "feat-proficiency-picks" : "species-proficiency-pick"}
+      data-testid={
+        choice.key === "feat"
+          ? "feat-proficiency-picks"
+          : choice.key === "humanFeat"
+            ? "human-feat-proficiency-picks"
+            : "species-proficiency-pick"
+      }
     >
       <p id={`${choice.key}-proficiency-label`}>{choice.prompt}</p>
       {choice.options.length === 0 ? (
@@ -524,11 +663,13 @@ function ReviewGrants({
   backgroundSkills,
   toolId,
   feat,
+  extraFeat,
   grants,
 }: {
   backgroundSkills: readonly string[];
   toolId: string;
   feat: string;
+  extraFeat: string;
   grants: ReturnType<typeof resolveCreationGrants>;
 }) {
   const skills = [
@@ -540,7 +681,9 @@ function ReviewGrants({
     ...(grants.ok ? grants.tools.map((id) => grantLabel(`tool:${id}`)) : []),
   ];
   const languages = grants.ok ? grants.languages.map((id) => grantLabel(`language:${id}`)) : [];
-  const weapons = grants.ok ? grants.weapons.map((id) => grantLabel(`weapon:${id}`)) : automaticGrantLabels(feat);
+  const weapons = grants.ok
+    ? grants.weapons.map((id) => grantLabel(`weapon:${id}`))
+    : [...automaticGrantLabels(feat), ...automaticGrantLabels(extraFeat)];
   return (
     <>
       {skills.length > 0 ? <p>{skills.join(", ")}</p> : null}

@@ -14,6 +14,10 @@ export type CharacterRow = {
   background_id?: string | null;
   background_skills?: string[] | null;
   origin_feat?: string | null;
+  /** Extra origin feat for a human. Null on older rows and on other species. */
+  human_feat?: string | null;
+  /** Lineage, ancestry, or edge chosen at creation. Null on older rows. */
+  species_option?: string | null;
   granted_skills?: string[] | null;
   granted_tools?: string[] | null;
   granted_languages?: string[] | null;

@@ -38,6 +38,9 @@ describe("pre-induction hit points", () => {
     expect(preInductionHp({ constitution: 10, species: "human", originWord: "Skilled" })).toBe(6);
     expect(preInductionHp({ constitution: 14, species: "human", originWord: "Skilled" })).toBe(8);
     expect(preInductionHp({ constitution: 8, species: "dwarf", originWord: "Tough" })).toBe(8);
+    expect(preInductionHp({ constitution: 8, species: "human", originWord: "Hauler", originFeat: "Tough" })).toBe(7);
+    expect(preInductionHp({ constitution: 8, species: "human", originWord: "Soldier", originFeat: "Savage Attacker", humanFeat: "Tough" })).toBe(7);
+    expect(preInductionHp({ constitution: 8, species: "dwarf", originWord: "Hauler", originFeat: "Tough", humanFeat: "Tough" })).toBe(8);
   });
 });
 

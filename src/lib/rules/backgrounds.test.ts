@@ -13,18 +13,30 @@ import {
 } from "./backgrounds";
 
 describe("recruitment backgrounds", () => {
-  it("lists the twelve backgrounds and leaves Magic Initiate out", () => {
-    expect(BACKGROUNDS).toHaveLength(12);
+  it("lists the sixteen backgrounds and leaves Magic Initiate out", () => {
+    expect(BACKGROUNDS).toHaveLength(16);
     const ids = BACKGROUNDS.map((row) => row.id);
     for (const excluded of EXCLUDED_BACKGROUND_IDS) expect(ids).not.toContain(excluded);
     expect(BACKGROUNDS.every((row) => !/magic initiate/i.test(row.feat))).toBe(true);
     expect(backgroundById("farmer")?.tools).toEqual(["carpenter"]);
     expect(backgroundById("artisan")?.toolChoice).toBe("artisan");
     expect((backgroundById("artisan")?.tools.length ?? 0) > 1).toBe(true);
+    expect(backgroundById("noble")?.abilities).toEqual(["intelligence", "wisdom", "charisma"]);
+    expect(backgroundById("noble")?.skills).toEqual(["insight", "persuasion"]);
+    expect(backgroundById("sailor")?.feat).toBe("Brawler");
+    expect(backgroundById("entertainer")?.feat).toBe("Musician");
+    expect(backgroundById("laborer")?.feat).toBe("Tough");
     expect(skillLabel("religion")).toBe("Culture");
+    expect(skillLabel("arcana")).toBe("Alchemy");
     expect(skillLabel(backgroundById("hermit")?.skills[1] ?? "")).toBe("Culture");
-    const sql = readFileSync(path.join(process.cwd(), "supabase/migrations/20261031130000_recruitment_papers.sql"), "utf8");
-    for (const row of BACKGROUNDS) expect(sql).toContain(`'${row.id}'`);
+    expect(skillLabel(backgroundById("tinker")?.skills[0] ?? "")).toBe("Alchemy");
+    const original = readFileSync(path.join(process.cwd(), "supabase/migrations/20261031130000_recruitment_papers.sql"), "utf8");
+    const sql = readFileSync(path.join(process.cwd(), "supabase/migrations/20261201120000_level0_origins.sql"), "utf8");
+    const catalog = `${original}\n${sql}`;
+    for (const row of BACKGROUNDS) expect(catalog).toContain(`'${row.id}'`);
+    for (const id of ["laborer", "hunter", "tinker", "entertainer", "noble", "sailor"]) {
+      expect(sql).toContain(`'${id}'`);
+    }
     expect(sql).not.toMatch(/'\s*acolyte\s*'/);
   });
 

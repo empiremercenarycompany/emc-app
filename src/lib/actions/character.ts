@@ -22,6 +22,9 @@ export async function createCharacter(formData: FormData): Promise<ActionResult>
   const toolId = String(formData.get("tool_id") ?? "");
   const featPicks = formData.getAll("feat_pick").map((value) => String(value));
   const speciesPick = String(formData.get("species_pick") ?? "");
+  const humanFeat = String(formData.get("human_feat") ?? "");
+  const humanFeatPicks = formData.getAll("human_feat_pick").map((value) => String(value));
+  const speciesOption = String(formData.get("species_option") ?? "");
   const scores =
     background && (mode === "plus1" || mode === "plus2")
       ? recruitScores(mode, background.abilities, plus2, plus1)
@@ -34,6 +37,9 @@ export async function createCharacter(formData: FormData): Promise<ActionResult>
     toolId,
     featPicks,
     speciesPick,
+    humanFeat,
+    humanFeatPicks,
+    speciesOption,
   });
   if (!grants.ok) return { error: grants.missing[0] };
 
@@ -48,6 +54,9 @@ export async function createCharacter(formData: FormData): Promise<ActionResult>
     p_pronouns: String(formData.get("pronouns") ?? ""),
     p_feat_picks: featPicks,
     p_species_pick: speciesPick,
+    p_human_feat: humanFeat,
+    p_human_feat_picks: humanFeatPicks,
+    p_species_option: speciesOption,
   });
   const message = dbError(rpcError);
   if (message) return { error: message };

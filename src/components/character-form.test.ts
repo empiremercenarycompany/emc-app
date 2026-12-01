@@ -26,25 +26,38 @@ describe("recruitment papers proficiency picks", () => {
     expect(page).not.toContain("you have proficiency");
   });
 
-  it("asks a human for one skill and shows that skill on review once chosen", () => {
+  it("asks a human for one skill and an origin feat from the locked list", () => {
     const page = html({ initialStep: 2, initialBackgroundId: "farmer" });
     expect(page).toContain("species-proficiency-pick");
     expect(page).toContain("Choose one skill.");
     expect(page).toContain("value=\"skill:athletics\"");
     expect(page).not.toContain("value=\"skill:nature\"");
     expect(page).not.toContain("value=\"skill:animal_handling\"");
+    expect(page).toContain("Make-Do");
+    expect(page).toContain("Rallying Song");
+    expect(page).toContain("Savage Attacker");
+    expect(page).toContain(">Brawler<");
+    expect(page).not.toContain("Hard to Drop");
+    expect(page).not.toContain(">Alert<");
+    expect(page).not.toContain("Magic Initiate");
+    expect(page).not.toContain("Lucky Streak");
   });
 
-  it("shows improvised weapons for Tavern Brawler without a picker", () => {
+  it("shows improvised weapons for Brawler without a picker", () => {
     const page = html({ initialStep: 1, initialBackgroundId: "sailor" });
+    expect(page).toContain("Harbour Hand");
+    expect(page).toContain(">Brawler<");
     expect(page).toContain("Improvised weapons");
     expect(page).not.toContain("feat-proficiency-picks");
+    expect(page).not.toContain("Tavern Brawler");
   });
 
   it("keeps the papers closed until the extra picks are on the page", () => {
     const page = html({ initialStep: 4, initialBackgroundId: "charlatan" });
     expect(page).toContain("Choose three skills or tools.");
     expect(page).toContain("Choose one skill.");
+    expect(page).toContain("Choose an origin feat.");
+    expect(page).toContain("Thumb-on-the-Scale");
     expect(page).toContain("disabled");
   });
 });
@@ -78,5 +91,7 @@ describe("sheet training", () => {
     expect(sheet).toContain("Insight");
     expect(sheet).toContain("trained-pill");
     expect(sheet).toContain("Also trained: Calligrapher&#x27;s supplies, Lute, Improvised weapons");
+    expect(sheet).toContain("Alchemy");
+    expect(sheet).toContain("Culture");
   });
 });
