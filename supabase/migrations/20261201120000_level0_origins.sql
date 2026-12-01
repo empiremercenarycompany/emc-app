@@ -36,7 +36,7 @@ on conflict (id) do update set
   summary = excluded.summary;
 
 -- Instruments the tavern player can choose. Existing tool rows are left in place.
-select set_config('emc.seed', 'on', true);
+select set_config('emc.seed', 'on', false);
 insert into public.profession_tools (id, name, source, attribution)
 values
   ('bagpipes', 'Bagpipes', 'srd-5.2', 'System Reference Document 5.2 by Wizards of the Coast LLC, CC BY 4.0.'),
@@ -53,7 +53,7 @@ update public.content_species set
     else summary
   end
 where id in ('aasimar', 'tiefling');
-select set_config('emc.seed', 'off', true);
+select set_config('emc.seed', 'off', false);
 
 update public.recruit_backgrounds set name = 'Mender' where id = 'artisan';
 update public.recruit_backgrounds set name = 'Thumb-on-the-Scale' where id = 'charlatan';
