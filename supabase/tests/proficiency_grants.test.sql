@@ -7,7 +7,10 @@ begin
   v_grants := public.resolve_creation_grants(
     'scribe', 'elf', 'calligrapher',
     array['skill:athletics','tool:lute','tool:thieves'],
-    'skill:insight'
+    'skill:insight',
+    null,
+    '{}',
+    'high'
   );
   if v_grants->'skills' is distinct from '["athletics","insight"]'::jsonb then
     raise exception 'feat skill was not kept apart from the background, got %', v_grants;
@@ -22,7 +25,10 @@ begin
   v_grants := public.resolve_creation_grants(
     'artisan', 'gnome', 'carpenter',
     array['tool:leatherworker','tool:mason','tool:smith'],
-    null
+    null,
+    null,
+    '{}',
+    'rock'
   );
   if v_grants->'tools' is distinct from '["leatherworker","mason","smith"]'::jsonb then
     raise exception 'crafter tools were %', v_grants->'tools';
@@ -38,7 +44,7 @@ begin
     raise exception 'dwarf farmer gained a grant %', v_grants;
   end if;
 
-  v_grants := public.resolve_creation_grants('farmer', 'human', 'carpenter', '{}', 'skill:athletics');
+  v_grants := public.resolve_creation_grants('farmer', 'human', 'carpenter', '{}', 'skill:athletics', 'Musician');
   if v_grants->'skills' is distinct from '["athletics"]'::jsonb then
     raise exception 'human skill was %', v_grants->'skills';
   end if;
@@ -84,7 +90,7 @@ end $$;
 
 do $$
 begin
-  perform public.resolve_creation_grants('farmer', 'human', 'carpenter', '{}', null);
+  perform public.resolve_creation_grants('farmer', 'human', 'carpenter', '{}', null, 'Musician');
   raise exception 'human skipped the skill';
 exception
   when others then
@@ -146,7 +152,10 @@ select public.file_recruitment_papers(
   'intelligence',
   null,
   array['skill:athletics','tool:lute','tool:thieves'],
-  'skill:insight'
+  'skill:insight',
+  null,
+  '{}',
+  'high'
 );
 
 do $$
@@ -171,6 +180,12 @@ begin
   end if;
   if v_tools is distinct from array['lute','thieves'] then
     raise exception 'saved tools were %', v_tools;
+  end if;
+  if (select species_option from public.characters where user_id = auth.uid()) is distinct from 'high' then
+    raise exception 'lineage was not stored';
+  end if;
+  if (select human_feat from public.characters where user_id = auth.uid()) is not null then
+    raise exception 'an elf stored a human feat';
   end if;
 end $$;
 

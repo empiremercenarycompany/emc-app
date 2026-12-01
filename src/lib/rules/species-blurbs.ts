@@ -1,6 +1,6 @@
 /** One plain line each. Names stay in the species table. No rules text. */
 export const SPECIES_BLURB: Record<string, string> = {
-  aasimar: "A people with a bright lineage.",
+  aasimar: "A rare folk with a faintly radiant, otherworldly look. The Alchemists look down on them.",
   dragonborn: "A scaled people with a strong breath.",
   dwarf: "A sturdy people, hard to move and slow to tire.",
   elf: "A keen people, quick of eye and light on their feet.",
@@ -9,7 +9,7 @@ export const SPECIES_BLURB: Record<string, string> = {
   halfling: "A small people, quick to slip past trouble.",
   human: "People of every trade, ready to learn what the week asks.",
   orc: "A people known for drive and stamina.",
-  tiefling: "A people marked by an unusual lineage.",
+  tiefling: "A rare folk with an otherworldly look. The Alchemists look down on them.",
 };
 
 export function speciesBlurb(id: string): string {
@@ -26,6 +26,6 @@ export const SPECIES_FALLBACK = [
   { id: "orc", name: "Orc" },
   { id: "dragonborn", name: "Dragonborn" },
   { id: "goliath", name: "Goliath" },
-  { id: "aasimar", name: "Aasimar" },
-  { id: "tiefling", name: "Tiefling" },
+  { id: "aasimar", name: "Seraph" },
+  { id: "tiefling", name: "Inferni" },
 ] as const;

@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { BACKGROUND_BLURB, FEAT_BLURB } from "./backgrounds";
+import { PENDING_NAMES } from "./pending-names";
+import { SPECIES_BLURB } from "./species-blurbs";
+import { speciesTraitPlayerText } from "./species-traits";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const SCAN = ["src", "public/sw.js"];
@@ -72,6 +76,7 @@ describe("player-facing copy", () => {
       const text = readFileSync(path.join(ROOT, file), "utf8");
       if (/\bguilds?\b/i.test(text)) hits.push(file);
       if (/\b(Aasimar|Tiefling)\b/.test(text)) hits.push(file);
+      if (/\binborn magic\b/i.test(text)) hits.push(file);
     }
     expect(hits).toEqual([]);
   });
@@ -112,5 +117,21 @@ describe("player-facing copy", () => {
       }
     }
     expect(hits).toEqual([]);
+  });
+
+  it("keeps Seraph and Inferni player text free of the blocked words", () => {
+    const seraph = [SPECIES_BLURB.aasimar, speciesTraitPlayerText("aasimar", null, 1), speciesTraitPlayerText("aasimar", null, 5)].join("\n");
+    const inferni = ["flare", "venom", "numb"]
+      .map((option) => speciesTraitPlayerText("tiefling", option, 5))
+      .join("\n");
+    const names = PENDING_NAMES.map((row) => row.displayName).join("\n");
+    const blurbs = [...Object.values(BACKGROUND_BLURB), ...Object.values(FEAT_BLURB), ...Object.values(SPECIES_BLURB)].join("\n");
+    for (const text of [seraph, inferni]) {
+      expect(text).not.toMatch(/\b(Aasimar|Tiefling|Celestial|Fiendish|heartstring|resonance|magic)\b/i);
+    }
+    expect(`${names}\n${blurbs}\n${seraph}\n${inferni}`).not.toMatch(/\b(Aasimar|Tiefling)\b/);
+    expect(seraph).toContain("A rare folk with a faintly radiant, otherworldly look. The Alchemists look down on them.");
+    expect(SPECIES_BLURB.tiefling).toBe("A rare folk with an otherworldly look. The Alchemists look down on them.");
+    expect(inferni).toContain("eyes that catch and throw back the light");
   });
 });

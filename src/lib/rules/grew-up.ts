@@ -1,4 +1,4 @@
-import { ARTISAN_TOOLS, GAMING_SETS, TOOL_LABELS } from "./backgrounds";
+import { ARTISAN_TOOLS, GAMING_SETS, MUSICAL_INSTRUMENTS, TOOL_LABELS } from "./backgrounds";
 
 /** Names only. No rules text. SRD 5.2 tool, language, instrument, and gaming-set names. */
 
@@ -20,18 +20,7 @@ export const GREW_UP_LANGUAGES = [
   ["orc", "Orc"],
 ] as const;
 
-export const GREW_UP_INSTRUMENTS = [
-  ["bagpipes", "Bagpipes"],
-  ["drum", "Drum"],
-  ["dulcimer", "Dulcimer"],
-  ["flute", "Flute"],
-  ["horn", "Horn"],
-  ["lute", "Lute"],
-  ["lyre", "Lyre"],
-  ["pan_flute", "Pan flute"],
-  ["shawm", "Shawm"],
-  ["viol", "Viol"],
-] as const;
+export const GREW_UP_INSTRUMENTS = MUSICAL_INSTRUMENTS;
 
 const EXTRA_TOOL_LABELS: Record<string, string> = {
   disguise: "Disguise kit",

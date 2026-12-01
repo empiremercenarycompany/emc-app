@@ -38,6 +38,10 @@ export function preInductionHp(input: {
   constitution: number;
   species: string | null;
   originWord: string | null;
+  /** Background origin feat. Tough here adds the same bonus as a human's Tough pick, once. */
+  originFeat?: string | null;
+  /** Human Level 0 feat. Null on older rows and on other species. */
+  humanFeat?: string | null;
   base?: number;
   toughBonus?: number;
   dwarfBonus?: number;
@@ -45,7 +49,10 @@ export function preInductionHp(input: {
   const base = input.base ?? 6;
   const modifier = Math.floor((input.constitution - 10) / 2);
   let extra = 0;
-  if ((input.originWord ?? "").toLowerCase() === "tough") extra += input.toughBonus ?? 2;
+  const tough = [input.originWord, input.originFeat, input.humanFeat].some(
+    (feat) => (feat ?? "").trim().toLowerCase() === "tough",
+  );
+  if (tough) extra += input.toughBonus ?? 2;
   if ((input.species ?? "").toLowerCase() === "dwarf") extra += input.dwarfBonus ?? 1;
   return base + modifier + extra;
 }

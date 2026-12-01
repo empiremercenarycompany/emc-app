@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { BACKGROUNDS } from "./backgrounds";
+import { HUMAN_ORIGIN_FEATS } from "./pending-names";
 import {
   CRAFTER_TOOL_IDS,
   ELF_SKILL_IDS,
@@ -17,7 +18,7 @@ import {
 } from "./proficiency-grants";
 
 const migration = readFileSync(
-  path.join(process.cwd(), "supabase/migrations/20261106120000_creation_proficiency_grants.sql"),
+  path.join(process.cwd(), "supabase/migrations/20261201120000_level0_origins.sql"),
   "utf8",
 );
 
@@ -78,6 +79,7 @@ describe("creation proficiency grants", () => {
         toolId: "carpenter",
         featPicks: ["tool:leatherworker", "tool:mason", "tool:smith"],
         speciesPick: "",
+        speciesOption: "rock",
       }),
     ).toMatchObject({ ok: true, tools: ["leatherworker", "mason", "smith"], skills: [] });
   });
@@ -95,6 +97,7 @@ describe("creation proficiency grants", () => {
         toolId: "carpenter",
         featPicks: [],
         speciesPick: "skill:athletics",
+        humanFeat: "Musician",
       }),
     ).toMatchObject({ ok: true, skills: ["athletics"], weapons: [] });
     expect(grantPicksMissing({
@@ -103,7 +106,15 @@ describe("creation proficiency grants", () => {
       toolId: "carpenter",
       featPicks: [],
       speciesPick: "",
+      humanFeat: "Musician",
     }, "species")).toEqual(["Choose one skill."]);
+    expect(grantPicksMissing({
+      backgroundId: "farmer",
+      speciesId: "human",
+      toolId: "carpenter",
+      featPicks: [],
+      speciesPick: "skill:athletics",
+    }, "species")[0]).toBe("Choose an origin feat.");
 
     const elf = creationChoices({
       backgroundId: "sailor",
@@ -119,6 +130,7 @@ describe("creation proficiency grants", () => {
         toolId: "calligrapher",
         featPicks: ["skill:athletics", "skill:history", "tool:lute"],
         speciesPick: "skill:insight",
+        speciesOption: "high",
       }),
     ).toMatchObject({ ok: true, skills: ["athletics", "history", "insight"] });
 
@@ -128,6 +140,8 @@ describe("creation proficiency grants", () => {
           (choice) => choice.key === "species",
         ),
       ).toBe(false);
+    }
+    for (const speciesId of ["dwarf", "halfling", "orc", "aasimar"]) {
       expect(
         resolveCreationGrants({
           backgroundId: "farmer",
@@ -138,9 +152,29 @@ describe("creation proficiency grants", () => {
         }),
       ).toMatchObject({ ok: true, skills: [], tools: [], languages: [], weapons: [] });
     }
+    expect(
+      resolveCreationGrants({
+        backgroundId: "farmer",
+        speciesId: "gnome",
+        toolId: "carpenter",
+        featPicks: [],
+        speciesPick: "",
+        speciesOption: "forest",
+      }),
+    ).toMatchObject({ ok: true, skills: [], weapons: [] });
+    expect(
+      resolveCreationGrants({
+        backgroundId: "farmer",
+        speciesId: "tiefling",
+        toolId: "carpenter",
+        featPicks: [],
+        speciesPick: "",
+      }).ok,
+    ).toBe(false);
   });
 
-  it("adds improvised weapons for Tavern Brawler and refuses a pick on a plain feat", () => {
+  it("adds improvised weapons for Brawler and refuses a pick on a plain feat", () => {
+    expect(automaticGrantLabels("Brawler")).toEqual(["Improvised weapons"]);
     expect(automaticGrantLabels("Tavern Brawler")).toEqual(["Improvised weapons"]);
     expect(
       resolveCreationGrants({
@@ -172,6 +206,13 @@ describe("creation proficiency grants", () => {
     expect(migration).toContain("'improvised'");
     expect(migration).toContain("Choose three skills or tools.");
     expect(migration).not.toMatch(/you have proficiency|Player's Handbook/i);
+    const humanList = migration.match(/v_human_feats text\[\] := array\[([^\]]+)\]/)?.[1] ?? "";
+    for (const feat of HUMAN_ORIGIN_FEATS) expect(humanList).toContain(`'${feat}'`);
+    expect(humanList).toContain("'Alert'");
+    expect(humanList).not.toContain("Lucky");
+    expect(humanList).not.toContain("Healer");
+    expect(humanList).not.toContain("Magic Initiate");
+    expect(humanList).toContain("'Savage Attacker'");
     const prompts = creationChoices({
       backgroundId: "charlatan",
       speciesId: "human",
@@ -203,5 +244,88 @@ describe("creation proficiency grants", () => {
       "Improvised weapons",
     ]);
     expect(proficiencyRecord(row).skills).toBe("Investigation, Perception, Athletics, Insight");
+  });
+
+  it("lets a human take Savage Attacker or Brawler, and blocks a duplicate or a background-only feat", () => {
+    expect(
+      resolveCreationGrants({
+        backgroundId: "soldier",
+        speciesId: "human",
+        toolId: "dice",
+        featPicks: [],
+        speciesPick: "skill:stealth",
+        humanFeat: "Brawler",
+      }),
+    ).toMatchObject({ ok: true, skills: ["stealth"], weapons: ["improvised"] });
+    expect(
+      resolveCreationGrants({
+        backgroundId: "farmer",
+        speciesId: "human",
+        toolId: "carpenter",
+        featPicks: [],
+        speciesPick: "skill:athletics",
+        humanFeat: "Savage Attacker",
+      }),
+    ).toMatchObject({ ok: true, skills: ["athletics"], weapons: [] });
+    expect(
+      grantPicksMissing({
+        backgroundId: "farmer",
+        speciesId: "human",
+        toolId: "carpenter",
+        featPicks: [],
+        speciesPick: "skill:athletics",
+        humanFeat: "Tough",
+      }),
+    ).toEqual(["Choose a different origin feat from the one your past already gave you."]);
+    expect(
+      resolveCreationGrants({
+        backgroundId: "farmer",
+        speciesId: "human",
+        toolId: "carpenter",
+        featPicks: [],
+        speciesPick: "skill:athletics",
+        humanFeat: "Alert",
+      }),
+    ).toMatchObject({ ok: true, skills: ["athletics"], weapons: [] });
+    expect(
+      grantPicksMissing({
+        backgroundId: "criminal",
+        speciesId: "human",
+        toolId: "thieves",
+        featPicks: [],
+        speciesPick: "skill:athletics",
+        humanFeat: "Alert",
+      }),
+    ).toEqual(["Choose a different origin feat from the one your past already gave you."]);
+    expect(
+      grantPicksMissing({
+        backgroundId: "farmer",
+        speciesId: "human",
+        toolId: "carpenter",
+        featPicks: [],
+        speciesPick: "skill:athletics",
+        humanFeat: "Lucky",
+      }),
+    ).toEqual(["Choose an origin feat from the list."]);
+    expect(
+      grantPicksMissing({
+        backgroundId: "farmer",
+        speciesId: "human",
+        toolId: "carpenter",
+        featPicks: [],
+        speciesPick: "skill:athletics",
+        humanFeat: "Healer",
+      }),
+    ).toEqual(["Choose an origin feat from the list."]);
+    expect(
+      grantPicksMissing({
+        backgroundId: "soldier",
+        speciesId: "human",
+        toolId: "dice",
+        featPicks: [],
+        speciesPick: "skill:stealth",
+        humanFeat: "Magic Initiate",
+      }),
+    ).toEqual(["Choose an origin feat from the list."]);
   });
 });
