@@ -37,10 +37,11 @@ describe("recruitment papers proficiency picks", () => {
     expect(page).toContain("Rallying Song");
     expect(page).toContain("Savage Attacker");
     expect(page).toContain(">Brawler<");
+    expect(page).toContain(">Alert<");
     expect(page).not.toContain("Hard to Drop");
-    expect(page).not.toContain(">Alert<");
     expect(page).not.toContain("Magic Initiate");
     expect(page).not.toContain("Lucky Streak");
+    expect(page).not.toContain("Field Patcher");
   });
 
   it("shows improvised weapons for Brawler without a picker", () => {

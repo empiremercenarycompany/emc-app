@@ -22,9 +22,9 @@ export const CHARLATAN_DISPLAY_NAME = "Thumb-on-the-Scale";
 
 /**
  * Origin feats a human may take at Level 0, on top of the background feat.
- * Alert, Lucky, and Healer stay background-only. Magic Initiate is never on this list.
+ * Lucky, Healer, and Magic Initiate stay off this list.
  */
-export const HUMAN_ORIGIN_FEATS = ["Crafter", "Skilled", "Brawler", "Musician", "Tough", "Savage Attacker"] as const;
+export const HUMAN_ORIGIN_FEATS = ["Crafter", "Skilled", "Brawler", "Musician", "Tough", "Savage Attacker", "Alert"] as const;
 
 export type HumanOriginFeat = (typeof HUMAN_ORIGIN_FEATS)[number];
 

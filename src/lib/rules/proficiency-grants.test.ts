@@ -208,7 +208,9 @@ describe("creation proficiency grants", () => {
     expect(migration).not.toMatch(/you have proficiency|Player's Handbook/i);
     const humanList = migration.match(/v_human_feats text\[\] := array\[([^\]]+)\]/)?.[1] ?? "";
     for (const feat of HUMAN_ORIGIN_FEATS) expect(humanList).toContain(`'${feat}'`);
-    expect(humanList).not.toContain("Alert");
+    expect(humanList).toContain("'Alert'");
+    expect(humanList).not.toContain("Lucky");
+    expect(humanList).not.toContain("Healer");
     expect(humanList).not.toContain("Magic Initiate");
     expect(humanList).toContain("'Savage Attacker'");
     const prompts = creationChoices({
@@ -276,13 +278,43 @@ describe("creation proficiency grants", () => {
       }),
     ).toEqual(["Choose a different origin feat from the one your past already gave you."]);
     expect(
-      grantPicksMissing({
+      resolveCreationGrants({
         backgroundId: "farmer",
         speciesId: "human",
         toolId: "carpenter",
         featPicks: [],
         speciesPick: "skill:athletics",
         humanFeat: "Alert",
+      }),
+    ).toMatchObject({ ok: true, skills: ["athletics"], weapons: [] });
+    expect(
+      grantPicksMissing({
+        backgroundId: "criminal",
+        speciesId: "human",
+        toolId: "thieves",
+        featPicks: [],
+        speciesPick: "skill:athletics",
+        humanFeat: "Alert",
+      }),
+    ).toEqual(["Choose a different origin feat from the one your past already gave you."]);
+    expect(
+      grantPicksMissing({
+        backgroundId: "farmer",
+        speciesId: "human",
+        toolId: "carpenter",
+        featPicks: [],
+        speciesPick: "skill:athletics",
+        humanFeat: "Lucky",
+      }),
+    ).toEqual(["Choose an origin feat from the list."]);
+    expect(
+      grantPicksMissing({
+        backgroundId: "farmer",
+        speciesId: "human",
+        toolId: "carpenter",
+        featPicks: [],
+        speciesPick: "skill:athletics",
+        humanFeat: "Healer",
       }),
     ).toEqual(["Choose an origin feat from the list."]);
     expect(

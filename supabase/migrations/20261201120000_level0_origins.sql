@@ -121,8 +121,8 @@ declare
   ];
   v_crafter_tools text[] := array['carpenter','leatherworker','mason','potter','smith','tinker','weaver','woodcarver'];
   v_elf_skills text[] := array['insight','perception','survival'];
-  -- Keep this list aligned with HUMAN_ORIGIN_FEATS. Alert stays background-only.
-  v_human_feats text[] := array['Crafter','Skilled','Brawler','Musician','Tough','Savage Attacker'];
+  -- Keep this list aligned with HUMAN_ORIGIN_FEATS. Lucky, Healer, and Magic Initiate stay off it.
+  v_human_feats text[] := array['Crafter','Skilled','Brawler','Musician','Tough','Savage Attacker','Alert'];
   v_picks text[] := '{}';
   v_human_picks text[] := '{}';
   v_owned text[] := '{}';
