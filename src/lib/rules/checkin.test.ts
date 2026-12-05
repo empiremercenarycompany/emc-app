@@ -42,6 +42,22 @@ describe("pre-induction hit points", () => {
     expect(preInductionHp({ constitution: 8, species: "human", originWord: "Soldier", originFeat: "Savage Attacker", humanFeat: "Tough" })).toBe(7);
     expect(preInductionHp({ constitution: 8, species: "dwarf", originWord: "Hauler", originFeat: "Tough", humanFeat: "Tough" })).toBe(8);
   });
+
+  it("adds Tough once and Dwarven Toughness on top of 6 plus the Constitution modifier", () => {
+    expect(preInductionHp({ constitution: 8, species: "human", originWord: "Soldier" })).toBe(5);
+    expect(preInductionHp({ constitution: 9, species: "human", originWord: "Soldier" })).toBe(5);
+    expect(preInductionHp({ constitution: 12, species: "human", originWord: "Soldier" })).toBe(7);
+    expect(preInductionHp({ constitution: 13, species: "human", originWord: "Soldier" })).toBe(7);
+    expect(preInductionHp({ constitution: 15, species: "human", originWord: "Soldier" })).toBe(8);
+    expect(preInductionHp({ constitution: 10, species: "human", originWord: "Walled-Farm Hand", originFeat: "Tough" })).toBe(8);
+    expect(preInductionHp({ constitution: 10, species: "human", originWord: "Hauler", originFeat: "Tough" })).toBe(8);
+    expect(preInductionHp({ constitution: 10, species: "human", originWord: "Soldier", originFeat: "Savage Attacker", humanFeat: "Tough" })).toBe(8);
+    expect(preInductionHp({ constitution: 10, species: "human", originWord: "Hauler", originFeat: "Tough", humanFeat: "Tough" })).toBe(8);
+    expect(preInductionHp({ constitution: 10, species: "dwarf", originWord: "Soldier" })).toBe(7);
+    expect(preInductionHp({ constitution: 10, species: "dwarf", originWord: "Hauler", originFeat: "Tough" })).toBe(9);
+    expect(preInductionHp({ constitution: 8, species: "Dwarf", originWord: "Soldier", humanFeat: "tough" })).toBe(8);
+    expect(preInductionHp({ constitution: 10, species: "human", originWord: "Soldier", originFeat: "Hard to Drop" })).toBe(6);
+  });
 });
 
 describe("discord formatters", () => {

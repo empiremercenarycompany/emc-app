@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { TRAIT_LABELS } from "./pending-names";
+import { INFERNI_EYES, TRAIT_LABELS } from "./pending-names";
 import { gatedSpeciesTraits, level0SpeciesTraits, speciesTraitsAt } from "./species-traits";
 
 describe("level 0 species traits", () => {
@@ -23,5 +25,21 @@ describe("level 0 species traits", () => {
     expect(speciesTraitsAt("elf", 1, "high").some((trait) => trait.text.includes("charged objects"))).toBe(false);
     expect(speciesTraitsAt("elf", 3, "high").some((trait) => trait.text.includes("charged objects and stored energy"))).toBe(true);
     expect(speciesTraitsAt("elf", 3, "high").some((trait) => /people|spells/i.test(trait.text))).toBe(false);
+  });
+
+  it("keeps the final Batch E labels", () => {
+    expect(TRAIT_LABELS).toEqual({
+      inheritedEdge: "Inherited Edge",
+      steadyBlood: "Steady Blood",
+      fullBodySurge: "Full-Body Surge",
+    });
+    expect(INFERNI_EYES).toBe("eyes that catch and throw back the light");
+    const presence = level0SpeciesTraits("tiefling").find((trait) => trait.id === "otherworldly_presence");
+    expect(presence?.text).toContain(INFERNI_EYES);
+    expect(presence?.text).not.toMatch(/glow|iris|burning stare/i);
+    expect(level0SpeciesTraits("aasimar").some((trait) => trait.name === "Steady Blood")).toBe(true);
+    expect(speciesTraitsAt("aasimar", 3).some((trait) => trait.name === "Full-Body Surge")).toBe(true);
+    const labels = readFileSync(path.join(__dirname, "pending-names.ts"), "utf8");
+    expect(labels).not.toMatch(/provisional/i);
   });
 });

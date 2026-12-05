@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { actionClient, asImpact, dbError } from "@/lib/action-client";
 import { backgroundById, papersMissing, recruitScores } from "@/lib/rules/backgrounds";
+import { isSignupSpecies } from "@/lib/rules/species-blurbs";
 import { resolveCreationGrants } from "@/lib/rules/proficiency-grants";
 import type { AbilityName } from "@/lib/rules/starting-array";
 import type { ActionResult } from "@/lib/types";
@@ -31,6 +32,7 @@ export async function createCharacter(formData: FormData): Promise<ActionResult>
       : null;
   const missing = papersMissing({ name, species, backgroundId, scores });
   if (missing.length > 0) return { error: missing[0] };
+  if (!isSignupSpecies(species)) return { error: "Choose your people." };
   const grants = resolveCreationGrants({
     backgroundId,
     speciesId: species,

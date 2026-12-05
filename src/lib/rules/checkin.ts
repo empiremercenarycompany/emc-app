@@ -1,3 +1,6 @@
+import { abilityModifier } from "./modifiers";
+import { isToughFeat } from "./pending-names";
+
 /** The workouts card. 0 is one session or none, 1 is two, 2 is three or more. */
 export function workoutMark(workouts: number): 0 | 1 | 2 {
   if (workouts <= 1) return 0;
@@ -27,6 +30,9 @@ export function checkinScore(input: {
   return Math.max(0, 2 - misses);
 }
 
+/** Level 0 hit points start here, then add the Constitution modifier and the named bonuses. */
+export const LEVEL0_HP_BASE = 6;
+
 /** earned / (2 × roster × weeks). Null when the denominator is 0. */
 export function complianceRatio(earned: number, roster: number, weeks: number): number | null {
   const denominator = 2 * roster * weeks;
@@ -46,12 +52,11 @@ export function preInductionHp(input: {
   toughBonus?: number;
   dwarfBonus?: number;
 }): number {
-  const base = input.base ?? 6;
-  const modifier = Math.floor((input.constitution - 10) / 2);
+  const base = input.base ?? LEVEL0_HP_BASE;
+  const modifier = abilityModifier(input.constitution);
   let extra = 0;
-  const tough = [input.originWord, input.originFeat, input.humanFeat].some(
-    (feat) => (feat ?? "").trim().toLowerCase() === "tough",
-  );
+  // Tough is the stored feat id. A background grant and a human pick each qualify, and the bonus is added once.
+  const tough = [input.originWord, input.originFeat, input.humanFeat].some((feat) => isToughFeat(feat));
   if (tough) extra += input.toughBonus ?? 2;
   if ((input.species ?? "").toLowerCase() === "dwarf") extra += input.dwarfBonus ?? 1;
   return base + modifier + extra;
