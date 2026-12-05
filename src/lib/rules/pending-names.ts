@@ -4,7 +4,7 @@
  * That rename does not need a data migration.
  * pendingRename is for maintainers. Do not show the word "pending" to players.
  *
- * Provisional Batch E values: TRAIT_LABELS and INFERNI_EYES.
+ * Batch E trait labels are final: TRAIT_LABELS and INFERNI_EYES.
  */
 
 export type PendingNameKind = "background" | "feat" | "species";
@@ -38,7 +38,7 @@ export const MUSICIAN_FEAT_ID = "Musician";
 export const INFERNI_SINGULAR = "Infernus";
 
 /**
- * Provisional Batch E labels. First picks. Stored trait keys stay inherited_edge,
+ * Final Batch E labels. Stored trait keys stay inherited_edge,
  * steady_blood, and full_body_surge.
  */
 export const TRAIT_LABELS = {
@@ -47,7 +47,7 @@ export const TRAIT_LABELS = {
   fullBodySurge: "Full-Body Surge",
 } as const;
 
-/** Provisional Batch E. Inferni eyes. Never a glow at the edge of the iris. */
+/** Final Inferni eye line. Never a glow at the edge of the iris. */
 export const INFERNI_EYES = "eyes that catch and throw back the light";
 
 export const PENDING_NAMES: readonly PendingName[] = [

@@ -11,7 +11,7 @@ John has the final say. Decided lines record the 10/28 lock. Open lines are stil
 - After the 27, the DM awards a temporary buff from the menu. Permanent ability grants are retired. Mustering Grant can still fill the remainder of the 27.
 - Logs are visible to squad and Company unless the recruit opts out.
 - Group goals pay a world effect, progress, or a narrative reward. Not loot.
-- Pre-induction HP is 6 + Constitution modifier, plus Tough and dwarven toughness when those labels match.
+- Pre-induction HP is 6 + Constitution modifier, plus Tough (+2, once, from the background feat or a human's Level 0 pick) and Dwarven Toughness (+1).
 - Induction classes are fighter, barbarian, monk, rogue, ranger, and paladin. Spell tables stay empty.
 - Skill labels: Arcana displays as Alchemy. Religion displays as Culture. The stored ids stay the rules names.
 - Origin labels live in `src/lib/rules/pending-names.ts`. Display names: Make-Do, Hard to Drop, Field Patcher, Lucky Streak, Brawler, Rallying Song. Alert, Skilled, and Savage Attacker keep their names. Magic Initiate is disallowed. Stored feat ids stay Crafter, Tough, Healer, Lucky, Brawler, Musician, and the rest. A human's extra Level 0 feat is `HUMAN_ORIGIN_FEATS` in that file: Crafter, Skilled, Brawler, Musician, Tough, Savage Attacker, Alert. Lucky, Healer, and Magic Initiate stay off that list.

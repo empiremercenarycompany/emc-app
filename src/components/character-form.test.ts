@@ -63,6 +63,30 @@ describe("recruitment papers proficiency picks", () => {
   });
 });
 
+describe("species sign-up slate", () => {
+  it("shows the final lines and leaves Huber, Aasimar, and Tiefling off the papers", () => {
+    const page = renderToStaticMarkup(
+      createElement(CharacterForm, {
+        initialStep: 2,
+        species: [
+          { id: "human", name: "Human" },
+          { id: "aasimar", name: "Aasimar" },
+          { id: "tiefling", name: "Tiefling" },
+          { id: "huber", name: "Huber" },
+        ],
+      }),
+    );
+    expect(page).toContain("Seraph");
+    expect(page).toContain("Inferni");
+    expect(page).toContain("Humans are a prolific people found in every trade and corner of the Empire");
+    expect(page).toContain("eyes that catch and throw back the light");
+    expect(page).not.toContain("Aasimar");
+    expect(page).not.toContain("Tiefling");
+    expect(page).not.toContain("Huber");
+    expect(page).not.toContain("A rare folk with a faintly radiant");
+  });
+});
+
 describe("sheet training", () => {
   it("highlights granted skills and lists tools and weapons", () => {
     const sheet = renderToStaticMarkup(

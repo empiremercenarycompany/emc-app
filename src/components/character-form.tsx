@@ -30,7 +30,7 @@ import {
   type ProficiencyOption,
 } from "@/lib/rules/proficiency-grants";
 import { humanFeatChoices } from "@/lib/rules/pending-names";
-import { speciesBlurb } from "@/lib/rules/species-blurbs";
+import { signupSpecies, speciesBlurb } from "@/lib/rules/species-blurbs";
 import { speciesLabel } from "@/lib/rules/species-names";
 import {
   gatedSpeciesTraits,
@@ -68,13 +68,16 @@ export function CharacterForm({
   initialStep?: Step;
   initialBackgroundId?: string;
 }) {
+  const shownSpecies = signupSpecies(species);
   const [step, setStep] = useState<Step>(initialStep);
   const [name, setName] = useState("");
   const [pronouns, setPronouns] = useState("");
   const [backgroundId, setBackgroundId] = useState(initialBackgroundId);
   const background = backgroundById(backgroundId) ?? BACKGROUNDS[0];
   const [toolId, setToolId] = useState(background.tools[0]);
-  const [speciesId, setSpeciesId] = useState(species.find((row) => row.id === "human")?.id ?? species[0]?.id ?? "");
+  const [speciesId, setSpeciesId] = useState(
+    () => shownSpecies.find((row) => row.id === "human")?.id ?? shownSpecies[0]?.id ?? "",
+  );
   const [mode, setMode] = useState<"plus1" | "plus2">("plus1");
   const [plus2, setPlus2] = useState<AbilityName>(background.abilities[0]);
   const [plus1, setPlus1] = useState<AbilityName>(background.abilities[1]);
@@ -173,7 +176,7 @@ export function CharacterForm({
       return;
     }
     if (step === 2) {
-      const human = species.find((row) => row.id === "human") ?? species[0];
+      const human = shownSpecies.find((row) => row.id === "human") ?? shownSpecies[0];
       if (human) {
         setSpeciesId(human.id);
         const feat = humanFeatChoices(background.feat)[0] ?? "";
@@ -334,9 +337,9 @@ export function CharacterForm({
       {step === 2 ? (
         <section className="flex flex-col gap-3">
           <h2>Your people</h2>
-          {species.length === 0 ? <p className="text-mute">Sign in so the Company can list your people.</p> : null}
+          {shownSpecies.length === 0 ? <p className="text-mute">Sign in so the Company can list your people.</p> : null}
           <div className="species-grid" role="radiogroup" aria-label="Species">
-            {species.map((row) => {
+            {shownSpecies.map((row) => {
               const label = speciesLabel(row.id, row.name);
               const selected = speciesId === row.id;
               return (
@@ -513,7 +516,7 @@ export function CharacterForm({
             extraFeat={humanFeat}
             grants={resolveCreationGrants(grantInput)}
           />
-          <p>{speciesLabel(speciesId, species.find((row) => row.id === speciesId)?.name)}</p>
+          <p>{speciesLabel(speciesId, shownSpecies.find((row) => row.id === speciesId)?.name)}</p>
           <ul>
             {level0SpeciesTraits(speciesId, speciesOption).map((trait) => (
               <li key={trait.id}>

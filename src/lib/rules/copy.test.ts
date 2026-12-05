@@ -130,8 +130,12 @@ describe("player-facing copy", () => {
       expect(text).not.toMatch(/\b(Aasimar|Tiefling|Celestial|Fiendish|heartstring|resonance|magic)\b/i);
     }
     expect(`${names}\n${blurbs}\n${seraph}\n${inferni}`).not.toMatch(/\b(Aasimar|Tiefling)\b/);
-    expect(seraph).toContain("A rare folk with a faintly radiant, otherworldly look. The Alchemists look down on them.");
-    expect(SPECIES_BLURB.tiefling).toBe("A rare folk with an otherworldly look. The Alchemists look down on them.");
+    expect(SPECIES_BLURB.aasimar).toBe(
+      "Seraphs are a rare people with a faintly radiant, otherworldly look; the Alchemists look down on them, and many make their own way in the Empire rather than rise in Alchemist service.",
+    );
+    expect(SPECIES_BLURB.tiefling).toBe(
+      "Inferni, each one an Infernus, are a rare people with an otherworldly look and eyes that catch and throw back the light; the Alchemists look down on them, and many make their own way in the Empire rather than rise in Alchemist service.",
+    );
     expect(inferni).toContain("eyes that catch and throw back the light");
   });
 });

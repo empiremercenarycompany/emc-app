@@ -2,7 +2,7 @@ import { CharacterForm } from "@/components/character-form";
 import { SignInPrompt } from "@/components/sign-in-prompt";
 import { Notice, Page } from "@/components/ui";
 import { loadViewer, setupMessage } from "@/lib/company";
-import { SPECIES_FALLBACK } from "@/lib/rules/species-blurbs";
+import { SPECIES_FALLBACK, signupSpecies } from "@/lib/rules/species-blurbs";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 
@@ -19,7 +19,7 @@ export default async function NewCharacterPage() {
     <Page tour="recruitment" title="Recruitment Papers" lede="You start as a commoner, grow by training, and choose a class at the week 6 ceremony.">
       {setup ? <Notice>{setup}</Notice> : null}
       {!viewer.userId ? <SignInPrompt /> : (
-        <CharacterForm species={(species ?? []).length > 0 ? (species ?? []) : [...SPECIES_FALLBACK]} />
+        <CharacterForm species={signupSpecies((species ?? []).length > 0 ? (species ?? []) : [...SPECIES_FALLBACK])} />
       )}
     </Page>
   );
