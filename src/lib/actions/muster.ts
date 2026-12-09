@@ -142,18 +142,18 @@ export async function enrollCohort(formData: FormData): Promise<ActionResult> {
   if (denied) return denied;
   const { supabase, error } = await actionClient();
   if (!supabase || error) return { error: error ?? "Sign in first." };
-  const everyone = formData.get("everyone") === "yes";
-  const cohort = "c0c0c0c0-c0c0-40c0-80c0-c0c0c0c0c0c1";
-  const { error: rpcError } = everyone
-    ? await supabase.rpc("enroll_squad_holders", { p_cohort: cohort })
-    : await supabase.rpc("enroll_cohort_member", {
-        p_cohort: cohort,
-        p_character: String(formData.get("character_id") ?? ""),
-      });
+  const ids = formData.getAll("character_id").map((value) => String(value)).filter(Boolean);
+  if (ids.length === 0) return { error: "Pick the first-time recruits to add." };
+  const { data, error: rpcError } = await supabase.rpc("enroll_first_time_recruits", {
+    p_cohort: "c0c0c0c0-c0c0-40c0-80c0-c0c0c0c0c0c1",
+    p_character_ids: ids,
+  });
   const message = dbError(rpcError);
   if (message) return { error: message };
   touch();
-  return { ok: true, note: everyone ? "Added players who have a squad." : "Added to the first cohort." };
+  const added = Number(data ?? 0);
+  if (added === 0) return { error: "None of those players are first-time recruits." };
+  return { ok: true, note: `Added ${added} first-time recruit${added === 1 ? "" : "s"}.` };
 }
 
 export async function useBuff(formData: FormData): Promise<ActionResult> {

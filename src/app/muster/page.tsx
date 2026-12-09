@@ -8,6 +8,7 @@ import { loadViewer, setupMessage } from "@/lib/company";
 import { embeddedTitle, postedSessionLine } from "@/lib/rules/adventures";
 import { GOAL_REWARD_READY } from "@/lib/rules/level-four";
 import { createClient } from "@/lib/supabase/server";
+import { FIRST_COHORT_HELP, isFirstTimeRecruit } from "@/lib/rules/first-cohort";
 import { isStaff } from "@/lib/types";
 
 const ABILITY: Record<string, string> = {
@@ -61,8 +62,38 @@ export default async function MusterPage() {
       : [];
   const people =
     supabase && viewer.guildId && isStaff(viewer.role)
-      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId).order("name")).data
+      ? (
+          await supabase
+            .from("characters")
+            .select("id, name, class, level, inducted_at, user_id")
+            .eq("guild_id", viewer.guildId)
+            .order("name")
+        ).data
       : [];
+  const profileRows =
+    supabase && (people ?? []).length > 0
+      ? (
+          await supabase
+            .from("profiles")
+            .select("id, email")
+            .in(
+              "id",
+              (people ?? []).map((person) => person.user_id),
+            )
+        ).data
+      : [];
+  const emailByUser = new Map((profileRows ?? []).map((row) => [row.id, row.email ?? ""]));
+  const firstTimeRecruits = (people ?? []).filter((person) =>
+    isFirstTimeRecruit({
+      level: person.level,
+      className: person.class,
+      inductedAt: person.inducted_at,
+      email: emailByUser.get(person.user_id) ?? null,
+    }),
+  );
+  const establishedPlayers = (people ?? []).filter(
+    (person) => person.class || person.inducted_at || (person.level ?? 1) > 1,
+  );
   const npcQueue =
     supabase && isStaff(viewer.role)
       ? (
@@ -129,7 +160,7 @@ export default async function MusterPage() {
               <p>
                 {String(row.name)} · {Number(row.goals ?? 0)} goals, {Number(row.workouts ?? 0)} workouts, attendance {Number(row.attendance ?? 0)}
                 {row.oldest_days != null ? ` · oldest ${Number(row.oldest_days)} days` : ""}
-                {row.welcome_back ? " · Welcome back: give a shout-out" : ""}
+                {row.welcome_back ? " · Shieldmate's Oath: give a shout-out" : ""}
                 {row.checkin_filed ? " · check-in filed" : ""}
               </p>
               {empty ? <p>Nothing waiting</p> : (
@@ -150,21 +181,26 @@ export default async function MusterPage() {
         </ResultForm>
       </Panel>
       <Panel title="Cohort">
-        <p>John decides who is in the first cohort. Officer sheets and test accounts are not added by the squad button.</p>
-        <ResultForm action={enrollCohort} submit="Add to first cohort">
-          <select name="character_id" defaultValue="">
-            <option value="">Character</option>
-            {(people ?? []).map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.name}
-              </option>
-            ))}
-          </select>
+        <p>{FIRST_COHORT_HELP}</p>
+        <p>Pick the first-time recruits to add. This does not add everyone who has a squad.</p>
+        {firstTimeRecruits.length === 0 ? <p>No first-time recruits are waiting.</p> : null}
+        <ResultForm action={enrollCohort} submit="Add selected first-time recruits">
+          {firstTimeRecruits.map((person) => (
+            <label key={person.id}>
+              <input type="checkbox" name="character_id" value={person.id} /> {person.name}
+            </label>
+          ))}
         </ResultForm>
-        <ResultForm action={enrollCohort} submit="Add everyone who has a squad">
-          <input type="hidden" name="everyone" value="yes" />
-          <p>This asks before it adds. Confirm by pressing the button.</p>
-        </ResultForm>
+        {establishedPlayers.length > 0 ? (
+          <>
+            <p>Established players stay in their 2nd or 3rd cohort.</p>
+            <ul>
+              {establishedPlayers.map((person) => (
+                <li key={person.id}>{person.name}</li>
+              ))}
+            </ul>
+          </>
+        ) : null}
       </Panel>
       <Panel title="Session and squad">
         <form className="flex flex-col gap-3" id="muster-filters">

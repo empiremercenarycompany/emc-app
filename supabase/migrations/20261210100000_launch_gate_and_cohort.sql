@@ -152,6 +152,14 @@ begin
   if v_guild is null or not public.is_member(v_guild) then
     raise exception 'Character not found';
   end if;
+  if p_cohort = 'c0c0c0c0-c0c0-40c0-80c0-c0c0c0c0c0c1'
+     and exists (
+       select 1 from public.characters c
+       where c.id = p_character
+         and (c.inducted_at is not null or c.class is not null or c.level > 1)
+     ) then
+    raise exception 'The First Cohort is for new recruits signing up for the first time. Established players belong in a later cohort';
+  end if;
   insert into public.cohort_members (cohort_id, character_id, added_by)
   values (p_cohort, p_character, auth.uid())
   on conflict (cohort_id, character_id) do nothing;
@@ -175,9 +183,30 @@ begin
 end;
 $$;
 
--- Explicit staff action. Test accounts (@example.test) are never included.
--- Officer sheets in the seed use those addresses. John still decides who is in.
-create or replace function public.enroll_squad_holders(p_cohort uuid)
+-- A first-time recruit has not been inducted, has no class, and is still level 1.
+-- Test accounts stay out of the suggested list. Established players are a later cohort.
+create or replace function public.is_first_time_recruit(p_character uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.characters c
+    join public.profiles p on p.id = c.user_id
+    where c.id = p_character
+      and c.inducted_at is null
+      and c.class is null
+      and c.level <= 1
+      and coalesce(p.email, '') not like '%@example.test'
+  );
+$$;
+
+-- Enrolls only the ids the DM picked, and only when each one is a first-time recruit.
+-- An empty list enrolls nobody. Established players and test accounts are skipped.
+create or replace function public.enroll_first_time_recruits(p_cohort uuid, p_character_ids uuid[])
 returns int
 language plpgsql
 security definer
@@ -190,26 +219,22 @@ begin
   if not (public.is_dm() or public.is_admin()) then
     raise exception 'Staff role required';
   end if;
-  if not exists (select 1 from public.cohorts where id = p_cohort) then
-    raise exception 'Cohort not found';
+  if p_cohort is distinct from 'c0c0c0c0-c0c0-40c0-80c0-c0c0c0c0c0c1' then
+    raise exception 'That list is only for the First Cohort';
   end if;
-  for v_id in
-    select c.id
-    from public.characters c
-    join public.profiles p on p.id = c.user_id
-    where c.squad_id is not null
-      and c.guild_id is not null
-      and public.is_member(c.guild_id)
-      and coalesce(p.email, '') not like '%@example.test'
-      and not exists (
-        select 1 from public.cohort_members m
-        where m.cohort_id = p_cohort and m.character_id = c.id
-      )
-  loop
-    insert into public.cohort_members (cohort_id, character_id, added_by)
-    values (p_cohort, v_id, auth.uid());
-    perform public.write_award_audit(v_id, 'cohort', null, 0, 'Enrolled with squad holders');
-    v_count := v_count + 1;
+  if p_character_ids is null then
+    return 0;
+  end if;
+  foreach v_id in array p_character_ids loop
+    if public.is_first_time_recruit(v_id) and not exists (
+      select 1 from public.cohort_members m
+      where m.cohort_id = p_cohort and m.character_id = v_id
+    ) then
+      insert into public.cohort_members (cohort_id, character_id, added_by)
+      values (p_cohort, v_id, auth.uid());
+      perform public.write_award_audit(v_id, 'cohort', null, 0, 'Enrolled as a first-time recruit');
+      v_count := v_count + 1;
+    end if;
   end loop;
   return v_count;
 end;
@@ -226,10 +251,12 @@ revoke all on function public.growth_today() from public, anon;
 revoke all on function public.growth_open_for(uuid, date) from public, anon;
 revoke all on function public.enroll_cohort_member(uuid, uuid) from public, anon;
 revoke all on function public.remove_cohort_member(uuid, uuid) from public, anon;
-revoke all on function public.enroll_squad_holders(uuid) from public, anon;
+revoke all on function public.is_first_time_recruit(uuid) from public, anon;
+revoke all on function public.enroll_first_time_recruits(uuid, uuid[]) from public, anon;
 
 grant execute on function public.growth_today() to authenticated;
 grant execute on function public.growth_open_for(uuid, date) to authenticated;
 grant execute on function public.enroll_cohort_member(uuid, uuid) to authenticated;
 grant execute on function public.remove_cohort_member(uuid, uuid) to authenticated;
-grant execute on function public.enroll_squad_holders(uuid) to authenticated;
+grant execute on function public.is_first_time_recruit(uuid) to authenticated;
+grant execute on function public.enroll_first_time_recruits(uuid, uuid[]) to authenticated;

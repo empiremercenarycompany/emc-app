@@ -9,7 +9,8 @@ where id = 1;
 insert into auth.users (id, email) values
   ('77777777-7777-4777-8777-777777777771', 'growth-player@example.test'),
   ('77777777-7777-4777-8777-777777777772', 'growth-mate@example.test'),
-  ('77777777-7777-4777-8777-777777777773', 'growth-dm@example.test');
+  ('77777777-7777-4777-8777-777777777773', 'growth-dm@example.test'),
+  ('77777777-7777-4777-8777-777777777774', 'growth-established@example.test');
 
 select set_config('emc.profile_admin', 'on', false);
 update public.profiles set app_role = 'dm' where id = '77777777-7777-4777-8777-777777777773';
@@ -27,6 +28,8 @@ insert into public.characters (id, user_id, guild_id, squad_id, name) values
   ('77777777-7777-4777-8777-777777777791', '77777777-7777-4777-8777-777777777771', '11111111-1111-4111-8111-111111111111', '77777777-7777-4777-8777-777777777781', 'Growth Player'),
   ('77777777-7777-4777-8777-777777777792', '77777777-7777-4777-8777-777777777772', '11111111-1111-4111-8111-111111111111', '77777777-7777-4777-8777-777777777781', 'Growth Mate'),
   ('77777777-7777-4777-8777-777777777793', '77777777-7777-4777-8777-777777777773', '11111111-1111-4111-8111-111111111111', '77777777-7777-4777-8777-777777777781', 'Growth DM');
+insert into public.characters (id, user_id, guild_id, squad_id, name, class, level) values
+  ('77777777-7777-4777-8777-777777777794', '77777777-7777-4777-8777-777777777774', '11111111-1111-4111-8111-111111111111', '77777777-7777-4777-8777-777777777781', 'Growth Established', 'Fighter', 2);
 select set_config('emc.character_create', 'off', false);
 
 insert into public.sessions (id, guild_id, squad_id, title, session_date)
@@ -138,6 +141,26 @@ begin
     'c0c0c0c0-c0c0-40c0-80c0-c0c0c0c0c0c1',
     '77777777-7777-4777-8777-777777777791'
   );
+  if public.enroll_first_time_recruits(
+    'c0c0c0c0-c0c0-40c0-80c0-c0c0c0c0c0c1',
+    array[
+      '77777777-7777-4777-8777-777777777791',
+      '77777777-7777-4777-8777-777777777794'
+    ]::uuid[]
+  ) <> 0 then
+    raise exception 'a test account or established player was bulk-enrolled into the First Cohort';
+  end if;
+  begin
+    perform public.enroll_cohort_member(
+      'c0c0c0c0-c0c0-40c0-80c0-c0c0c0c0c0c1',
+      '77777777-7777-4777-8777-777777777794'
+    );
+    raise exception 'an established player joined the First Cohort';
+  exception
+    when others then
+      if sqlerrm ilike '%an established player joined the First Cohort%' then raise; end if;
+      if sqlerrm not ilike '%later cohort%' then raise; end if;
+  end;
   perform set_config('emc.internal_award', 'on', true);
   v_awarded := public.award_attribute_points(
     '77777777-7777-4777-8777-777777777791',
@@ -479,21 +502,25 @@ end $$;
 delete from public.sessions where id = '77777777-7777-4777-8777-7777777777a1';
 delete from public.characters where user_id in (
   '77777777-7777-4777-8777-777777777771',
-  '77777777-7777-4777-8777-777777777773'
+  '77777777-7777-4777-8777-777777777773',
+  '77777777-7777-4777-8777-777777777774'
 );
 delete from public.squads where id = '77777777-7777-4777-8777-777777777781';
 delete from public.guild_memberships where user_id in (
   '77777777-7777-4777-8777-777777777771',
   '77777777-7777-4777-8777-777777777772',
-  '77777777-7777-4777-8777-777777777773'
+  '77777777-7777-4777-8777-777777777773',
+  '77777777-7777-4777-8777-777777777774'
 );
 delete from public.profiles where id in (
   '77777777-7777-4777-8777-777777777771',
   '77777777-7777-4777-8777-777777777772',
-  '77777777-7777-4777-8777-777777777773'
+  '77777777-7777-4777-8777-777777777773',
+  '77777777-7777-4777-8777-777777777774'
 );
 delete from auth.users where id in (
   '77777777-7777-4777-8777-777777777771',
   '77777777-7777-4777-8777-777777777772',
-  '77777777-7777-4777-8777-777777777773'
+  '77777777-7777-4777-8777-777777777773',
+  '77777777-7777-4777-8777-777777777774'
 );

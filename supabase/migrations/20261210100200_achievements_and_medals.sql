@@ -86,11 +86,11 @@ grant select, update on public.character_achievements to authenticated;
 
 insert into public.achievements (slug, name, description, kind, hidden, enabled, sort_order, reward_kind, placeholder_name)
 values
-  ('first_workout', 'First Workout', 'You logged a workout.', 'medal', false, true, 1, 'none', true),
-  ('first_checkin', 'First Check-in', 'You filed a Friday check-in.', 'medal', false, true, 2, 'none', true),
-  ('welcome_back', 'Welcome Back', 'You logged again after a quiet week.', 'medal', false, true, 3, 'none', true),
-  ('bad_day_done', 'Bad Day Done', 'You did the minimum on a hard day.', 'medal', false, true, 4, 'none', true),
-  ('squad_all_checked_in', 'Squad All Checked In', 'Everyone in your squad filed the Friday check-in.', 'medal', false, true, 5, 'none', true),
+  ('first_workout', 'First Watch', 'You logged a workout.', 'medal', false, true, 1, 'none', false),
+  ('first_checkin', 'Iron Standard', 'You filed a Friday check-in.', 'medal', false, true, 2, 'none', false),
+  ('welcome_back', 'Shieldmate''s Oath', 'You logged again after a quiet week.', 'medal', false, true, 3, 'none', false),
+  ('bad_day_done', 'Vanguard''s March', 'You did the minimum on a hard day.', 'medal', false, true, 4, 'none', false),
+  ('squad_all_checked_in', 'Bleakspire Veteran', 'Everyone in your squad filed the Friday check-in.', 'medal', false, true, 5, 'none', false),
   ('dedication', 'Dedication', 'You logged a workout on the first day.', 'achievement', true, true, 100, 'none', true)
 on conflict (slug) do nothing;
 

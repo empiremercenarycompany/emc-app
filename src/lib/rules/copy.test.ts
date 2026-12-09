@@ -76,6 +76,7 @@ const PLAYER_COPY = [
   "src/content/tour.ts",
   "src/content/bad-day.ts",
   "src/lib/notify/friday-nudge.ts",
+  "src/lib/rules/first-cohort.ts",
 ];
 
 describe("player-facing copy", () => {
