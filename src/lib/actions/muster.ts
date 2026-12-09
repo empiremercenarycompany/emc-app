@@ -68,6 +68,7 @@ export async function finalizeStats(formData: FormData): Promise<ActionResult> {
 export async function finalizeSquadStats(formData: FormData): Promise<ActionResult> {
   const denied = await requireRole("approver");
   if (denied) return denied;
+  if (String(formData.get("confirm") ?? "") !== "yes") return { error: "Confirm how many items this finalizes first." };
   const { supabase, error } = await actionClient();
   if (!supabase || error) return { error: error ?? "Sign in first." };
   const { error: rpcError } = await supabase.rpc("finalize_squad_build", {

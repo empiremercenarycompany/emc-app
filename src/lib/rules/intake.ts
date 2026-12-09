@@ -25,10 +25,13 @@ export const ENLIST_LIMITS = {
 
 const PHONE_PATTERN = /^[0-9+(). -]{7,40}$/;
 
+/** Every Saturday slot is 16 and up. The evening label says so. */
+export const EVENING_SLOT_LABEL = "7–10 PM (16+)";
+
 export const TIMESLOT_FALLBACK = [
   { id: "morning", label: "9 AM–12 PM" },
   { id: "afternoon", label: "2–5 PM" },
-  { id: "evening", label: "7–10 PM" },
+  { id: "evening", label: EVENING_SLOT_LABEL },
 ] as const;
 
 const KNOWN_SLOTS: Record<string, string> = {
@@ -36,16 +39,24 @@ const KNOWN_SLOTS: Record<string, string> = {
   "9-12": "9 AM–12 PM",
   "2–5": "2–5 PM",
   "2-5": "2–5 PM",
-  "7–10": "7–10 PM",
-  "7-10": "7–10 PM",
-  "7–10 PM": "7–10 PM",
-  "7-10 PM": "7–10 PM",
+  "7–10": EVENING_SLOT_LABEL,
+  "7-10": EVENING_SLOT_LABEL,
+  "7–10 PM": EVENING_SLOT_LABEL,
+  "7-10 PM": EVENING_SLOT_LABEL,
+  "7–10 PM (18+)": EVENING_SLOT_LABEL,
+  "7-10 PM (18+)": EVENING_SLOT_LABEL,
+  "7–10 PM (16+)": EVENING_SLOT_LABEL,
+  "7-10 PM (16+)": EVENING_SLOT_LABEL,
 };
 
-/** Spoken clock time. A stored "(18+)" suffix is dropped. Age rules sit beside the list. */
+/**
+ * Spoken clock time. A stored "(18+)" suffix on the 7–10 PM slot is shown as 16+.
+ * Age rules for the whole company sit beside the list.
+ */
 export function displaySlot(label: string): string {
-  const stripped = label.replace(/\s*\(18\+\)\s*$/, "").trim();
-  return KNOWN_SLOTS[stripped] ?? stripped;
+  const trimmed = label.trim();
+  const stripped = trimmed.replace(/\s*\((?:18|16)\+\)\s*$/, "").trim();
+  return KNOWN_SLOTS[trimmed] ?? KNOWN_SLOTS[stripped] ?? stripped;
 }
 
 export const AGE_BANDS = [

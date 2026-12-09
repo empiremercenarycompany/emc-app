@@ -48,6 +48,7 @@ export async function setMembershipVerified(formData: FormData): Promise<ActionR
 export async function markNoSaturdayTime(formData: FormData): Promise<ActionResult> {
   const gate = await requireRole("staff");
   if (gate) return gate;
+  if (String(formData.get("confirm") ?? "") !== "yes") return { error: "Confirm the email first." };
   const { supabase, error } = await actionClient();
   if (!supabase || error) return { error: error ?? "Sign in first." };
   const userId = String(formData.get("user_id") ?? "");

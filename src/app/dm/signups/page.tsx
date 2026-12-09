@@ -68,6 +68,9 @@ export default async function SignupsPage() {
                 staffPlan={billing.staffPlan}
                 noTime={row.placementStatus === "No time available"}
                 waitlist={billing.waitlist}
+                prospectEmail={row.email}
+                prospectName={row.displayName}
+                prospectTable={row.tableLabel || row.trainingSlot}
               />
             ) : null}
           </Panel>

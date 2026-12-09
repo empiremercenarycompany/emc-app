@@ -24,10 +24,10 @@ describe("saturday table copy", () => {
     expect(Object.values(SATURDAY_TABLE_COPY.labels)).toEqual([
       "Saturday mornings, 9 AM to 12 PM, first game Jan 2, 2027",
       "Saturday afternoons, 2 PM to 5 PM, first game Jan 2, 2027",
-      "Saturday evenings, 7 PM to 10 PM, first game Jan 2, 2027",
+      "Saturday evenings, 7 PM to 10 PM (16+), first game Jan 2, 2027",
       "Saturday mornings, 9 AM to 12 PM, first game Jan 9, 2027",
       "Saturday afternoons, 2 PM to 5 PM, first game Jan 9, 2027",
-      "Saturday evenings, 7 PM to 10 PM, first game Jan 9, 2027",
+      "Saturday evenings, 7 PM to 10 PM (16+), first game Jan 9, 2027",
     ]);
     expect(SATURDAY_TABLE_COPY.sitTogether).toBe(
       "You'll sit together at this table. Your friend has 14 days to ENLIST.",

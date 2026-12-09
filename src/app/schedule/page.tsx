@@ -8,7 +8,7 @@ import { awardBuff } from "@/lib/actions/muster";
 import { clearSessions, createSession, induct, setAppRole, setCohortSession, setCohortStart, setLevel, setSubclass } from "@/lib/actions/staff";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { cohortAdventure, cohortBeginsLine, embeddedTitle, postedSessionLine } from "@/lib/rules/adventures";
-import { calendarBlocks, nextSessionBlock, type CalendarBlock, type SessionFocus } from "@/lib/rules/calendar";
+import { calendarBlocks, nextSessionBlock, PLAYER_SCHEDULE_NOTE, type CalendarBlock, type SessionFocus } from "@/lib/rules/calendar";
 import { COMPANY_ZONE, calendarDate, formatDate, formatMuster, parseDate } from "@/lib/rules/dates";
 import { attendanceOpen, nextPostedSession, nextSessionCopy } from "@/lib/rules/table-sessions";
 import { CATCHUP_PER_POOL_CAP, CATCHUP_START_WEEK, CATCHUP_WEEKLY_CAP, PER_POOL_WEEKLY_CAP, SESSION_FREE_POINTS, WEEKLY_CAP } from "@/lib/pacing-config";
@@ -212,16 +212,27 @@ export default async function SchedulePage() {
         <p className="text-mute">A longer row is a three-parter: one session. A gap is an off-week. You can still record work.</p>
         {viewer.userId && viewer.config ? (
           <>
-            <p className="text-mute">
-              {cohort
-                ? cohortBeginsLine(cohort.title, cohort.start)
-                : `Begins ${formatMuster(viewer.config.cohort_start)}`}
-              . Induction week {viewer.config.induction_week}. Level 2 week {viewer.config.level_two_week ?? 16}. Level 3
-              week {viewer.config.level_three_week ?? 32}. This list is the award calendar. It is not the posted episode.
-            </p>
-            {(windows ?? []).length === 0 ? (
-              <p className="text-mute">No published windows. The 14-day cadence is the fallback.</p>
-            ) : null}
+            {isStaff(viewer.role) ? (
+              <>
+                <p className="text-mute">
+                  {cohort
+                    ? cohortBeginsLine(cohort.title, cohort.start)
+                    : `Begins ${formatMuster(viewer.config.cohort_start)}`}
+                  . Induction week {viewer.config.induction_week}. Level 2 week {viewer.config.level_two_week ?? 16}. Level 3
+                  week {viewer.config.level_three_week ?? 32}. This list is the award calendar. It is not the posted episode.
+                </p>
+                {(windows ?? []).length === 0 ? (
+                  <p className="text-mute">No published windows. The 14-day cadence is the fallback.</p>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-mute">
+                {cohort
+                  ? `${cohortBeginsLine(cohort.title, cohort.start)}.`
+                  : `Begins ${formatMuster(viewer.config.cohort_start)}.`}{" "}
+                {PLAYER_SCHEDULE_NOTE}
+              </p>
+            )}
             <BlockList blocks={live} focus={posted ? null : focus} adventureTitle={cohort?.title ?? null} />
           </>
         ) : viewer.userId ? (

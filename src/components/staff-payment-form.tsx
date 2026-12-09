@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { lapseGymMembership, markNoSaturdayTime, saveCheckoutPlan, sendSeatOpenedLink, setMembershipVerified } from "@/lib/actions/membership";
 import type { CheckoutPlan } from "@/lib/billing/price";
+import { NO_TIME_SUBJECT, OWNER_ALERT_EMAIL, noTimeNotice } from "@/lib/notify/no-time";
 import {
   MEMBERSHIP_NUMBER_LABEL,
   PLAN_LABEL_MEMBER,
@@ -22,6 +24,9 @@ export function StaffPaymentForm({
   staffPlan,
   noTime,
   waitlist = false,
+  prospectEmail = "",
+  prospectName = "",
+  prospectTable = "",
 }: {
   userId: string;
   membershipNumber: string;
@@ -33,6 +38,9 @@ export function StaffPaymentForm({
   staffPlan: CheckoutPlan | null;
   noTime: boolean;
   waitlist?: boolean;
+  prospectEmail?: string;
+  prospectName?: string;
+  prospectTable?: string;
 }) {
   const [verifiedState, verifyAction, verifyPending] = useActionState(
     async (_previous: ActionResult | null, formData: FormData) => setMembershipVerified(formData),
@@ -55,6 +63,12 @@ export function StaffPaymentForm({
     null,
   );
   const memberChecked = canChooseMember && staffPlan === "member";
+  const [confirmTime, setConfirmTime] = useState(false);
+  const timePreview = noTimeNotice({
+    email: prospectEmail || "Not on file",
+    name: prospectName || "Not on file",
+    table: prospectTable || "Not chosen",
+  });
 
   return (
     <div className="flex flex-col gap-3">
@@ -106,10 +120,9 @@ export function StaffPaymentForm({
           {seatState && "ok" in seatState ? <p>{seatState.note ?? "Payment link sent."}</p> : null}
         </form>
       ) : null}
-      <form action={timeAction}>
-        <input type="hidden" name="user_id" value={userId} />
-        <button type="submit" disabled={timePending || noTime}>
-          {timePending ? "Saving" : noTime ? "No time available — owner notified" : "No time available"}
+      <div className="flex flex-col gap-3">
+        <button type="button" disabled={timePending || noTime} onClick={() => setConfirmTime(true)}>
+          {timePending ? "Sending" : noTime ? "No time available. Owner notified" : "No time available"}
         </button>
         <p className="text-mute">
           Use this when you cannot place a paid recruit in a Saturday time. It emails the owner and leaves the money
@@ -117,7 +130,28 @@ export function StaffPaymentForm({
         </p>
         {timeState && "error" in timeState ? <p role="alert">{timeState.error}</p> : null}
         {timeState && "ok" in timeState ? <p>Owner notified.</p> : null}
-      </form>
+        {confirmTime ? (
+          <ConfirmDialog title="Send this email?" onCancel={() => setConfirmTime(false)}>
+            <p>To: {OWNER_ALERT_EMAIL}</p>
+            <p>Subject: {NO_TIME_SUBJECT}</p>
+            {timePreview.map((field) => (
+              <p key={field.label}>
+                {field.label}: {field.value}
+              </p>
+            ))}
+            <form action={timeAction}>
+              <input type="hidden" name="user_id" value={userId} />
+              <input type="hidden" name="confirm" value="yes" />
+              <button type="submit" disabled={timePending}>
+                {timePending ? "Sending" : "Send email"}
+              </button>
+            </form>
+            <button className="secondary" type="button" onClick={() => setConfirmTime(false)}>
+              Cancel
+            </button>
+          </ConfirmDialog>
+        ) : null}
+      </div>
       <form action={priceAction} className="flex flex-col gap-3">
         <input type="hidden" name="user_id" value={userId} />
         <fieldset>

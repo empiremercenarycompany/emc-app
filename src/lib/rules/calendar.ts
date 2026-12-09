@@ -1,6 +1,10 @@
 import { COMPANY_ZONE, addUtcDays, asUtcDate, calendarDaysBetween, formatDate } from "./dates";
 import { sessionFor, type CohortSession } from "./progression";
 
+/** Player schedule note. No cadence, fallback, or award-calendar wording. */
+export const PLAYER_SCHEDULE_NOTE =
+  "Upcoming sessions are listed here. An off-week still lets you record work.";
+
 export type CalendarKind = "session" | "off-week" | "three-parter";
 
 export type CalendarBlock = {
