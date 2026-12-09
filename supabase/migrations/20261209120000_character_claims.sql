@@ -25,7 +25,7 @@
 --     six @example.test officer accounts) and that is not archived can be issued a code or assigned.
 --   * A real player's character can only ever move as the archived half of a confirmed overwrite.
 --   * Receiver must be a member of the same guild and not a placeholder profile.
---   * An old character that sits in a squad is not archived automatically; the DM moves it first.
+--   * An old character that sits in a squad is archived in the same step and leaves its squad (squad_id = null), freeing the seat with no manual move first.
 --   * Codes are stored only as SHA-256 hashes (core sha256(), no extension needed).
 --   * Players have no select on claim tables or attempts. Staff read the audit.
 
@@ -152,9 +152,9 @@ begin
     return new;
   end if;
   if current_setting('emc.owner_transfer', true) = 'on' then
-    -- A transfer may change only the owner and the archive marks.
-    if (to_jsonb(new) - 'user_id' - 'archived_at' - 'archived_from_user_id')
-       is distinct from (to_jsonb(old) - 'user_id' - 'archived_at' - 'archived_from_user_id') then
+    -- A transfer may change only the owner, the archive marks, and the squad seat.
+    if (to_jsonb(new) - 'user_id' - 'archived_at' - 'archived_from_user_id' - 'squad_id')
+       is distinct from (to_jsonb(old) - 'user_id' - 'archived_at' - 'archived_from_user_id' - 'squad_id') then
       raise exception 'An owner transfer changes only the owner';
     end if;
     return new;
@@ -242,9 +242,6 @@ begin
     raise exception 'That profile is not in this company';
   end if;
   select * into v_current from public.characters where user_id = p_to_user;
-  if found and v_current.squad_id is not null then
-    raise exception 'Your current character is in a squad. Ask the DM to move it first.';
-  end if;
   return jsonb_build_object(
     'character_name', v_officer.name,
     'has_character', v_current.id is not null,
@@ -280,7 +277,7 @@ begin
 
   if v_current.id is not null then
     update public.characters
-       set user_id = v_from, archived_at = now(), archived_from_user_id = p_to_user
+       set user_id = v_from, archived_at = now(), archived_from_user_id = p_to_user, squad_id = null
      where id = v_current.id;
   end if;
   update public.characters set user_id = p_to_user where id = p_character_id;

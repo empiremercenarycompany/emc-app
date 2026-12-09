@@ -237,12 +237,35 @@ insert into public.characters (id, user_id, guild_id, name) values
   ('99999999-9999-4999-8999-9999999999b1', '99999999-9999-4999-8999-999999999991', '11111111-1111-4111-8111-111111111111', 'Test Officer Three');
 commit;
 
+-- A second officer already seated, so a confirmed replace can free the other seat.
+insert into auth.users (id, email) values
+  ('99999999-9999-4999-8999-999999999998', 'holder-three@example.test');
+insert into public.placeholder_profiles (profile_id) values
+  ('99999999-9999-4999-8999-999999999998');
+begin;
+select set_config('emc.character_create', 'on', true);
+insert into public.characters (id, user_id, guild_id, name) values
+  ('99999999-9999-4999-8999-9999999999b2', '99999999-9999-4999-8999-999999999998', '11111111-1111-4111-8111-111111111111', 'Test Officer Four');
+commit;
+begin;
+select set_config('emc.staff_write', 'on', true);
+update public.characters
+   set squad_id = coalesce(
+     (select id from public.squads order by name offset 1 limit 1),
+     (select squad_id from public.characters where id = '99999999-9999-4999-8999-9999999999a7')
+   )
+ where id = '99999999-9999-4999-8999-9999999999b2';
+commit;
+
 select set_config('request.jwt.claim.sub', '99999999-9999-4999-8999-999999999995', false);
 set role authenticated;
 do $$
 declare
   r jsonb;
+  v_squad uuid;
 begin
+  select squad_id into v_squad from public.characters where id = '99999999-9999-4999-8999-9999999999b2';
+  if v_squad is null then raise exception 'claimed officer has no squad'; end if;
   r := public.dm_preview_assign('99999999-9999-4999-8999-9999999999b1', 'nobody@example.test');
   if (r->>'found')::boolean then raise exception 'found a missing email'; end if;
   r := public.dm_preview_assign('99999999-9999-4999-8999-9999999999b1', 'holder-two@example.test');
@@ -251,12 +274,35 @@ begin
   if not (r->>'found')::boolean or not (r->>'has_character')::boolean then raise exception 'preview missed overwrite: %', r; end if;
   r := public.dm_assign_character('99999999-9999-4999-8999-9999999999b1', (r->>'profile_id')::uuid);
   if (r->>'ok')::boolean or not (r->>'needs_overwrite')::boolean then raise exception 'assigned without confirm'; end if;
-  begin
-    r := public.dm_preview_assign('99999999-9999-4999-8999-9999999999b1', 'squadded@example.test');
-    raise exception 'squad character would be archived';
-  exception when others then
-    if sqlerrm not ilike '%in a squad%' then raise; end if;
-  end;
+  r := public.dm_preview_assign('99999999-9999-4999-8999-9999999999b2', 'squadded@example.test');
+  if not (r->>'found')::boolean or not (r->>'has_character')::boolean
+     or r->>'current_character_name' <> 'Test Squad Recruit' then
+    raise exception 'preview should offer the squad player: %', r;
+  end if;
+  r := public.dm_assign_character('99999999-9999-4999-8999-9999999999b2', '99999999-9999-4999-8999-999999999997');
+  if (r->>'ok')::boolean or not (r->>'needs_overwrite')::boolean then
+    raise exception 'squad replace ran without confirm: %', r;
+  end if;
+  if (select squad_id from public.characters where id = '99999999-9999-4999-8999-9999999999a7') is null then
+    raise exception 'seat freed before confirm';
+  end if;
+  r := public.dm_assign_character('99999999-9999-4999-8999-9999999999b2', '99999999-9999-4999-8999-999999999997', true);
+  if not (r->>'ok')::boolean then raise exception 'squad replace failed: %', r; end if;
+  if (select archived_at from public.characters where id = '99999999-9999-4999-8999-9999999999a7') is null
+     or (select squad_id from public.characters where id = '99999999-9999-4999-8999-9999999999a7') is not null
+     or (select user_id from public.characters where id = '99999999-9999-4999-8999-9999999999a7')
+        is distinct from '99999999-9999-4999-8999-999999999998' then
+    raise exception 'squad character was not archived off its seat';
+  end if;
+  if (select squad_id from public.characters where id = '99999999-9999-4999-8999-9999999999b2') is distinct from v_squad
+     or (select user_id from public.characters where id = '99999999-9999-4999-8999-9999999999b2')
+        is distinct from '99999999-9999-4999-8999-999999999997' then
+    raise exception 'claimed sheet left its squad';
+  end if;
+  if (select count(*) from public.character_owner_audit
+       where character_id = '99999999-9999-4999-8999-9999999999a7' and method = 'archive') <> 1 then
+    raise exception 'squad archive not audited';
+  end if;
   r := public.dm_assign_character('99999999-9999-4999-8999-9999999999b1', '99999999-9999-4999-8999-999999999996');
   if not (r->>'ok')::boolean then raise exception 'email assign failed: %', r; end if;
   if (select count(*) from public.character_owner_audit where character_id = '99999999-9999-4999-8999-9999999999b1' and method = 'dm_assign') <> 1 then
@@ -305,6 +351,9 @@ reset role;
 select set_config('request.jwt.claim.sub', '', false);
 delete from public.character_claims where character_id::text like '99999999-%';
 delete from public.character_owner_audit where character_id::text like '99999999-%';
+-- Drop the sheets before the profiles. Otherwise ON DELETE SET NULL rewrites
+-- archived_from_user_id, and the write guard refuses that outside a transfer.
+delete from public.characters where id::text like '99999999-%';
 delete from public.profiles where id::text like '99999999-%';
 delete from auth.users where id::text like '99999999-%';
 
