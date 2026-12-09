@@ -116,7 +116,7 @@ export default async function JournalPage() {
       : [];
   const people =
     curator && supabase && viewer.guildId
-      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId)).data
+      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId).is("archived_at", null)).data
       : [];
 
   return (

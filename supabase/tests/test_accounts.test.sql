@@ -5,8 +5,8 @@ declare
   n int;
 begin
   select count(*) into n from auth.users where email like '%@example.test';
-  if n <> 8 then
-    raise exception 'expected 8 test users, found %', n;
+  if n <> 12 then
+    raise exception 'expected 12 test users, found %', n;
   end if;
   if (select app_role from public.profiles where email = 'dm@example.test') is distinct from 'dm' then
     raise exception 'dm role missing';
@@ -17,8 +17,38 @@ begin
   if (select can_approve_lore from public.profiles where email = 'curator@example.test') is not true then
     raise exception 'curator is not a lore approver';
   end if;
-  if (select count(*) from public.characters c join public.profiles p on p.id = c.user_id where p.email like '%@example.test') <> 6 then
-    raise exception 'expected 6 officer characters';
+  if (select count(*) from public.characters c join public.profiles p on p.id = c.user_id where p.email like '%@example.test') <> 9 then
+    raise exception 'expected 9 test characters';
+  end if;
+  if (select count(*) from public.placeholder_profiles pp join public.profiles p on p.id = pp.profile_id where p.email like '%@example.test') <> 8 then
+    raise exception 'expected 8 officer placeholders';
+  end if;
+  if not exists (
+    select 1 from public.placeholder_profiles pp
+    join public.profiles p on p.id = pp.profile_id
+    where p.email = 'alexandria@example.test'
+  ) then
+    raise exception 'officer placeholder missing';
+  end if;
+  if exists (
+    select 1 from public.placeholder_profiles pp
+    join public.profiles p on p.id = pp.profile_id
+    where p.email in ('spare-recruit@example.test', 'fresh-player@example.test')
+  ) then
+    raise exception 'a claim fixture player was marked as a placeholder';
+  end if;
+  if exists (
+    select 1 from public.characters c
+    join public.profiles p on p.id = c.user_id
+    where p.email = 'fresh-player@example.test'
+  ) then
+    raise exception 'fresh player should have no character';
+  end if;
+  if (select c.squad_id from public.characters c join public.profiles p on p.id = c.user_id where p.email = 'spare-recruit@example.test') is not null then
+    raise exception 'spare recruit should not be in a squad';
+  end if;
+  if (select c.name from public.characters c join public.profiles p on p.id = c.user_id where p.email = 'officer-north@example.test') is distinct from 'Test Officer North' then
+    raise exception 'officer north sheet missing';
   end if;
   if exists (select 1 from public.profiles where email like '%melichar%@example.test') then
     raise exception 'recruit placeholder is still seeded';

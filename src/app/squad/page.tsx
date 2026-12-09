@@ -17,7 +17,7 @@ export default async function SquadPage() {
       : [];
   const people =
     supabase && viewer.guildId
-      ? (await supabase.from("characters").select("id, name, rank, squad_id").eq("guild_id", viewer.guildId)).data
+      ? (await supabase.from("characters").select("id, name, rank, squad_id").eq("guild_id", viewer.guildId).is("archived_at", null)).data
       : [];
   const shared =
     supabase && viewer.character?.squad_id

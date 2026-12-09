@@ -37,7 +37,7 @@ export default async function TrainerPage() {
   const trainer = isLogApprover(viewer.role);
   const people =
     supabase && viewer.guildId && trainer
-      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId).order("name")).data
+      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId).is("archived_at", null).order("name")).data
       : [];
   const waitingRewards =
     supabase && trainer
