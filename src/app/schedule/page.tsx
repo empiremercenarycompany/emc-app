@@ -80,7 +80,7 @@ export default async function SchedulePage() {
   const yours = hall.find((table) => table.key === yourKey) ?? null;
   const people =
     supabase && viewer.guildId && isStaff(viewer.role)
-      ? (await supabase.from("characters").select("id, name, user_id, class, level").eq("guild_id", viewer.guildId)).data
+      ? (await supabase.from("characters").select("id, name, user_id, class, level").eq("guild_id", viewer.guildId).is("archived_at", null)).data
       : [];
   const classes =
     supabase && viewer.role === "dm"
@@ -264,14 +264,14 @@ export default async function SchedulePage() {
             </p>
             {session.notes ? <p className="text-mute">{session.notes}</p> : null}
             {viewer.character && attendanceOpen(session.session_date, today) ? (
-              <ResultForm action={markAttendance} submit="I was there">
+              <ResultForm action={markAttendance} submit="I'm here">
                 <input type="hidden" name="session_id" value={session.id} />
               </ResultForm>
             ) : null}
           </article>
         ))}
         <p className="text-sm text-mute">
-          I was there is for that episode&apos;s day. The weekly check-in stays due Friday at 11:59 PM, including a week
+          I&apos;m here is for that episode&apos;s day. Tap when you sit down. Your coach confirms. The Friday check-in stays due Friday at 11:59 PM, including a week
           with no session.
         </p>
         {isStaff(viewer.role) ? (

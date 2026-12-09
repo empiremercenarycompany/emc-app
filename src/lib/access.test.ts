@@ -39,4 +39,19 @@ describe("staff routes", () => {
     expect(roleMayOpen(null, "/dm")).toBe(false);
     expect(roleMayOpen("player", "/character")).toBe(true);
   });
+
+  it("keeps officer sheets to the dm and an admin", () => {
+    expect(roleMayOpen("dm", "/dm/characters")).toBe(true);
+    expect(roleMayOpen("admin", "/dm/characters")).toBe(true);
+    for (const role of ["player", "curator", "approver"] as const) {
+      expect(roleMayOpen(role, "/dm/characters")).toBe(false);
+    }
+    expect(roleMayOpen(null, "/dm/characters")).toBe(false);
+  });
+
+  it("lets a signed-in player open a claim code", () => {
+    for (const role of ["player", "dm", "admin", "curator", "approver"] as const) {
+      expect(roleMayOpen(role, "/claim")).toBe(true);
+    }
+  });
 });

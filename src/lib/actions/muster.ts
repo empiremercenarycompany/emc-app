@@ -96,6 +96,67 @@ export async function awardBuff(formData: FormData): Promise<ActionResult> {
   return { ok: true };
 }
 
+export async function sealPlayer(formData: FormData): Promise<ActionResult> {
+  const denied = await requireRole("approver");
+  if (denied) return denied;
+  const { supabase, error } = await actionClient();
+  if (!supabase || error) return { error: error ?? "Sign in first." };
+  const { data, error: rpcError } = await supabase.rpc("seal_player_growth", {
+    p_character_id: String(formData.get("character_id") ?? ""),
+  });
+  const message = dbError(rpcError);
+  if (message) return { error: message };
+  touch();
+  return { ok: true, note: `Sealed ${Number(data ?? 0)}` };
+}
+
+export async function sealSquad(formData: FormData): Promise<ActionResult> {
+  const denied = await requireRole("approver");
+  if (denied) return denied;
+  const { supabase, error } = await actionClient();
+  if (!supabase || error) return { error: error ?? "Sign in first." };
+  const { data, error: rpcError } = await supabase.rpc("seal_squad_growth", {
+    p_squad_id: String(formData.get("squad_id") ?? ""),
+  });
+  const message = dbError(rpcError);
+  if (message) return { error: message };
+  touch();
+  return { ok: true, note: `Sealed ${Number(data ?? 0)}` };
+}
+
+export async function markShoutedOut(formData: FormData): Promise<ActionResult> {
+  const denied = await requireRole("approver");
+  if (denied) return denied;
+  const { supabase, error } = await actionClient();
+  if (!supabase || error) return { error: error ?? "Sign in first." };
+  const { error: rpcError } = await supabase.rpc("mark_shout_out", {
+    p_id: String(formData.get("welcome_back_id") ?? ""),
+  });
+  const message = dbError(rpcError);
+  if (message) return { error: message };
+  touch();
+  return { ok: true, note: "Shouted out" };
+}
+
+export async function enrollCohort(formData: FormData): Promise<ActionResult> {
+  const denied = await requireRole("staff");
+  if (denied) return denied;
+  const { supabase, error } = await actionClient();
+  if (!supabase || error) return { error: error ?? "Sign in first." };
+  const ids = formData.getAll("character_id").map((value) => String(value)).filter(Boolean);
+  if (ids.length === 0) return { error: "Pick the first-time recruits to add." };
+  const { data, error: rpcError } = await supabase.rpc("enroll_first_time_recruits", {
+    p_cohort: "c0c0c0c0-c0c0-40c0-80c0-c0c0c0c0c0c1",
+    p_character_ids: ids,
+  });
+  const message = dbError(rpcError);
+  if (message) return { error: message };
+  touch();
+  const added = Number(data ?? 0);
+  if (added === 0) return { error: "None of those players are first-time recruits." };
+  return { ok: true, note: `Added ${added} first-time recruit${added === 1 ? "" : "s"}.` };
+}
+
 export async function useBuff(formData: FormData): Promise<ActionResult> {
   const { supabase, error } = await actionClient();
   if (!supabase || error) return { error: error ?? "Sign in first." };

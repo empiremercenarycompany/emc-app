@@ -3,7 +3,32 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const json = readFileSync(path.join(root, "supabase/seed/roster.json"), "utf8").trim();
+const roster = JSON.parse(json);
+const claimFixtures = JSON.parse(readFileSync(path.join(root, "supabase/seed/claim-fixtures.json"), "utf8"));
 const password = "emc-dev-login";
+
+function quoteEmail(email) {
+  const value = String(email).trim().toLowerCase();
+  if (!/^[a-z0-9.+_-]+@example\.test$/.test(value)) {
+    throw new Error("Refusing a test email outside @example.test");
+  }
+  return `'${value}'`;
+}
+
+const claimUsersJson = JSON.stringify(
+  claimFixtures.accounts.map((row) => ({ email: row.email, name: row.label })),
+);
+const claimCharactersJson = JSON.stringify(
+  claimFixtures.accounts
+    .filter((row) => row.characterName)
+    .map((row) => ({ email: row.email, name: row.characterName })),
+);
+const placeholderEmails = [
+  ...roster.characters.map((row) => row.email),
+  ...claimFixtures.accounts.filter((row) => row.placeholder).map((row) => row.email),
+]
+  .map((email) => quoteEmail(email))
+  .join(", ");
 
 const sql = `-- Test accounts for local play. Generated from supabase/seed/roster.json.
 -- Regenerate with: node scripts/render-test-seed.mjs
@@ -44,6 +69,8 @@ begin
     select value from jsonb_array_elements(v_roster->'staff')
     union all
     select value from jsonb_array_elements(v_roster->'characters')
+    union all
+    select value from jsonb_array_elements($claimusers$${claimUsersJson}$claimusers$::jsonb)
   loop
     if (v_row->>'email') not like '%@example.test' then
       raise exception 'Refusing a test email outside @example.test';
@@ -171,6 +198,38 @@ begin
     perform set_config('emc.progression_write', 'off', true);
     perform set_config('emc.staff_write', 'off', true);
   end loop;
+
+  -- Claim fixtures. Made-up names. @example.test only. Not roster character data.
+  for v_row in
+    select value from jsonb_array_elements($claimchars$${claimCharactersJson}$claimchars$::jsonb)
+  loop
+    if (v_row->>'email') not like '%@example.test' then
+      raise exception 'Refusing a test email outside @example.test';
+    end if;
+    select id into v_id from auth.users where email = v_row->>'email';
+    if v_id is null then
+      raise exception 'Missing claim fixture user %', v_row->>'email';
+    end if;
+    perform set_config('request.jwt.claim.sub', v_id::text, true);
+    perform set_config('request.jwt.claim.role', 'authenticated', true);
+    if not exists (select 1 from public.characters where user_id = v_id) then
+      perform public.create_character(
+        v_row->>'name',
+        'Wayfarer',
+        'Wayfarer',
+        'smith',
+        'athletics',
+        'human',
+        10, 9, 8, 8, 8, 8
+      );
+    end if;
+  end loop;
+
+  insert into public.placeholder_profiles (profile_id, note)
+  select p.id, 'officer placeholder'
+  from public.profiles p
+  where lower(p.email) in (${placeholderEmails})
+  on conflict do nothing;
 end
 $seed$;
 `;

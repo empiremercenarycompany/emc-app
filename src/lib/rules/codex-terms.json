@@ -320,12 +320,19 @@
       "id": "check-in",
       "term": "Check-in",
       "group": "emc",
-      "plain": "Your weekly report. Four quick questions about workouts and your goals, due Friday at 11:59 PM.",
+      "plain": "One minute on Friday. It helps your coach support your goals. Nobody grades you.",
       "inRealLife": "Honest answers help your coach support your goals.",
       "emcNote": "Due time and four objectives are from the live app.",
       "related": [
         "workout"
       ],
+      "status": "ready"
+    },
+    {
+      "id": "seal",
+      "term": "Seal",
+      "group": "emc",
+      "plain": "Seal: when your coach confirms your Growth in person.",
       "status": "ready"
     },
     {

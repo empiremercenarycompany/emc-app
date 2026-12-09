@@ -57,6 +57,10 @@ export type CharacterRow = {
     lineage?: string;
   } | null;
   seed_flags?: string[] | null;
+  /** Set when a player replaced this character with a claimed officer. Hidden from company lists. */
+  archived_at?: string | null;
+  /** The player who owned this character before it was archived. */
+  archived_from_user_id?: string | null;
 };
 
 export type ScoringRow = {
@@ -126,6 +130,8 @@ export type Impact = {
   points_delta?: number;
   pool?: string | null;
   status?: string;
+  growth_outcome?: string | null;
+  welcome_back?: boolean;
   build_total?: number;
   replayed?: boolean;
   unspent_after?: {
@@ -166,6 +172,7 @@ export type Viewer = {
   week: number | null;
   beginner: boolean;
   firstVisit: boolean;
+  lastSeenAt: string | null;
   intake: {
     dnd: string;
     gym: string;

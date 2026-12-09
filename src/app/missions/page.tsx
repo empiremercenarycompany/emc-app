@@ -4,7 +4,7 @@ import { MissionEditor } from "@/components/mission-editor";
 import { SignInPrompt } from "@/components/sign-in-prompt";
 import { ResultForm } from "@/components/result-form";
 import { Notice, Page, Panel } from "@/components/ui";
-import { checkIn } from "@/lib/actions/activity";
+import { markAttendance } from "@/lib/actions/activity";
 import { logObjective } from "@/lib/actions/activity";
 import { correctAttendance } from "@/lib/actions/campaign";
 import { createSession } from "@/lib/actions/staff";
@@ -44,7 +44,7 @@ export default async function MissionsPage() {
       : [];
   const people =
     supabase && viewer.guildId && viewer.role === "dm"
-      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId)).data
+      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId).is("archived_at", null)).data
       : [];
 
   return (
@@ -113,9 +113,10 @@ export default async function MissionsPage() {
                 sessionDate: session.session_date,
               })}
             </p>
-            {viewer.character ? (
-              <ResultForm action={checkIn} submit="Check in">
+            {viewer.character && viewer.today && String(session.session_date ?? "").slice(0, 10) === viewer.today ? (
+              <ResultForm action={markAttendance} submit="I'm here">
                 <input type="hidden" name="session_id" value={session.id} />
+                <p className="text-sm">Tap when you sit down. Your coach confirms.</p>
               </ResultForm>
             ) : null}
           </div>
@@ -127,7 +128,7 @@ export default async function MissionsPage() {
             <textarea name="notes" placeholder="Note the table can read" />
           </ResultForm>
         ) : null}
-        <p className="text-sm text-mute">Checking in records that you were there.</p>
+        <p className="text-sm text-mute">I&apos;m here is for the day you sit down. The Friday check-in is the only check-in.</p>
         {viewer.role === "dm" ? (
           <ResultForm action={correctAttendance} submit="Correct attendance" secondary>
             <select name="session_id" required defaultValue="">

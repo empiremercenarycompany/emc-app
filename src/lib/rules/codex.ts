@@ -34,7 +34,7 @@ export const CODEX_SECTIONS: { id: CodexGroup; label: string }[] = [
 /** Three ready entries. Subtitles stay inside confirmed wording. */
 export const NEW_HERE: { id: string; title: string; line: string }[] = [
   { id: "abilities", title: "Your six abilities", line: "What the numbers on your sheet mean." },
-  { id: "check-in", title: "How a week works", line: "Four questions, due Friday." },
+  { id: "check-in", title: "How a week works", line: "One minute on Friday." },
   { id: "set", title: "Gym words, no judgment", line: "Sets, reps, warm-ups and RPE." },
 ];
 

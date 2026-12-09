@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { actionClient, asImpact, dbError, requireRole } from "@/lib/action-client";
-import { currentWeekStart } from "@/lib/rules/dates";
 import {
   CMART_CHECKS,
   cmartComplete,
@@ -42,6 +41,7 @@ export async function logWorkout(formData: FormData): Promise<ActionResult> {
     client_id: crypto.randomUUID(),
     is_custom: custom ? "true" : "false",
     bank_pool: String(formData.get("bank_pool") ?? "physical"),
+    bad_day: formData.get("bad_day") === "on" ? "true" : "false",
   };
   if (custom) {
     payload.exercise = String(formData.get("exercise") ?? "");
@@ -101,6 +101,42 @@ export async function logGoal(formData: FormData): Promise<ActionResult> {
   return { impact: asImpact(data) };
 }
 
+export async function createFirstGoal(input: {
+  category: string;
+  title: string;
+  days: number;
+  answers: Record<string, string>;
+}): Promise<ActionResult> {
+  const { supabase, user, error } = await actionClient();
+  if (!supabase || !user || error) return { error: error ?? "Sign in first." };
+  const { data: character } = await supabase.from("characters").select("id").eq("user_id", user.id).maybeSingle();
+  if (!character) return { error: "Create a character first." };
+  const mental = input.category === "intelligence" || input.category === "wisdom";
+  const answers = {
+    cmart_clear: input.answers.cmart_clear ?? input.title,
+    cmart_measurable: input.answers.cmart_measurable ?? "",
+    cmart_attainable: input.answers.cmart_attainable ?? "",
+    cmart_relevant: input.answers.cmart_relevant ?? "",
+    cmart_timed: input.answers.cmart_timed ?? "",
+  };
+  const row: Record<string, string | number | boolean | null> = {
+    character_id: character.id,
+    category: input.category,
+    title: input.title,
+    description: mental ? goalFromAnswers(answers).description : null,
+    weekly_target: input.days,
+    is_active: true,
+  };
+  if (mental) {
+    for (const check of CMART_CHECKS) row[check.id] = answers[check.id].trim().length > 0;
+  }
+  const { error: insertError } = await supabase.from("goals").insert(row);
+  const message = dbError(insertError);
+  if (message) return { error: message };
+  touch();
+  return { ok: true };
+}
+
 export async function createGoal(formData: FormData): Promise<ActionResult> {
   const { supabase, user, error } = await actionClient();
   if (!supabase || !user || error) return { error: error ?? "Sign in first." };
@@ -108,8 +144,28 @@ export async function createGoal(formData: FormData): Promise<ActionResult> {
   if (!character) return { error: "Create a character first." };
   let periodStart = String(formData.get("period_start") ?? "");
   let periodEnd = String(formData.get("period_end") ?? "");
-  if (periodEnd && !periodStart) periodStart = periodEnd;
-  if (periodStart && !periodEnd) periodEnd = periodStart;
+  let dueOn = "";
+  const cadence = String(formData.get("cadence") ?? "");
+  if (cadence === "week") {
+    const today = new Date();
+    const day = today.getUTCDay() || 7;
+    today.setUTCDate(today.getUTCDate() + (5 - day));
+    dueOn = today.toISOString().slice(0, 10);
+    periodStart = "";
+    periodEnd = "";
+  } else if (cadence === "month") {
+    const today = new Date();
+    const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+    const end = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0));
+    periodStart = start.toISOString().slice(0, 10);
+    periodEnd = end.toISOString().slice(0, 10);
+  } else if (cadence === "open") {
+    periodStart = "";
+    periodEnd = "";
+  } else {
+    if (periodEnd && !periodStart) periodStart = periodEnd;
+    if (periodStart && !periodEnd) periodEnd = periodStart;
+  }
   const parentId = String(formData.get("parent_id") ?? "").trim();
   const longTerm = parentId ? false : formData.get("is_long_term") === "on";
   if ((parentId || longTerm) && character.level !== 3) {
@@ -139,6 +195,7 @@ export async function createGoal(formData: FormData): Promise<ActionResult> {
     is_long_term: longTerm,
     period_start: periodStart || null,
     period_end: periodEnd || null,
+    due_on: dueOn || null,
   };
   if (parentId) row.parent_id = parentId;
   const markedDone = formData.get("marked_done") === "on";
@@ -244,31 +301,16 @@ export async function chooseConstitutionGoal(formData: FormData): Promise<Action
   return { ok: true };
 }
 
-/** Marks this week current. Does not call log_activity and does not grant a buff. */
+/** Marks this week and logs it through the same Growth path as any other goal. */
 export async function markConstitutionGoalWeek(formData: FormData): Promise<ActionResult> {
   void formData;
-  const { supabase, user, error } = await actionClient();
-  if (!supabase || !user || error) return { error: error ?? "Sign in first." };
-  const { data: character } = await supabase
-    .from("characters")
-    .select("id, constitution_goal_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (!character?.constitution_goal_id) return { error: "Choose a Constitution goal first." };
-  const weekStart = currentWeekStart(null);
-  const { error: upsertError } = await supabase.from("constitution_goal_weeks").upsert(
-    {
-      character_id: character.id,
-      option_id: character.constitution_goal_id,
-      week_start: weekStart,
-      marked_on: weekStart,
-    },
-    { onConflict: "character_id,week_start" },
-  );
-  const message = dbError(upsertError);
+  const { supabase, error } = await actionClient();
+  if (!supabase || error) return { error: error ?? "Sign in first." };
+  const { data, error: rpcError } = await supabase.rpc("log_constitution_week");
+  const message = dbError(rpcError);
   if (message) return { error: message };
   touch();
-  return { ok: true };
+  return { impact: asImpact(data) };
 }
 
 /** Finishes a short-term step. Does not call log_activity, so nothing is granted. */

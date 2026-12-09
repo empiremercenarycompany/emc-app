@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { actionClient, dbError } from "@/lib/action-client";
-import { currentWeekStart, isFutureWeek } from "@/lib/rules/dates";
+import { weeksShowedUpLabel } from "@/lib/rules/showed-up";
+import { checkinWeekToFile } from "@/lib/rules/checkin-week";
 import type { ActionResult } from "@/lib/types";
 
 function refresh() {
@@ -14,33 +15,42 @@ function refresh() {
 }
 
 export async function submitCheckin(formData: FormData): Promise<ActionResult> {
-  const { supabase, error } = await actionClient();
-  if (!supabase || error) return { error: error ?? "Sign in first." };
-  const week = String(formData.get("week_start") ?? "").slice(0, 10);
+  const { supabase, user, error } = await actionClient();
+  if (!supabase || !user || error) return { error: error ?? "Sign in first." };
   const { data: today } = await supabase.rpc("company_today");
-  const companyDay = typeof today === "string" && /^\d{4}-\d{2}-\d{2}/.test(today) ? today.slice(0, 10) : currentWeekStart(null);
-  try {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(week) || isFutureWeek(week, companyDay)) {
-      return { error: "That week has not started." };
-    }
-  } catch {
-    return { error: "Choose a week." };
-  }
+  const companyDay = typeof today === "string" && /^\d{4}-\d{2}-\d{2}/.test(today) ? today.slice(0, 10) : checkinWeekToFile(new Date().toISOString().slice(0, 10));
+  const week = checkinWeekToFile(companyDay);
   const { error: rpcError } = await supabase.rpc("submit_weekly_checkin", {
     p_week_start: week,
     p_workouts: Number(formData.get("workouts") ?? 0),
-    p_bonus_count: Number(formData.get("bonus_count") ?? 0),
-    p_bonus_activities: String(formData.get("bonus_activities") ?? ""),
+    p_bonus_count: 0,
+    p_bonus_activities: "",
     p_wis: formData.get("wis") === "on",
     p_int: formData.get("int_mark") === "on",
     p_cha: formData.get("cha") === "on",
     p_note: String(formData.get("note") ?? ""),
     p_injury: formData.get("injury_sub") === "on",
+    p_wis_na: formData.get("wis_na") === "on",
+    p_int_na: formData.get("int_na") === "on",
+    p_cha_na: formData.get("cha_na") === "on",
   });
   const message = dbError(rpcError);
   if (message) return { error: message };
+  const { data: character } = await supabase.from("characters").select("id").eq("user_id", user.id).maybeSingle();
+  const [statusResult, weeksResult] = await Promise.all([
+    supabase.rpc("squad_checkin_status"),
+    character?.id ? supabase.rpc("weeks_showed_up", { p_character_id: character.id }) : Promise.resolve({ data: null }),
+  ]);
+  const status = statusResult.data as { filed?: number; squad_size?: number } | null;
+  const filed = Number(status?.filed ?? 0);
+  const size = Number(status?.squad_size ?? 0);
+  const weeks = typeof weeksResult.data === "number" ? weeksResult.data : 0;
   revalidatePath("/check-in");
-  return { ok: true };
+  revalidatePath("/");
+  return {
+    ok: true,
+    note: `Filed. Thank you. ${weeksShowedUpLabel(weeks)} Your coach sees this before Saturday. Your squad: ${filed} of ${size} have filed.`,
+  };
 }
 
 export async function saveBuildPlan(formData: FormData): Promise<ActionResult> {

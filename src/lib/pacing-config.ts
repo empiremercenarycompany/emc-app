@@ -1,11 +1,22 @@
-/** Award pace. Change the numbers here. Future awards only. Nothing recomputes what was already earned. */
+/** Award pace. Change the numbers here. Future awards only. Nothing recomputes what was already earned.
+ * The same numbers are written to scoring_config in 20261210100000_launch_gate_and_cohort.sql.
+ */
 
-export const SESSION_FREE_POINTS = 1;
-export const WEEKLY_CAP = 2;
-export const PER_POOL_WEEKLY_CAP = 1;
+export const ATTENDANCE_GROWTH = 2;
+/** @deprecated Use ATTENDANCE_GROWTH. Kept so older imports keep compiling. */
+export const SESSION_FREE_POINTS = ATTENDANCE_GROWTH;
+export const WEEKLY_CAP = 4;
+export const PER_POOL_WEEKLY_CAP = 2;
 export const CATCHUP_START_WEEK = 8;
-export const CATCHUP_WEEKLY_CAP = 3;
-export const CATCHUP_PER_POOL_CAP = 2;
+export const CATCHUP_BONUS = 1;
+export const CATCHUP_WEEKLY_CAP = WEEKLY_CAP + CATCHUP_BONUS;
+export const CATCHUP_PER_POOL_CAP = PER_POOL_WEEKLY_CAP + CATCHUP_BONUS;
+export const AWARD_WINDOW_DAYS = 21;
+export const GROWTH_LAUNCH_DATE = "2027-01-01";
+export const DEDICATION_DATE = "2027-01-01";
+export const DEDICATION_LOG_BY = "2027-01-03";
+export const CHECKIN_COMPLETION_GROWTH = 0;
+export const COHORT_START = "2027-01-02";
 export const TARGET_TOTAL = 27;
 export const COHORT_WEEKS = 16;
 
@@ -30,8 +41,8 @@ export function allowanceFor(week: number | null, earned: number): {
   const target = paceTarget(week);
   const behind = week >= CATCHUP_START_WEEK && earned < target;
   return {
-    weeklyCap: behind ? CATCHUP_WEEKLY_CAP : WEEKLY_CAP,
-    poolCap: behind ? CATCHUP_PER_POOL_CAP : PER_POOL_WEEKLY_CAP,
+    weeklyCap: behind ? WEEKLY_CAP + CATCHUP_BONUS : WEEKLY_CAP,
+    poolCap: behind ? PER_POOL_WEEKLY_CAP + CATCHUP_BONUS : PER_POOL_WEEKLY_CAP,
     behind,
     target,
   };

@@ -17,7 +17,7 @@ export default async function SquadPage() {
       : [];
   const people =
     supabase && viewer.guildId
-      ? (await supabase.from("characters").select("id, name, rank, squad_id").eq("guild_id", viewer.guildId)).data
+      ? (await supabase.from("characters").select("id, name, rank, squad_id").eq("guild_id", viewer.guildId).is("archived_at", null)).data
       : [];
   const shared =
     supabase && viewer.character?.squad_id
@@ -106,7 +106,7 @@ export default async function SquadPage() {
                   const exercise = Array.isArray(set.exercises) ? set.exercises[0] : set.exercises;
                   return (
                     <li key={`${session.id}-${index}`}>
-                      {exercise?.name ?? "Exercise"} · {set.reps ?? "—"} × {set.weight ?? "—"}
+                      {exercise?.name ?? "Exercise"} · {set.reps ?? "0"} x {set.weight ?? "bodyweight"}
                       {set.is_pr ? " · PR" : ""}
                     </li>
                   );

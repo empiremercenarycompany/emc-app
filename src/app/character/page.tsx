@@ -3,6 +3,7 @@ import Link from "next/link";
 import roster from "../../../supabase/seed/roster.json";
 import { devLoginAllowed } from "@/lib/dev-login";
 import { CharacterSheet } from "@/components/character-sheet";
+import { GrowthSlots } from "@/components/growth-slots";
 import { NpcForm } from "@/components/npc-form";
 import { ResultForm } from "@/components/result-form";
 import { Notice, Page, Panel } from "@/components/ui";
@@ -13,6 +14,7 @@ import { setSubclass } from "@/lib/actions/staff";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
 import { preInductionHp } from "@/lib/rules/checkin";
+import { weeksShowedUpLabel } from "@/lib/rules/showed-up";
 import { LEVEL_FOUR_STEPS_DEFAULT } from "@/lib/rules/level-four";
 import {
   constitutionBankReady,
@@ -189,6 +191,7 @@ export default async function CharacterPage({
               .select("*")
               .eq("id", recruitId)
               .eq("guild_id", viewer.guildId)
+              .is("archived_at", null)
               .maybeSingle()
           ).data
         : null
@@ -288,6 +291,9 @@ export default async function CharacterPage({
         <Link className="button primary" href="/character/new">
           Fill Out Recruitment Papers
         </Link>
+        <p>
+          <Link href="/claim">Have an officer code from the DM?</Link>
+        </p>
       </Page>
     );
   }
@@ -308,7 +314,7 @@ export default async function CharacterPage({
     ? (
         await supabase
           .from("attribute_point_ledger")
-          .select("id, source, points_awarded, pool, reason, status, created_at")
+          .select("id, source, points_awarded, pool, reason, status, created_at, sealed_at, reversed_at")
           .eq("character_id", character.id)
           .order("created_at", { ascending: false })
           .limit(30)
@@ -324,6 +330,10 @@ export default async function CharacterPage({
       ).data
     : [];
   const earned = (earnedRows ?? []).reduce((sum, row) => sum + Number(row.points_awarded), 0);
+  const weeksUp = supabase ? await supabase.rpc("weeks_showed_up", { p_character_id: character.id }) : { data: null };
+  const recentDays = character.inducted_at && supabase
+    ? await supabase.rpc("recent_show_up_days", { p_character_id: character.id })
+    : { data: null };
   const pace = allowanceFor(viewer.week, earned);
   const impact = supabase ? (await supabase.rpc("character_impact", { p_character_id: character.id })).data : null;
   const mobility = supabase
@@ -507,8 +517,21 @@ export default async function CharacterPage({
         progress={
           <>
         <Panel>
+        <p>Growth is what your work earns. You place it on an ability. Your coach seals it in person.</p>
+        <p>{weeksShowedUpLabel(typeof weeksUp.data === "number" ? weeksUp.data : 0)}</p>
+        {character.inducted_at && typeof recentDays.data === "number" ? (
+          <p>{recentDays.data} of last 7</p>
+        ) : null}
+        <GrowthSlots
+          rows={(ledger ?? []).map((row) => ({
+            pool: row.pool,
+            sealedAt: row.sealed_at ?? null,
+            amount: Number(row.points_awarded),
+            reversedAt: row.reversed_at ?? null,
+          }))}
+        />
         <p>
-          Ready to assign · Workouts {character.physical_points} · Nutrition and sleep {character.constitution_points} ·
+          Growth ready · Workouts {character.physical_points} · Nutrition and sleep {character.constitution_points} ·
           Mental {character.mental_points} · Social {character.social_points ?? 0} · Attendance {character.free_points ?? 0}
         </p>
         <p className="text-mute">What you have not placed stays ready. A DM or trainer confirms a change in person. It stays when the next session starts.</p>
@@ -563,7 +586,7 @@ export default async function CharacterPage({
         <ul>
           {(audit ?? []).map((row) => (
             <li key={row.id}>
-              {row.kind} {row.from_value ?? "—"} to {row.to_value ?? "—"} <span className="text-mute">{row.reason}</span>
+              {row.kind} {row.from_value ?? "blank"} to {row.to_value ?? "blank"} <span className="text-mute">{row.reason}</span>
             </li>
           ))}
         </ul>

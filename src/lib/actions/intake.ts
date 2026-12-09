@@ -98,6 +98,10 @@ export async function saveIntake(formData: FormData): Promise<ActionResult> {
   });
   const message = dbError(rpcError);
   if (message) return { error: message };
+  const nudge = await supabase.rpc("set_friday_nudge", { p_on: formData.get("friday_nudge") === "on" });
+  if (nudge.error && !/function|schema cache|does not exist/i.test(nudge.error.message)) {
+    return { error: dbError(nudge.error) ?? "Could not save the Friday reminder." };
+  }
 
   let seatOutcome = "";
   if (!waiting && draft.timeslot && user) {

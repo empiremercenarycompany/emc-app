@@ -41,7 +41,7 @@ export function JournalBuilder({
   const [impact, setImpact] = useState<Impact | null>(null);
   const [date, setDate] = useState(today);
   const [notes, setNotes] = useState("");
-  const [share, setShare] = useState(true);
+  const [share, setShare] = useState(false);
   const [actual, setActual] = useState<Record<string, { reps: string; weight: string }>>({});
   const menu = exercisesByPool[poolId] ?? [];
 
@@ -294,7 +294,7 @@ export function JournalBuilder({
         <textarea value={notes} onChange={(event) => setNotes(event.target.value)} />
       </label>
       <Choice checked={share} onChange={setShare}>
-        Squad can see this session
+        Let my squad see my lifts
       </Choice>
       <button className="primary" type="button" onClick={logSession}>
         Record Work

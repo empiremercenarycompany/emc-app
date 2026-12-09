@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CompanyBadge, LogoSlot } from "@/components/logo-slot";
+import { growthLogLine } from "@/lib/rules/growth-line";
 import type { Impact } from "@/lib/types";
 
 export { LogoSlot };
@@ -77,30 +78,26 @@ export function Notice({ children }: { children: ReactNode }) {
   return <p className="notice">{children}</p>;
 }
 
-const POOL_LABEL: Record<string, string> = {
-  physical: "Workouts",
-  constitution: "Nutrition and sleep",
-  mental: "Mental",
-  social: "Social",
-  free: "Attendance",
-};
-
 export function ImpactCard({ impact }: { impact: Impact }) {
   const delta = impact.points_delta ?? 0;
-  const pool = impact.pool ? POOL_LABEL[impact.pool] ?? impact.pool : null;
   let headline = "Saved.";
   if (impact.replayed) headline = "This log was already saved.";
-  else if (impact.status === "pending") headline = "Saved. Waiting for staff.";
-  else if (impact.status === "awarded" && delta > 0 && pool) {
-    headline = `Saved. ${pool} is ready to place.`;
-  } else if (impact.status === "none") headline = "Saved. Nothing new is ready to place.";
+  else if (impact.growth_outcome || impact.status === "pending" || impact.status === "awarded" || impact.status === "none") {
+    headline = growthLogLine({
+      outcome: impact.growth_outcome,
+      delta,
+      pool: impact.pool,
+      status: impact.status,
+    });
+  }
 
   return (
     <div className="border border-steel bg-iron p-3" data-testid="impact">
       <p className="font-bold">{headline}</p>
+      {impact.welcome_back ? <p>Welcome back. Good to see you.</p> : null}
       {impact.unspent_after ? (
         <p className="text-mute">
-          Ready to place · Workouts {impact.unspent_after.physical} · Nutrition and sleep{" "}
+          Growth ready · Workouts {impact.unspent_after.physical} · Nutrition and sleep{" "}
           {impact.unspent_after.constitution} · Mental {impact.unspent_after.mental}
           {impact.unspent_after.social != null ? ` · Social ${impact.unspent_after.social}` : ""}
           {impact.unspent_after.free != null ? ` · Attendance ${impact.unspent_after.free}` : ""}

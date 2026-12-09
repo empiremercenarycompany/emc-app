@@ -146,7 +146,7 @@ describe("tour copy locks", () => {
     expect(byId.sirath?.show).toContain("That's on purpose.");
     expect(byId.sirath?.show).not.toContain("I love");
     expect(byId.codex?.show).toContain("Nobody here has to pretend they know what a saving throw is.");
-    expect(byId.missions?.show).toContain("Worth learning the difference now, recruit. It'll save you a frown later.");
+    expect(byId.missions?.show).toContain("I'm here is only on the day you sit down.");
     expect(byId.shieldmate?.show).toContain("They have fourteen days to enlist.");
     expect(byId.about?.why).toContain("and credit to the rules we play by, all in one quiet place.");
     expect(byId["sign-off"]?.lines?.join(" ")).toContain("Build Your Legend. Become the Hero.");

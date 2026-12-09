@@ -63,7 +63,7 @@ export async function createCharacter(formData: FormData): Promise<ActionResult>
   const message = dbError(rpcError);
   if (message) return { error: message };
   revalidatePath("/");
-  redirect("/character?welcomed=1");
+  redirect("/goals/first");
 }
 
 export async function saveNotes(formData: FormData): Promise<ActionResult> {
