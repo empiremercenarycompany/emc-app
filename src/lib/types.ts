@@ -126,6 +126,8 @@ export type Impact = {
   points_delta?: number;
   pool?: string | null;
   status?: string;
+  growth_outcome?: string | null;
+  welcome_back?: boolean;
   build_total?: number;
   replayed?: boolean;
   unspent_after?: {
@@ -166,6 +168,7 @@ export type Viewer = {
   week: number | null;
   beginner: boolean;
   firstVisit: boolean;
+  lastSeenAt: string | null;
   intake: {
     dnd: string;
     gym: string;

@@ -25,7 +25,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: null,
     lines: [
       "I'm Alexandria. I do the talking around here. I was the one who could. Come with me. I'll show you how this hall actually works, not just what the signs say.",
-      "Think of the app as our hall. We built every room for a reason, and I'm rather proud of that. I'll tell you why it helps you, and the taps to use it. Between us, I'll also point out the desks people walk straight past.",
+      "Think of the app as our hall. We built every room for a reason, and I'm rather proud of that. I'll tell you why it helps you, and the taps to use it. Between us, I'll also show you the desks people walk straight past.",
       "When you're ready, walk with me.",
     ],
   },
@@ -90,7 +90,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "progress",
     show: "Progress is where your growth lives. What's ready to assign, what you can raise, and under Record of changes, the honest history of the work you did. We kept this clean on purpose. Nothing here spends itself while you're not looking.",
     why: "You can see what your week actually did for your character. A DM or trainer confirms the change before it locks. You choose every increase.",
-    how: "On Character, open the Progress tab. Ready to assign shows growth from workouts, nutrition and sleep, mental goals, social goals, and attendance. When an increase is ready, tap Raise and pick the ability. Record of changes lists each entry underneath. Target scores and your personal notes are on this tab too.",
+    how: "On Character, open the Progress tab. Growth ready shows what workouts, sleep and food, mind, people, and attendance have earned. When an increase is ready, tap Raise and pick the ability. Record of changes lists each entry underneath. Target scores and your personal notes are on this tab too.",
   },
   {
     id: "goals",
@@ -106,7 +106,7 @@ export const TOUR_STOPS: TourStop[] = [
     title: "Work",
     route: "/work",
     target: "work",
-    show: "The work room. You tell us what you did, in plain words, a lift, a run, a stretch, or one of the Company's drills. Staff confirm it before that growth is ready to assign. I like a room that trusts ordinary speech.",
+    show: "The work room. You tell us what you did, in plain words, a lift, a run, a stretch, or one of the Company's drills. Your coach seals that Growth at Saturday's table. I like a room that trusts ordinary speech.",
     why: "The kind of work decides which ability that growth can raise. You don't have to know the numbers. Your coach and the staff handle that part.",
     how: "Menu, then Train, then Work, or Record work from the Barracks. Write what you did, choose the kind: Lifting and strength, Mobility and sports, or Cardio and conditioning. Set the date, tap Record work. Or open Company drills, pick your equipment, and Record this drill. Recent logs show Waiting or Confirmed. If no drills are listed, they haven't been posted for you yet.",
   },
@@ -117,7 +117,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "journal",
     show: "The Journal is workout programming from a coach, not a blank page. Your coach posts the approved list. You build the workout, then record what you actually did. This is one I'm proud of. It keeps the plan honest.",
     why: "You're not inventing a plan from nothing, and you're not stuck with a plan you can't run.",
-    how: "Menu, then Train, then Journal. Choose a List, name the workout, and tap or drag exercises from Approved into Your workout. Set targets, Save workout, then Record Work. Squad can see this session stays on unless you turn it off. If you see no lists yet, your coach hasn't posted them. The room isn't broken.",
+    how: "Menu, then Train, then Journal. Choose a List, name the workout, and tap or drag exercises from Approved into Your workout. Set targets, Save workout, then Record Work. Let my squad see my lifts stays off unless you turn it on. If you see no lists yet, your coach hasn't posted them. The room isn't broken.",
   },
   {
     id: "library",
@@ -133,9 +133,9 @@ export const TOUR_STOPS: TourStop[] = [
     title: "Weekly Check-in",
     route: "/check-in",
     target: "check-in",
-    show: "Friday has its own desk, and it is not the same as signing the table. Four quick questions: how many sessions you got in, and whether you met your Wisdom, Intelligence, and Charisma aims. I had this kept short on purpose.",
-    why: "Honest answers help your coach support your goals. A miss isn't a failure. It tells us where to help. Nothing here locks your character.",
-    how: "Menu, then Train, then Check-in, or File your check-in from the Barracks. Pick the week, tap the workout card, then Yes or Not this week on the three aims. File your check-in by Friday, 11:59 PM. You can change answers until then. A Clearance list on this page shows standing over the weeks. You don't need it on day one. Remember the name: this is the weekly Check-in. The table uses different words.",
+    show: "Friday check-in. About a minute. It asks about the goals you have set.",
+    why: "Nobody grades you. It helps your coach support your goals.",
+    how: "One minute on Friday. Menu, then Train, then Friday check-in. File it by 11:59 PM. The table uses I'm here, which is not this desk.",
   },
   {
     id: "schedule",
@@ -144,7 +144,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "schedule",
     show: "The calendar hall. Next session, the times we keep, the meeting place. Your time is marked Yours. A row marked Three-parter is one session. A gap marked Off-week still lets you record work.",
     why: "You shouldn't have to ask when we sit, or whether an off-week means you stop.",
-    how: "Menu, then Play, then Schedule. If you haven't chosen a time, tap Pick a time. That takes you to About you. When you're at the table that day, tap I was there. That's attendance for the session, not the Friday Check-in.",
+    how: "Menu, then Play, then Schedule. If you haven't chosen a time, tap Pick a time. That takes you to About you. When you're at the table that day, tap I'm here. Your coach confirms. That is not the Friday check-in.",
   },
   {
     id: "squad",
@@ -160,9 +160,9 @@ export const TOUR_STOPS: TourStop[] = [
     title: "Missions",
     route: "/missions",
     target: "missions",
-    show: "The contract board. When the Company posts a job or a barracks challenge, it hangs here. Under Table, you mark that you sat the session. The button says Check in, which I know is almost the same words as Friday's desk. It isn't the same desk. Worth learning the difference now, recruit. It'll save you a frown later.",
+    show: "The contract board. When the Company posts a job or a barracks challenge, it hangs here. Under Table, I'm here is only on the day you sit down.",
     why: "You can see the job, add a little progress when you did the work, and record that you made the session. Attendance is its own kind of growth, counted outside the week's other work.",
-    how: "Missions is on the bottom bar. Open a contract, enter an amount and an optional note, tap Add progress. Under Table, tap Check in when you were there. If you see No active missions, open the Schedule. Nothing's posted yet.",
+    how: "Missions is on the bottom bar. Open a contract, enter an amount and an optional note, tap Add progress. Under Table, tap I'm here on the session day. If you see No active missions, open the Schedule. Nothing's posted yet.",
   },
   {
     id: "sirath",
@@ -206,7 +206,7 @@ export const TOUR_STOPS: TourStop[] = [
     route: "/about",
     target: "about",
     show: "If you ever want the short version of who we are, it lives here. Train. Record. Advance. A squad, a story, and a reason to keep showing up.",
-    why: "It's a quiet page, and that's the point. The Company's own words, and credit to the rules we play by, all in one quiet place.",
+    why: "It's a quiet page, and that's the idea. The Company's own words, and credit to the rules we play by, all in one quiet place.",
     how: "Menu, then Company, then About. Read it when you like. You won't need it to train or to play.",
   },
   {

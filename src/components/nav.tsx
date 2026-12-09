@@ -42,13 +42,14 @@ function menuGroups(role: AppRole | null, sirathNew = 0): { title: string; items
       items: [
         { href: "/work", label: "Work" },
         { href: "/journal", label: "Journal" },
-        { href: "/check-in", label: "Check-in" },
+        { href: "/check-in", label: "Friday check-in" },
       ],
     },
     {
       title: "Company",
       items: [
         { href: "/squad", label: "Squad" },
+        { href: "/heroes", label: "Hall of Heroes" },
         { href: "/documents", label: "Notice" },
         { href: "/sirath", label: sirathNew > 0 ? `The Sirath (${sirathNew} new)` : "The Sirath" },
         { href: "/library", label: "Library" },

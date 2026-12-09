@@ -242,12 +242,17 @@ begin
 end $$;
 
 reset role;
-select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', false);
-set role authenticated;
-select public.approve_log('workout', id) from public.workout_logs where exercise in ('Swing 1', 'Swing 2');
-select public.approve_log('goal', id) from public.goal_logs
-where goal_id in (select id from public.goals where title = 'Sleep');
-reset role;
+-- Growth is closed until 2027-01-01 and only for the first cohort.
+-- These logs stay unawarded. The placement checks below still need a bank,
+-- so the disposable test seeds one. It is not an award.
+select set_config('emc.progression_write', 'on', false);
+update public.characters
+set physical_points = 1, constitution_points = 1
+where user_id = '22222222-2222-4222-8222-222222222221';
+insert into public.attribute_point_ledger (character_id, source, points_awarded, pool, reason, status)
+select id, 'goal', 1, 'constitution', 'Test bank', 'awarded'
+from public.characters where user_id = '22222222-2222-4222-8222-222222222221';
+select set_config('emc.progression_write', 'off', false);
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222221', false);
 set role authenticated;
 
@@ -630,10 +635,11 @@ declare
 begin
   -- Use the curator's character so the player's full session cap is not the reason.
   perform set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222224', false);
+  -- Approval is off, and Growth is closed outside the first cohort, so the log is saved as none.
   if (public.log_activity('workout', jsonb_build_object(
     'is_custom', true, 'type', 'strength', 'exercise', 'Off week'
-  ))->>'status') is distinct from 'pending' then
-    raise exception 'off-week should wait for approval';
+  ))->>'points_delta')::int <> 0 then
+    raise exception 'off-week awarded Growth';
   end if;
 end $$;
 select public.clear_cohort_sessions();
@@ -1049,12 +1055,12 @@ begin
   select award_status into v_status
   from public.session_attendance
   where session_id = v_session and character_id = v_character;
-  if v_status is distinct from 'awarded' then
-    raise exception 'attendance after muster is %', v_status;
+  if v_status = 'awarded' then
+    raise exception 'pre-launch attendance was awarded';
   end if;
   select free_points into v_free from public.characters where id = v_character;
-  if v_free <> 1 then
-    raise exception 'attendance bank is %', v_free;
+  if v_free <> 0 then
+    raise exception 'pre-launch attendance banked %, the launch gate should hold it', v_free;
   end if;
   v_buff := public.award_buff(v_character, 'heroic_inspiration', null, 'At the table');
   if v_buff is null then
@@ -1148,7 +1154,12 @@ begin
     raise exception 'provisional refund was locked, bank left %', v_con;
   end if;
   perform public.spend_attribute_points(v_id, 11, 9, 9, 8, 8, 8);
-  perform public.submit_weekly_checkin(public.company_today(), 3, 0, '', true, true, true, '', false);
+  begin
+    perform public.submit_weekly_checkin(public.activity_monday(public.company_today()), 3, 0, '', true, true, true, '', false);
+  exception
+    when others then
+      if sqlerrm not ilike '%closed%' then raise; end if;
+  end;
   if exists (
     select 1 from public.build_placements
     where character_id = v_id and remaining > 0 and status <> 'provisional'
@@ -1235,6 +1246,11 @@ update public.build_placements
 set session_start = public.company_today() - 20
 where ability = 'constitution' and status = 'finalized' and remaining > 0;
 
+select set_config('emc.progression_write', 'on', false);
+update public.characters
+set free_points = free_points + 1
+where user_id = '22222222-2222-4222-8222-222222222221';
+select set_config('emc.progression_write', 'off', false);
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222221', false);
 set role authenticated;
 do $$

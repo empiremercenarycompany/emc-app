@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { ResultForm } from "@/components/result-form";
 import { Notice, Page, Panel } from "@/components/ui";
 import { approveNpc, returnNpc } from "@/lib/actions/npcs";
-import { approveSquadMuster, finalizeSquadStats, finalizeStats, recordMuster } from "@/lib/actions/muster";
+import { approveSquadMuster, enrollCohort, finalizeSquadStats, finalizeStats, markShoutedOut, recordMuster, sealPlayer, sealSquad } from "@/lib/actions/muster";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { embeddedTitle, postedSessionLine } from "@/lib/rules/adventures";
 import { GOAL_REWARD_READY } from "@/lib/rules/level-four";
@@ -100,9 +100,72 @@ export default async function MusterPage() {
         return goal?.title ?? "Step";
       });
 
+  const summary = supabase ? await supabase.rpc("pending_approvals_summary") : { data: null };
+  const squadId = viewer.character?.squad_id ?? (squads ?? [])[0]?.id ?? "";
+  const roster = supabase && squadId ? await supabase.rpc("muster_roster", { p_squad_id: squadId }) : { data: null };
+  const rows = Array.isArray(roster.data) ? roster.data : [];
+  const summaryRows = Array.isArray(summary.data) ? summary.data : [];
+  const noGoal = rows.filter((row) => Number(row.goals_set ?? 0) === 0).length;
+  const unfiled = rows.filter((row) => !row.checkin_filed).length;
+
   return (
-    <Page title="Table Muster" lede="In-person check-in before the episode. Confirm the week, then approve the squad.">
+    <Page title="Table Muster" lede="In-person check-in before the episode. Confirm the week, then seal Growth.">
       {setup ? <Notice>{setup}</Notice> : null}
+      <Panel title="Week at a glance">
+        {summaryRows.map((row) => (
+          <p key={String(row.squad_id ?? row.squad_name)}>
+            {String(row.squad_name)}: {Number(row.waiting ?? 0)} waiting ({Number(row.workouts ?? 0)} workouts, {Number(row.goals ?? 0)} goals). Oldest: {Number(row.oldest_days ?? 0)} days.
+          </p>
+        ))}
+        <p>{noGoal} players have no goal yet</p>
+        <p>{unfiled} did not file this week</p>
+        <p>Goals finished this week: read them aloud</p>
+      </Panel>
+      <Panel title="Seal">
+        {rows.map((row) => {
+          const empty = Number(row.waiting_growth ?? 0) === 0 && Number(row.workouts ?? 0) + Number(row.goals ?? 0) + Number(row.attendance ?? 0) === 0;
+          return (
+            <div key={String(row.character_id)} className={empty ? "text-mute" : undefined} aria-disabled={empty}>
+              <p>
+                {String(row.name)} · {Number(row.goals ?? 0)} goals, {Number(row.workouts ?? 0)} workouts, attendance {Number(row.attendance ?? 0)}
+                {row.oldest_days != null ? ` · oldest ${Number(row.oldest_days)} days` : ""}
+                {row.welcome_back ? " · Welcome back: give a shout-out" : ""}
+                {row.checkin_filed ? " · check-in filed" : ""}
+              </p>
+              {empty ? <p>Nothing waiting</p> : (
+                <ResultForm action={sealPlayer} submit={`Seal all (${Number(row.waiting_growth ?? 0)})`} primary>
+                  <input type="hidden" name="character_id" value={String(row.character_id)} />
+                </ResultForm>
+              )}
+              {row.welcome_back_id ? (
+                <ResultForm action={markShoutedOut} submit="Shouted out">
+                  <input type="hidden" name="welcome_back_id" value={String(row.welcome_back_id)} />
+                </ResultForm>
+              ) : null}
+            </div>
+          );
+        })}
+        <ResultForm action={sealSquad} submit="Seal squad">
+          <input type="hidden" name="squad_id" value={squadId} />
+        </ResultForm>
+      </Panel>
+      <Panel title="Cohort">
+        <p>John decides who is in the first cohort. Officer sheets and test accounts are not added by the squad button.</p>
+        <ResultForm action={enrollCohort} submit="Add to first cohort">
+          <select name="character_id" defaultValue="">
+            <option value="">Character</option>
+            {(people ?? []).map((person) => (
+              <option key={person.id} value={person.id}>
+                {person.name}
+              </option>
+            ))}
+          </select>
+        </ResultForm>
+        <ResultForm action={enrollCohort} submit="Add everyone who has a squad">
+          <input type="hidden" name="everyone" value="yes" />
+          <p>This asks before it adds. Confirm by pressing the button.</p>
+        </ResultForm>
+      </Panel>
       <Panel title="Session and squad">
         <form className="flex flex-col gap-3" id="muster-filters">
           <label>

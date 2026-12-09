@@ -1,4 +1,5 @@
 import { GoalsBoard, type GoalView, type RewardView } from "@/components/goals-board";
+import { GrowthSlots } from "@/components/growth-slots";
 import { Notice, Page } from "@/components/ui";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
@@ -159,6 +160,16 @@ export default async function GoalsPage() {
     story: reward.story_reward,
   }));
 
+  const slots =
+    supabase && viewer.character
+      ? (
+          await supabase
+            .from("attribute_point_ledger")
+            .select("pool, sealed_at, points_awarded, reversed_at")
+            .eq("character_id", viewer.character.id)
+        ).data
+      : [];
+
   return (
     <Page
       tour="goals"
@@ -167,6 +178,14 @@ export default async function GoalsPage() {
       mark={false}
     >
       {setup ? <Notice>{setup}</Notice> : null}
+      <GrowthSlots
+        rows={(slots ?? []).map((row) => ({
+          pool: row.pool,
+          sealedAt: row.sealed_at,
+          amount: Number(row.points_awarded),
+          reversedAt: row.reversed_at,
+        }))}
+      />
       <GoalsBoard
         signedIn={Boolean(viewer.userId)}
         hasCharacter={Boolean(viewer.character)}

@@ -1,113 +1,69 @@
 "use client";
 
-import { useActionState, useEffect, useState, type ReactNode } from "react";
+import { useActionState, useState } from "react";
+import Link from "next/link";
 import { submitCheckin } from "@/lib/actions/campaign";
 import { Choice } from "@/components/choice";
-import { checkinScore, workoutMark, workoutsForMark } from "@/lib/rules/checkin";
-import { isFutureWeek } from "@/lib/rules/dates";
+import { CHECKIN_WEEKEND_CLOSED, checkinIsClosed, checkinWeekToFile } from "@/lib/rules/checkin-week";
+import { workoutsForMark } from "@/lib/rules/checkin";
 import type { ActionResult } from "@/lib/types";
 
-export type FiledWeek = {
-  week_start: string;
-  workouts: number;
-  wis: boolean;
-  int_mark: boolean;
-  cha: boolean;
-  note: string | null;
-  bonus_count: number;
-  bonus_activities: string | null;
-  injury_sub: boolean;
+export type CheckinGoal = {
+  category: "wisdom" | "intelligence" | "charisma" | "constitution";
+  title: string;
 };
 
+const AREAS = [
+  { category: "wisdom", field: "wis", na: "wis_na", label: "Wisdom" },
+  { category: "intelligence", field: "int_mark", na: "int_na", label: "Intelligence" },
+  { category: "charisma", field: "cha", na: "cha_na", label: "Charisma" },
+] as const;
+
 type Mark = 0 | 1 | 2;
+type Answer = "met" | "no" | "skip" | null;
 
 const WORKOUTS: { mark: Mark; label: string }[] = [
-  { mark: 0, label: "0–1 sessions" },
+  { mark: 0, label: "0 to 1 sessions" },
   { mark: 1, label: "2 sessions" },
   { mark: 2, label: "3 or more sessions" },
 ];
 
 export function CheckInForm({
-  defaultWeek,
-  maxWeek,
   today,
-  filedWeeks = [],
+  staff = false,
+  goals = [],
 }: {
-  defaultWeek: string;
-  maxWeek: string;
   today: string;
-  filedWeeks?: FiledWeek[];
+  staff?: boolean;
+  goals?: CheckinGoal[];
 }) {
-  const [week, setWeek] = useState(defaultWeek);
+  const closed = checkinIsClosed(today, staff);
+  const week = checkinWeekToFile(today);
   const [workouts, setWorkouts] = useState<Mark | null>(null);
-  const [wis, setWis] = useState<boolean | null>(null);
-  const [intelligence, setIntelligence] = useState<boolean | null>(null);
-  const [charisma, setCharisma] = useState<boolean | null>(null);
-  const [localError, setLocalError] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [state, formAction, pending] = useActionState(
     async (_previous: ActionResult | null, formData: FormData) => submitCheckin(formData),
     null,
   );
-  const answers = [workouts, wis, intelligence, charisma];
-  const filed = answers.filter((value) => value !== null).length;
-  const ready = filed === 4 && workouts !== null && wis !== null && intelligence !== null && charisma !== null;
-  const total = ready
-    ? checkinScore({
-        workouts: workoutsForMark(workouts),
-        wis,
-        int: intelligence,
-        cha: charisma,
-      })
-    : null;
-  const existing = filedWeeks.find((row) => row.week_start === week) ?? null;
 
-  useEffect(() => {
-    const row = filedWeeks.find((item) => item.week_start === week);
-    if (!row) {
-      setWorkouts(null);
-      setWis(null);
-      setIntelligence(null);
-      setCharisma(null);
-      return;
-    }
-    setWorkouts(workoutMark(row.workouts));
-    setWis(row.wis);
-    setIntelligence(row.int_mark);
-    setCharisma(row.cha);
-  }, [filedWeeks, week]);
+  if (closed) {
+    return <p data-testid="checkin-closed">{CHECKIN_WEEKEND_CLOSED}</p>;
+  }
+
+  const constitution = goals.find((goal) => goal.category === "constitution");
+  const ready =
+    workouts !== null &&
+    AREAS.every((area) => {
+      const answer = answers[area.category];
+      return answer === "met" || answer === "no" || answer === "skip";
+    });
 
   return (
-    <form
-      action={formAction}
-      className="flex flex-col gap-3"
-      onSubmit={(event) => {
-        if (isFutureWeek(week, today)) {
-          event.preventDefault();
-          setLocalError("That week has not started.");
-          return;
-        }
-        setLocalError(null);
-      }}
-    >
-      <div className="check-progress" aria-hidden="true">
-        {answers.map((value, index) => (
-          <span key={index} className={value !== null ? "on" : undefined} />
-        ))}
-      </div>
-      <label>
-        Week starting Monday
-        <input
-          type="date"
-          name="week_start"
-          required
-          min="2000-01-03"
-          max={maxWeek}
-          value={week}
-          onChange={(event) => setWeek(event.target.value)}
-        />
-      </label>
-      {existing ? <p>This week is already filed. Change the answers and file it again.</p> : null}
-      <ScoreCard title="Workouts" line="How many sessions did you get in this week?">
+    <form action={formAction} className="flex flex-col gap-3">
+      <input type="hidden" name="week_start" value={week} />
+      <fieldset className="paper">
+        <legend className="sheet-name">Workouts</legend>
+        <p>How many sessions did you get in this week?</p>
         <div className="choice-grid three" role="radiogroup" aria-label="Workouts">
           {WORKOUTS.map((option) => (
             <button
@@ -120,82 +76,64 @@ export function CheckInForm({
             </button>
           ))}
         </div>
-      </ScoreCard>
-      <ScoreCard title="Wisdom" line="Did you meet your goal this week?">
-        <YesNo value={wis} onChange={setWis} label="Wisdom" />
-      </ScoreCard>
-      <ScoreCard title="Intelligence" line="Did you meet your goal this week?">
-        <YesNo value={intelligence} onChange={setIntelligence} label="Intelligence" />
-      </ScoreCard>
-      <ScoreCard title="Charisma" line="Did you meet your goal this week?">
-        <YesNo value={charisma} onChange={setCharisma} label="Charisma" />
-      </ScoreCard>
-      <p className="miss-note">A miss isn&apos;t failure. It tells us where to help. Nothing here locks your character.</p>
+      </fieldset>
       {ready && workouts !== null ? <input type="hidden" name="workouts" value={workoutsForMark(workouts)} /> : null}
-      {wis ? <input type="hidden" name="wis" value="on" /> : null}
-      {intelligence ? <input type="hidden" name="int_mark" value="on" /> : null}
-      {charisma ? <input type="hidden" name="cha" value="on" /> : null}
+      {AREAS.map((area) => {
+        const goal = goals.find((item) => item.category === area.category);
+        const answer = answers[area.category] ?? null;
+        return (
+          <fieldset key={area.category} className="paper">
+            <legend className="sheet-name">{area.label}</legend>
+            {goal ? (
+              <>
+                <p>
+                  {goal.title}. How did it go?
+                </p>
+                <div className="choice-grid two" role="radiogroup" aria-label={area.label}>
+                  <button type="button" aria-pressed={answer === "met"} onClick={() => setAnswers({ ...answers, [area.category]: "met" })}>
+                    Yes, I met it
+                  </button>
+                  <button type="button" aria-pressed={answer === "no"} onClick={() => setAnswers({ ...answers, [area.category]: "no" })}>
+                    Not this week. That&apos;s okay.
+                  </button>
+                </div>
+                {answer === "met" ? <input type="hidden" name={area.field} value="on" /> : null}
+              </>
+            ) : (
+              <>
+                <p>No goal here yet</p>
+                <div className="flex flex-wrap gap-2">
+                  <Link className="button" href={`/goals/first?area=${area.category}`}>
+                    Set a goal for this area
+                  </Link>
+                  <button type="button" aria-pressed={answer === "skip"} onClick={() => setAnswers({ ...answers, [area.category]: "skip" })}>
+                    Skip this one
+                  </button>
+                </div>
+                {answer === "skip" ? <input type="hidden" name={area.na} value="on" /> : null}
+              </>
+            )}
+          </fieldset>
+        );
+      })}
+      <p>
+        <Link href="/goals">Sleep and food{constitution ? `: ${constitution.title}` : ""}</Link>
+      </p>
       <details className="border border-bronze p-3">
-        <summary>More options</summary>
+        <summary>Anything else?</summary>
         <div className="mt-3 flex flex-col gap-3">
           <label>
-            Bonus count
-            <input key={`${week}-bonus`} name="bonus_count" inputMode="numeric" defaultValue={existing?.bonus_count ?? 0} />
-          </label>
-          <label>
-            Bonus activities
-            <textarea key={`${week}-activities`} name="bonus_activities" defaultValue={existing?.bonus_activities ?? ""} />
-          </label>
-          <label>
             Note
-            <textarea key={`${week}-note`} name="note" defaultValue={existing?.note ?? ""} />
+            <textarea name="note" />
           </label>
-          <Choice key={`${week}-injury`} name="injury_sub" defaultChecked={Boolean(existing?.injury_sub)}>
-            Injury or at-home substitution
-          </Choice>
+          <Choice name="injury_sub">Injury or at-home substitution</Choice>
         </div>
       </details>
-      {total != null ? <p>This week&apos;s mark is {total}.</p> : null}
       <button className="primary" disabled={pending || !ready} type="submit">
-        {pending ? "Saving" : ready ? (existing ? "Save this week" : "File your check-in") : `${4 - filed} more to go`}
+        {pending ? "Saving" : "File your check-in"}
       </button>
-      <p className="text-mute">Due Friday, 11:59 PM. Later weeks stay closed. You can change answers until then.</p>
-      {localError ? <p role="alert">{localError}</p> : null}
       {state && "error" in state ? <p role="alert">{state.error}</p> : null}
-      {state && "ok" in state ? <p role="status">Saved.</p> : null}
+      {state && "ok" in state ? <p role="status">{state.note ?? "Filed. Thank you."}</p> : null}
     </form>
-  );
-}
-
-function ScoreCard({ title, line, children }: { title: string; line: string; children: ReactNode }) {
-  return (
-    <fieldset className="paper">
-      <legend className="sheet-name">{title}</legend>
-      <p>{line}</p>
-      {children}
-    </fieldset>
-  );
-}
-
-function YesNo({
-  value,
-  onChange,
-  label,
-}: {
-  value: boolean | null;
-  onChange: (value: boolean) => void;
-  label: string;
-}) {
-  return (
-    <div className="choice-grid two" role="radiogroup" aria-label={label}>
-      <button type="button" aria-pressed={value === true} onClick={() => onChange(true)}>
-        Yes
-        <span className="block text-sm normal-case">I met it</span>
-      </button>
-      <button type="button" aria-pressed={value === false} onClick={() => onChange(false)}>
-        Not this week
-        <span className="block text-sm normal-case">That&apos;s okay</span>
-      </button>
-    </div>
   );
 }

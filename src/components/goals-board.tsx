@@ -24,6 +24,7 @@ import { CMART_CHECKS, type CmartAnswers } from "@/lib/rules/cmart";
 import { compareGoalSteps } from "@/lib/rules/goal-order";
 import { duplicateGoalTitle } from "@/lib/rules/goal-title";
 import { GHOST_CLICK_MS, sheetOpenBlocked } from "@/lib/rules/sheet-guard";
+import { GOAL_COACH_LINE } from "@/lib/rules/first-goal";
 import { GOAL_REWARD_READY } from "@/lib/rules/level-four";
 import type { ActionResult } from "@/lib/types";
 
@@ -230,15 +231,12 @@ export function GoalsBoard({
 
   return (
     <>
+      <p>{GOAL_COACH_LINE}</p>
       {towardLabel ? (
         <article className="goal-card span-all">
           <p className="eyebrow">Toward level 4</p>
           <p className="progress-fraction">{towardLabel}</p>
           <p>Finish a step, then see your DM for your reward.</p>
-        </article>
-      ) : hasCharacter && level != null && level < 3 ? (
-        <article className="goal-card span-all">
-          <p>Levels 1 to 3 still follow the milestone weeks. Long-term goals toward level 4 open at level 3.</p>
         </article>
       ) : null}
       <article className="goal-card span-all">
@@ -377,11 +375,16 @@ export function GoalsBoard({
           Add a long-term goal
         </button>
       ) : null}
-      {hasCharacter ? (
-        <button type="button" className="secondary" onClick={() => openSheet("social")}>
-          Add a Charisma goal
-        </button>
-      ) : signedIn ? (
+      <article className="goal-card span-all">
+        <h2>People</h2>
+        <p className="text-sm">Charisma</p>
+        {hasCharacter ? (
+          <button type="button" className="primary" onClick={() => openSheet("social")}>
+            Add a Charisma goal
+          </button>
+        ) : null}
+      </article>
+      {hasCharacter ? null : signedIn ? (
         <Link href="/character/new">Fill Out Recruitment Papers first.</Link>
       ) : (
         <SignInPrompt />
@@ -479,18 +482,18 @@ export function GoalsBoard({
               What done looks like
               <textarea name="description" />
             </label>
-            <label>
-              How often
-              <input name="target_frequency" />
-            </label>
-            <label>
-              Period start
-              <input type="date" name="period_start" />
-            </label>
-            <label>
-              Period end
-              <input type="date" name="period_end" />
-            </label>
+            <fieldset>
+              <legend>When is it due?</legend>
+              <label>
+                <input type="radio" name="cadence" value="week" defaultChecked /> This week
+              </label>
+              <label>
+                <input type="radio" name="cadence" value="month" /> This month (ends {today ? today.slice(0, 7) : "this month"})
+              </label>
+              <label>
+                <input type="radio" name="cadence" value="open" /> Until I change it
+              </label>
+            </fieldset>
             <p>A monthly period must stay inside one calendar month.</p>
           </DraftForm>
         </Sheet>

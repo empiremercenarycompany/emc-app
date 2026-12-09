@@ -253,14 +253,14 @@ export default async function SchedulePage() {
             </p>
             {session.notes ? <p className="text-mute">{session.notes}</p> : null}
             {viewer.character && attendanceOpen(session.session_date, today) ? (
-              <ResultForm action={markAttendance} submit="I was there">
+              <ResultForm action={markAttendance} submit="I'm here">
                 <input type="hidden" name="session_id" value={session.id} />
               </ResultForm>
             ) : null}
           </article>
         ))}
         <p className="text-sm text-mute">
-          I was there is for that episode&apos;s day. The weekly check-in stays due Friday at 11:59 PM, including a week
+          I&apos;m here is for that episode&apos;s day. Tap when you sit down. Your coach confirms. The Friday check-in stays due Friday at 11:59 PM, including a week
           with no session.
         </p>
         {isStaff(viewer.role) ? (
