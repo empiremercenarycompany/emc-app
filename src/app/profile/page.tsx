@@ -103,6 +103,9 @@ export default async function ProfilePage({
               <span className="recruit-name">{shownName}</span>
             </div>
             <p>{squadName ?? "No squad yet"}</p>
+            <p>
+              <Link href="/claim">Have an officer code from the DM?</Link>
+            </p>
             <p>{timeLabel}</p>
             {table?.squadLine ? <p>{table.squadLine}</p> : null}
           </Panel>

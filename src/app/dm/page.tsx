@@ -44,6 +44,8 @@ export default async function DmPage({
         <Link href="/dm/sirath">Sirath review queue</Link>
         {" · "}
         <Link href="/dm/signups">Sign-ups</Link>
+        {" · "}
+        <Link href="/dm/characters">Officer sheets</Link>
       </p>
       <DmBoard action={saveDmSessionNote} {...table} />
     </main>

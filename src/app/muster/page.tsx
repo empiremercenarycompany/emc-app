@@ -61,7 +61,7 @@ export default async function MusterPage() {
       : [];
   const people =
     supabase && viewer.guildId && isStaff(viewer.role)
-      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId).order("name")).data
+      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId).is("archived_at", null).order("name")).data
       : [];
   const npcQueue =
     supabase && isStaff(viewer.role)

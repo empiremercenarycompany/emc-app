@@ -171,6 +171,8 @@ begin
     select value from jsonb_array_elements(v_roster->'staff')
     union all
     select value from jsonb_array_elements(v_roster->'characters')
+    union all
+    select value from jsonb_array_elements($claimusers$[{"email":"officer-north@example.test","name":"Officer North"},{"email":"officer-west@example.test","name":"Officer West"},{"email":"spare-recruit@example.test","name":"Spare Recruit"},{"email":"fresh-player@example.test","name":"Fresh Player"}]$claimusers$::jsonb)
   loop
     if (v_row->>'email') not like '%@example.test' then
       raise exception 'Refusing a test email outside @example.test';
@@ -298,5 +300,37 @@ begin
     perform set_config('emc.progression_write', 'off', true);
     perform set_config('emc.staff_write', 'off', true);
   end loop;
+
+  -- Claim fixtures. Made-up names. @example.test only. Not roster character data.
+  for v_row in
+    select value from jsonb_array_elements($claimchars$[{"email":"officer-north@example.test","name":"Test Officer North"},{"email":"officer-west@example.test","name":"Test Officer West"},{"email":"spare-recruit@example.test","name":"Test Recruit Spare"}]$claimchars$::jsonb)
+  loop
+    if (v_row->>'email') not like '%@example.test' then
+      raise exception 'Refusing a test email outside @example.test';
+    end if;
+    select id into v_id from auth.users where email = v_row->>'email';
+    if v_id is null then
+      raise exception 'Missing claim fixture user %', v_row->>'email';
+    end if;
+    perform set_config('request.jwt.claim.sub', v_id::text, true);
+    perform set_config('request.jwt.claim.role', 'authenticated', true);
+    if not exists (select 1 from public.characters where user_id = v_id) then
+      perform public.create_character(
+        v_row->>'name',
+        'Wayfarer',
+        'Wayfarer',
+        'smith',
+        'athletics',
+        'human',
+        10, 9, 8, 8, 8, 8
+      );
+    end if;
+  end loop;
+
+  insert into public.placeholder_profiles (profile_id, note)
+  select p.id, 'officer placeholder'
+  from public.profiles p
+  where lower(p.email) in ('alexandria@example.test', 'aligher@example.test', 'david@example.test', 'earl@example.test', 'jadross@example.test', 'valthar@example.test', 'officer-north@example.test', 'officer-west@example.test')
+  on conflict do nothing;
 end
 $seed$;

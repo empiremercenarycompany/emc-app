@@ -29,7 +29,7 @@ export default async function NotesPage() {
       : [];
   const people =
     supabase && staff && viewer.guildId
-      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId)).data
+      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId).is("archived_at", null)).data
       : [];
   const squads =
     supabase && staff && viewer.guildId
