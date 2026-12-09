@@ -173,6 +173,7 @@ export async function saveCheckoutPlan(formData: FormData): Promise<ActionResult
       wanderlustEnabled: false,
       couponEnabled: flags.coupon,
       pairConfirmed: flags.coupon ? await confirmedShieldmatePair(supabase, userId) : false,
+      usePromoCode: false,
       userId,
       email: typeof profile.data?.email === "string" ? profile.data.email : null,
       customerId: typeof customer.data?.stripe_customer_id === "string" ? customer.data.stripe_customer_id : null,

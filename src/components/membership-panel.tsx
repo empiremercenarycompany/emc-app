@@ -20,6 +20,7 @@ export function MembershipPanel({
   teenWaitlist,
   hasIntake,
   couponNote,
+  promoInstead = null,
   heldChoice = null,
   secondTableLabel = null,
 }: {
@@ -33,6 +34,8 @@ export function MembershipPanel({
   teenWaitlist: boolean;
   hasIntake: boolean;
   couponNote?: string | null;
+  /** Set only when the pay form should offer a code instead of the pair coupon. */
+  promoInstead?: { label: string; note: string } | null;
   heldChoice?: "first" | "second" | "waitlist" | null;
   secondTableLabel?: string | null;
 }) {
@@ -82,6 +85,14 @@ export function MembershipPanel({
             <Choice name="wanderlust" value="1">
               Wanderlust add-on · $30 a month
             </Choice>
+          ) : null}
+          {promoInstead ? (
+            <>
+              <Choice name="use_promo_code" value="1">
+                {promoInstead.label}
+              </Choice>
+              <p className="text-mute">{promoInstead.note}</p>
+            </>
           ) : null}
           <button type="submit">{heldChoice === "second" ? LOCK_IN_BUTTON : offer.button}</button>
         </form>

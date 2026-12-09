@@ -64,6 +64,8 @@ describe("site checkout contract", () => {
     expect(params.customer_email).toBe("member@example.test");
     expect(params.metadata).toBe(params.subscription_data.metadata);
     expect(params).not.toHaveProperty("discounts");
+    expect(params.allow_promotion_codes).toBe(true);
+    expect(params.payment_method_collection).toBe("if_required");
     expect(JSON.stringify(params)).not.toContain("shieldmate");
     expect(JSON.stringify(params)).not.toContain("signup_id");
     expect(params.cancel_url).toContain("/pay?token=opaque-token");
@@ -101,5 +103,10 @@ describe("site checkout contract", () => {
     expect(on.metadata).toBe(on.subscription_data.metadata);
     expect(on.line_items).toEqual(off.line_items);
     expect(on).not.toHaveProperty("discounts");
+    expect(off).not.toHaveProperty("discounts");
+    expect(off.allow_promotion_codes).toBe(true);
+    expect(on.allow_promotion_codes).toBe(true);
+    expect(off.payment_method_collection).toBe("if_required");
+    expect(on.payment_method_collection).toBe("if_required");
   });
 });

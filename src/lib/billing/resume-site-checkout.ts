@@ -32,7 +32,7 @@ type SignupRow = {
   heard_from?: string;
 };
 
-/** A cancelled site checkout can be opened again from the signup email. No coupon. */
+/** A cancelled site checkout can be opened again from the signup email. No Shieldmate coupon. Promotion codes are allowed. */
 export async function resumeSiteCheckout(emailInput: string, origin: string): Promise<ResumeResult> {
   const email = normalizeSignupEmail(emailInput);
   if (!email) return { state: "missing" };

@@ -6,6 +6,7 @@ import { ShieldmateInvite } from "@/components/shieldmate-invite";
 import { Notice, Page } from "@/components/ui";
 import { isLocalHost } from "@/lib/dev-login";
 import { PAYMENT_STEP } from "@/lib/rules/public-copy";
+import { PROMO_INSTEAD_LABEL, PROMO_INSTEAD_NOTE } from "@/lib/rules/shieldmate-copy";
 import { firstFullCopy, WAITLIST_COPY } from "@/lib/rules/seat-choice";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,20 @@ export default async function PersonaPreviewPage() {
           ageBand="18_plus"
           teenWaitlist={false}
           hasIntake
+        />
+      </section>
+      <section id="checkout-promo">
+        <MembershipPanel
+          billing={billing}
+          wanderlustEnabled={false}
+          gymMember="not_yet"
+          membershipVerified={false}
+          membershipNumber={null}
+          staffPlan={null}
+          ageBand="18_plus"
+          teenWaitlist={false}
+          hasIntake
+          promoInstead={{ label: PROMO_INSTEAD_LABEL, note: PROMO_INSTEAD_NOTE }}
         />
       </section>
       <section id="checkout-teen">

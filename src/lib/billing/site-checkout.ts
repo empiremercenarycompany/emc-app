@@ -13,8 +13,10 @@ import { PRODUCT_NAME_MEMBER, PRODUCT_NAME_STANDARD } from "@/lib/rules/public-c
  * Price lookup key: emc_monthly ($60, current members, number may be blank)
  * or emc_gym_monthly ($120).
  * The same metadata object is set on the session and on subscription_data.
- * No Shieldmate coupon on this session. The app adds shieldmate_20x2 later,
- * after a pair is confirmed.
+ * No Shieldmate coupon on this session. A customer can enter a promotion code.
+ * payment_method_collection is if_required so a code that brings the total to
+ * $0 does not ask for a card. The app adds shieldmate_20x2 later, after a pair
+ * is confirmed. Stripe rejects allow_promotion_codes together with discounts.
  * Teen waitlist does not get a session. Ages 16–17 can. A parent can pay.
  * Stripe secret env: EMC_STRIPE_SECRET_KEY. Test mode until live keys exist.
  * EMC_STRIPE_AUTOMATIC_TAX=1 also sets automatic tax and requires a billing
@@ -150,7 +152,7 @@ export function buildSiteMetadata(input: {
   });
 }
 
-/** Subscription Checkout with the contract metadata and no coupon. */
+/** Subscription Checkout with the contract metadata, no Shieldmate coupon, and promotion codes on. */
 export function siteCheckoutSessionParams(input: {
   metadata: SiteMetadata;
   priceId: string;
@@ -164,6 +166,8 @@ export function siteCheckoutSessionParams(input: {
   subscription_data: { metadata: SiteMetadata };
   success_url: string;
   cancel_url: string;
+  allow_promotion_codes: true;
+  payment_method_collection: "if_required";
   automatic_tax?: { enabled: true };
   billing_address_collection?: "required";
 } {
@@ -176,5 +180,7 @@ export function siteCheckoutSessionParams(input: {
     subscription_data: { metadata: input.metadata },
     success_url: `${input.origin}/pay?paid=1`,
     cancel_url: `${input.origin}/pay?token=${token}&canceled=1`,
+    allow_promotion_codes: true,
+    payment_method_collection: "if_required",
   });
 }

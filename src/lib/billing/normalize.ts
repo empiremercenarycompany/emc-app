@@ -216,6 +216,7 @@ function fromInvoice(event: Stripe.Event): BillingWrite | null {
   const shieldmate =
     metadata?.coupon === SHIELDMATE_COUPON_ID ||
     (invoice.discounts ?? []).some((discount) => couponId(discount) === SHIELDMATE_COUPON_ID);
+  const freePromo = event.type === "invoice.paid" && invoice.amount_paid === 0;
   const notice: StaffPaymentNotice = {
     kind: event.type === "invoice.paid" ? "paid" : "failed",
     email: invoice.customer_email ?? null,
@@ -225,6 +226,7 @@ function fromInvoice(event: Stripe.Event): BillingWrite | null {
     subscriptionId,
     wanderlust,
     shieldmate,
+    freePromo,
   };
   return {
     id: event.id,

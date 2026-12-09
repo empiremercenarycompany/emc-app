@@ -132,6 +132,10 @@ describe("member and standard prices", () => {
     expect(standard?.line_items).toEqual([{ price: "price_for_emc_gym_monthly", quantity: 1 }]);
     expect(member?.discounts).toEqual([{ coupon: SHIELDMATE_COUPON_ID }]);
     expect(standard?.discounts).toEqual([{ coupon: SHIELDMATE_COUPON_ID }]);
+    expect(member).not.toHaveProperty("allow_promotion_codes");
+    expect(standard).not.toHaveProperty("allow_promotion_codes");
+    expect(member?.payment_method_collection).toBeUndefined();
+    expect(standard?.payment_method_collection).toBeUndefined();
     expect(member?.line_items?.[0]?.price).not.toBe(standard?.line_items?.[0]?.price);
   });
 
@@ -150,6 +154,9 @@ describe("member and standard prices", () => {
       origin: "https://preview.example",
     });
     expect(params?.line_items).toEqual([{ price: "price_standard_override", quantity: 1 }]);
+    expect(params?.allow_promotion_codes).toBe(true);
+    expect(params?.payment_method_collection).toBe("if_required");
+    expect(params?.discounts).toBeUndefined();
   });
 
   it("fails closed when the $120 price cannot be resolved and does not charge $60", async () => {

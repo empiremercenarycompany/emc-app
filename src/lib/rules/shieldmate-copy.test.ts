@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { PROMO_INSTEAD_LABEL, PROMO_INSTEAD_NOTE } from "./shieldmate-copy";
 
 const ROOT = path.resolve(__dirname, "../../..");
 
@@ -56,5 +57,13 @@ describe("Shieldmate copy", () => {
       expect(text).not.toMatch(/shieldsmate/i);
     }
     expect(read("src/app/squad/page.tsx")).toContain("Your squad is set by the session time you choose.");
+  });
+
+  it("tells a confirmed pair that a code replaces the $20 off", () => {
+    expect(PROMO_INSTEAD_LABEL).toBe("I have a promo code instead");
+    expect(PROMO_INSTEAD_NOTE).toBe("The Shieldmate $20 off is not applied when a code is used.");
+    expect(`${PROMO_INSTEAD_LABEL} ${PROMO_INSTEAD_NOTE}`).not.toMatch(/[—–]/);
+    expect(`${PROMO_INSTEAD_LABEL} ${PROMO_INSTEAD_NOTE}`).not.toMatch(/\breferral\b/i);
+    expect(PROMO_INSTEAD_NOTE).not.toMatch(/refund/i);
   });
 });

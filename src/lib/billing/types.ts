@@ -41,6 +41,8 @@ export type StaffPaymentNotice = {
   subscriptionId: string | null;
   wanderlust: boolean;
   shieldmate: boolean;
+  /** True when a paid invoice collected $0. Staff mail calls that out as free (promo). */
+  freePromo: boolean;
 };
 
 /** Site payment matched by email. No signup id. */
