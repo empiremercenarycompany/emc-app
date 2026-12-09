@@ -20,6 +20,8 @@ describe("dev login gate", () => {
     expect(labels).toContain("Valthar Brightlance");
     expect(labels).not.toContain("Melichar");
     expect(devAccountEmail("Alexandria")).toBe("alexandria@example.test");
+    expect(devAccountEmail("Fresh Player")).toBe("fresh-player@example.test");
+    expect(devAccountEmail("officer-north@example.test")).toBe("officer-north@example.test");
     expect(devAccountEmail("stranger@example.com")).toBeNull();
     const route = readFileSync(path.join(process.cwd(), "src/app/api/dev-login/route.ts"), "utf8");
     expect(route).not.toContain("signInWithPassword");
@@ -27,6 +29,9 @@ describe("dev login gate", () => {
     expect(route).toContain("devLoginAllowed");
     const sql = readFileSync(path.join(process.cwd(), "supabase/seed/test_accounts.sql"), "utf8");
     expect(sql).toContain(DEV_LOGIN_PASSWORD);
+    expect(sql).toContain("officer-north@example.test");
+    expect(sql).toContain("fresh-player@example.test");
+    expect(sql).toContain("placeholder_profiles");
     for (const row of roster.characters) {
       expect(sql).toContain(row.email);
       expect(sql).toContain(row.squad);

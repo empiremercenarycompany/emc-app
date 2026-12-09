@@ -57,6 +57,10 @@ export type CharacterRow = {
     lineage?: string;
   } | null;
   seed_flags?: string[] | null;
+  /** Set when a player replaced this character with a claimed officer. Hidden from company lists. */
+  archived_at?: string | null;
+  /** The player who owned this character before it was archived. */
+  archived_from_user_id?: string | null;
 };
 
 export type ScoringRow = {

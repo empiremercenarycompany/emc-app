@@ -67,6 +67,7 @@ export default async function MusterPage() {
             .from("characters")
             .select("id, name, class, level, inducted_at, user_id")
             .eq("guild_id", viewer.guildId)
+            .is("archived_at", null)
             .order("name")
         ).data
       : [];

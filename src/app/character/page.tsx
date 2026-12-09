@@ -191,6 +191,7 @@ export default async function CharacterPage({
               .select("*")
               .eq("id", recruitId)
               .eq("guild_id", viewer.guildId)
+              .is("archived_at", null)
               .maybeSingle()
           ).data
         : null
@@ -290,6 +291,9 @@ export default async function CharacterPage({
         <Link className="button primary" href="/character/new">
           Fill Out Recruitment Papers
         </Link>
+        <p>
+          <Link href="/claim">Have an officer code from the DM?</Link>
+        </p>
       </Page>
     );
   }

@@ -118,8 +118,12 @@ export async function loadDmTable(
 
   if (sessionId) {
     const [attendanceResult, musterResult, notesResult] = await Promise.all([
-      supabase.from("session_attendance").select(CHARACTER_EMBED).eq("session_id", sessionId),
-      supabase.from("table_muster").select(CHARACTER_EMBED).eq("session_id", sessionId),
+      supabase
+        .from("session_attendance")
+        .select(CHARACTER_EMBED)
+        .eq("session_id", sessionId)
+        .is("characters.archived_at", null),
+      supabase.from("table_muster").select(CHARACTER_EMBED).eq("session_id", sessionId).is("characters.archived_at", null),
       supabase
         .from("dm_notes")
         .select("id, body, created_at")

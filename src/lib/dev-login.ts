@@ -1,3 +1,4 @@
+import claimFixtures from "../../supabase/seed/claim-fixtures.json";
 import roster from "../../supabase/seed/roster.json";
 
 /** Dev-only constant. Not a production secret. No mail is sent. */
@@ -8,7 +9,8 @@ export type DevAccount = { label: string; email: string };
 export function devRosterAccounts(): DevAccount[] {
   const characters = roster.characters.map((row) => ({ label: row.name, email: row.email }));
   const staff = roster.staff.map((row) => ({ label: row.label, email: row.email }));
-  return [...characters, ...staff];
+  const fixtures = claimFixtures.accounts.map((row) => ({ label: row.label, email: row.email }));
+  return [...characters, ...staff, ...fixtures];
 }
 
 export function isLocalHost(host: string | null | undefined): boolean {

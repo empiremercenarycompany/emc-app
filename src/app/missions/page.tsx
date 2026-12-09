@@ -44,7 +44,7 @@ export default async function MissionsPage() {
       : [];
   const people =
     supabase && viewer.guildId && viewer.role === "dm"
-      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId)).data
+      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId).is("archived_at", null)).data
       : [];
 
   return (

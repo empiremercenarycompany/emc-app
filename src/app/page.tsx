@@ -95,6 +95,7 @@ export default async function BarracksPage({
             .from("characters")
             .select("id, name, portrait_url")
             .eq("squad_id", viewer.character.squad_id)
+            .is("archived_at", null)
             .order("name")
         ).data
       : [];

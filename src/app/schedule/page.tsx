@@ -80,7 +80,7 @@ export default async function SchedulePage() {
   const yours = hall.find((table) => table.key === yourKey) ?? null;
   const people =
     supabase && viewer.guildId && isStaff(viewer.role)
-      ? (await supabase.from("characters").select("id, name, user_id, class, level").eq("guild_id", viewer.guildId)).data
+      ? (await supabase.from("characters").select("id, name, user_id, class, level").eq("guild_id", viewer.guildId).is("archived_at", null)).data
       : [];
   const classes =
     supabase && viewer.role === "dm"

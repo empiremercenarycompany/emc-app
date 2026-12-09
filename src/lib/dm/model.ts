@@ -1,6 +1,6 @@
 /** Columns read for a character at the table. No profile fields. */
 export const DM_CHARACTER_COLUMNS =
-  "id, name, class, level, profession_skill, background_skills, granted_skills, sheet";
+  "id, name, class, level, profession_skill, background_skills, granted_skills, sheet, archived_at";
 
 export type AttendeeDraft = {
   id: string;
@@ -133,7 +133,7 @@ export function mergeRoster(attendance: unknown[], muster: unknown[]): AttendeeD
     if (!character) continue;
     const id = text(character.id);
     const name = text(character.name);
-    if (!id || !name || byId.has(id)) continue;
+    if (!id || !name || byId.has(id) || text(character.archived_at)) continue;
     byId.set(id, {
       id,
       name,

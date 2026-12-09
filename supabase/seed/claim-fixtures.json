@@ -1,0 +1,29 @@
+{
+  "note": "Local claim-code fixtures. Made-up names only. Emails are @example.test. Not part of the officer roster.",
+  "accounts": [
+    {
+      "label": "Officer North",
+      "email": "officer-north@example.test",
+      "characterName": "Test Officer North",
+      "placeholder": true
+    },
+    {
+      "label": "Officer West",
+      "email": "officer-west@example.test",
+      "characterName": "Test Officer West",
+      "placeholder": true
+    },
+    {
+      "label": "Spare Recruit",
+      "email": "spare-recruit@example.test",
+      "characterName": "Test Recruit Spare",
+      "placeholder": false
+    },
+    {
+      "label": "Fresh Player",
+      "email": "fresh-player@example.test",
+      "characterName": null,
+      "placeholder": false
+    }
+  ]
+}

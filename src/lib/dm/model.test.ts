@@ -55,6 +55,16 @@ describe("dm table rows", () => {
       recordedSkills: ["Insight"],
     });
     expect(people[1].classLabel).toBe("Not yet inducted");
+    const withoutArchived = mergeRoster(
+      [
+        {
+          character_id: "9",
+          characters: { id: "9", name: "Archived Recruit", class: null, level: 1, archived_at: "2026-12-01T00:00:00Z" },
+        },
+      ],
+      [{ character_id: "2", characters: { id: "2", name: "Example Scout", class: null, level: 1, archived_at: null } }],
+    );
+    expect(withoutArchived.map((person) => person.name)).toEqual(["Example Scout"]);
     expect(JSON.stringify(people)).not.toContain("hidden aside");
     expect(skillsFromSheet({ skills: ["Stealth"], hp: 8 })).toEqual(["Stealth"]);
   });
@@ -162,6 +172,7 @@ describe("dm table rows", () => {
       "background_skills",
       "granted_skills",
       "sheet",
+      "archived_at",
     ]);
     const files = [
       "src/lib/dm/load.ts",
