@@ -33,6 +33,18 @@ John has the final say. Decided lines record the 10/28 lock. Open lines are stil
 - The FINAL logo (13 Nov 2026, brand guide v3.4) replaces logo set v2. The full badge is the header, sign-in, and splash at about 128px and up. The small mark is the favicon, apple touch icon, PWA icons, and in-app marks under 128px. The parchment badge is retired. The files are not recolored.
 - John, 2026-11-30: A mental goal is written as five answers, one for each CMART part (Clear, Measurable, Attainable, Relevant, Timed). A filled answer satisfies that part. The goal counts when every part is filled, while `scoring_config.mental_goal_cmart` is true. Set that flag false and a mental goal can count with parts still empty. The five yes/no columns stay the scoring record.
 
+## Decided 2026-12-08
+
+John approved the goals and check-ins bundle. The app now follows these:
+
+- Every player keeps at least one goal. The first one is a three-tap flow. A mental goal still counts only when all five CMART answers are filled.
+- A skipped check-in area is not applicable and counts as met. The stored week is always the Monday. The cutoff is Friday 11:59:59 PM America/Denver. Players do not see the score.
+- Growth is created when a log qualifies and stays provisional until a coach seals it. `award_requires_approval` is false. The approval path still works for a log left pending.
+- No Growth is awarded or sealed for a log dated before 2027-01-01, and only an active member of the first cohort earns it. The migration enrolls nobody.
+- Weekly cap is 4. Per-pool cap is 2. Attendance is 2, outside those caps, inside the 27. The award window is 21 days. From week 8, a player behind pace adds 1 to each cap (`catchup_bonus`, default 1).
+- Workout and goal logs are readable by the owner and staff. Squadmates see who filed a Friday check-in, not the answers. New characters default `share_logs` to false. New lifting sessions default private.
+- The Friday reminder email is built and off until John approves the wording.
+
 ## Still open
 
 - Open for John: "all of their Constitution points" is read as Constitution at `con_goal_score_min` (default 15, the buy cap) and nothing left to place from nutrition and sleep. The other reading is that the whole 27 must be spent. "Up to date" is a log of the chosen Constitution goal in the current company week, not the Friday check-in.

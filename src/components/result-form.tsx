@@ -52,7 +52,11 @@ export function ResultForm({
         </button>
       ) : null}
       {state && "error" in state ? <p role="alert">{state.error}</p> : null}
-      {state && "ok" in state ? <p className={celebrate ? "reward-ready" : undefined}>{done ?? "Saved."}</p> : null}
+      {state && "ok" in state ? (
+        <p className={celebrate ? "reward-ready" : undefined} role="status">
+          {state.note ?? done ?? "Saved."}
+        </p>
+      ) : null}
       {state && "impact" in state ? <ImpactCard impact={state.impact} /> : null}
     </form>
   );

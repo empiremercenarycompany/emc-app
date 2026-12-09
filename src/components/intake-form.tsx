@@ -73,6 +73,7 @@ export function IntakeForm({
   const [friendName, setFriendName] = useState(initial?.friendName ?? "");
   const [anyOpen, setAnyOpen] = useState(initial?.anyOpen ?? false);
   const [reminders, setReminders] = useState(initial?.reminders ?? false);
+  const [fridayNudge, setFridayNudge] = useState(false);
   const [writNumber, setWritNumber] = useState("");
   const [showErrors, setShowErrors] = useState(false);
   const [draftReady, setDraftReady] = useState(Boolean(initial));
@@ -394,7 +395,10 @@ export function IntakeForm({
       <Choice name="reminders" checked={reminders} onChange={setReminders}>
         Session reminders
       </Choice>
-      <p className="text-mute">The Company keeps this preference. This app does not send mail.</p>
+      <Choice name="friday_nudge" checked={fridayNudge} onChange={setFridayNudge}>
+        Send me a Friday check-in reminder email
+      </Choice>
+      <p className="text-mute">The reminder stays off until the wording is approved. Nothing is sent from this form.</p>
       {/* JOHN: undecided. Do not add injuries, medical info, or emergency contact until that decision is made. */}
       <p className="text-mute" data-john="undecided-intake">
         This form does not ask about injuries, medical notes, or an emergency contact.

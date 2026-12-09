@@ -106,7 +106,7 @@ export default async function SquadPage() {
                   const exercise = Array.isArray(set.exercises) ? set.exercises[0] : set.exercises;
                   return (
                     <li key={`${session.id}-${index}`}>
-                      {exercise?.name ?? "Exercise"} · {set.reps ?? "—"} × {set.weight ?? "—"}
+                      {exercise?.name ?? "Exercise"} · {set.reps ?? "0"} x {set.weight ?? "bodyweight"}
                       {set.is_pr ? " · PR" : ""}
                     </li>
                   );

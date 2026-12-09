@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Term } from "@/components/term";
 import { Notice, Page, Panel } from "@/components/ui";
 import { postAnnouncement } from "@/lib/actions/staff";
-import { loadViewer, sessionRoleLabel, setupMessage } from "@/lib/company";
+import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
 import { cohortAdventure, cohortBeginsLine, embeddedTitle, postedSessionLine } from "@/lib/rules/adventures";
 import { COMPANY_ZONE, calendarDate, currentWeekStart, formatDate } from "@/lib/rules/dates";
@@ -17,6 +17,7 @@ import {
   CON_GOAL_SCORE_MIN_DEFAULT,
 } from "@/lib/rules/constitution-goal";
 import { showsLevelFourProgress, levelFourProgress, LEVEL_FOUR_STEPS_DEFAULT } from "@/lib/rules/level-four";
+import { FirstWeekCard } from "@/components/first-week-card";
 import { Portrait } from "@/components/portrait";
 import { signedPortraitMap, signedPortraitUrl } from "@/lib/portraits";
 import { recruitName } from "@/lib/recruit-name";
@@ -26,13 +27,6 @@ import { SirathProto } from "@/components/sirath/proto";
 import { sirathDevChrome } from "@/lib/sirath/fixture";
 import { loadSirathView } from "@/lib/sirath/load";
 import { loadSirathSource } from "@/lib/sirath/source";
-
-const WEEK_ITEMS = [
-  ["workouts", "Workouts"],
-  ["wis", "Wisdom"],
-  ["int_mark", "Intelligence"],
-  ["cha", "Charisma"],
-] as const;
 
 export default async function BarracksPage({
   searchParams,
@@ -115,7 +109,18 @@ export default async function BarracksPage({
     displayName: viewer.displayName,
     email: viewer.email,
   });
-  const filedCount = checkin ? 4 : 0;
+  const workThisWeek =
+    supabase && viewer.character
+      ? (
+          await supabase
+            .from("workout_logs")
+            .select("id", { count: "exact", head: true })
+            .eq("character_id", viewer.character.id)
+            .gte("date", weekStart)
+        ).count
+      : 0;
+  const createdOn = String((viewer.character as { created_at?: string } | null)?.created_at ?? viewer.today ?? "").slice(0, 10);
+  const cohortStart = viewer.config?.cohort_start ?? "2027-01-02";
   const statGoals =
     supabase && viewer.character
       ? (
@@ -125,6 +130,17 @@ export default async function BarracksPage({
             .eq("character_id", viewer.character.id)
         ).data
       : [];
+  const goalSet = (statGoals ?? []).some((goal) => !goal.parent_id);
+  const sealedSince = supabase && viewer.character && viewer.lastSeenAt
+    ? (
+        await supabase
+          .from("attribute_point_ledger")
+          .select("points_awarded, sealed_at")
+          .eq("character_id", viewer.character.id)
+          .gt("sealed_at", viewer.lastSeenAt)
+      ).data
+    : [];
+  const sealedGrowth = (sealedSince ?? []).reduce((sum, row) => sum + Number(row.points_awarded), 0);
   const conWeek =
     supabase && viewer.character?.constitution_goal_id
       ? (
@@ -238,30 +254,39 @@ export default async function BarracksPage({
       ) : null}
       {viewer.beginner ? (
         <div className="span-all">
-          <Notice>New here? Dotted words open a plain meaning. Check in once a week, record the work you did, and your coach handles the numbers.</Notice>
+          <Notice>New here? Dotted words open a plain meaning. File the Friday check-in, record the work you did, and your coach handles the numbers.</Notice>
         </div>
       ) : null}
-      {viewer.userId && viewer.firstVisit && (viewer.today ?? "") >= "2027-01-02" ? (
-        <>
-          <Panel title="Set a goal" wide>
-            <p>Goals are the work of the Company.</p>
-            <Link className="button" href="/goals">
-              Open goals
-            </Link>
-          </Panel>
-          <Panel title="Record work" wide>
-            <p>Record what you did. Staff confirm it before it is ready to assign.</p>
-            <Link className="button" href="/work">
-              Record work
-            </Link>
-          </Panel>
-          <Panel title="Weekly check-in" wide>
-            <p>Four quick questions. Due Friday at 11:59 PM.</p>
-            <Link className="button" href="/check-in">
-              File your check-in
-            </Link>
-          </Panel>
-        </>
+      {sealedGrowth > 0 ? (
+        <Panel title="Your coach sealed your Growth" wide>
+          <p>Your coach sealed {sealedGrowth} Growth from last week. Place it on your character.</p>
+          <Link className="button primary" href="/character">
+            Place it
+          </Link>
+        </Panel>
+      ) : null}
+      {viewer.character && !goalSet ? (
+        <Panel title="Set your first goal" wide>
+          <p>
+            {viewer.intake?.goals?.[0]
+              ? `You told us: ${viewer.intake.goals[0]}. Make it your first goal?`
+              : "Every player keeps at least one goal."}
+          </p>
+          <Link className="button primary" href="/goals/first">
+            Set your first goal
+          </Link>
+        </Panel>
+      ) : null}
+      {viewer.character && viewer.today ? (
+        <FirstWeekCard
+          today={viewer.today}
+          createdOn={createdOn || viewer.today}
+          cohortStart={cohortStart}
+          goalSet={goalSet}
+          workLogged={(workThisWeek ?? 0) > 0}
+          checkinFiled={Boolean(checkin)}
+          needsExperience={!viewer.intake}
+        />
       ) : null}
       {!viewer.character ? (
         <Panel title="Start here" wide>
@@ -276,27 +301,16 @@ export default async function BarracksPage({
       ) : (
         <Panel wide>
           <h2 className="text-center">This week</h2>
-          <p className="text-center">
-            {filedCount} of 4 filed. Takes about a minute.
-            {viewer.character.squad_id
-              ? ""
-              : isStaff(viewer.role)
-                ? ` ${sessionRoleLabel(viewer.role, viewer.canApproveLore) ?? "Staff"}, no squad on this sheet.`
-                : ""}
-          </p>
-          <ul className="week-grid">
-            {WEEK_ITEMS.map(([key, label]) => {
-              const answered = Boolean(checkin);
-              return (
-                <li key={key} className="week-item">
-                  {label}
-                  <span className={answered ? "week-dot filed" : "week-dot"} aria-hidden="true" />
-                </li>
-              );
-            })}
+          <ul>
+            <li>Goals set{goalSet ? "" : ": not yet"}</li>
+            <li>Work logged{(workThisWeek ?? 0) > 0 ? "" : ": not yet"}</li>
+            <li>Check-in{checkin ? "" : ": not yet"}</li>
           </ul>
-          <Link className="button primary" href={checkin ? "/work" : "/check-in"}>
-            {checkin ? "Record work" : "File your check-in"}
+          <Link
+            className="button primary"
+            href={!goalSet ? "/goals/first" : (workThisWeek ?? 0) === 0 ? "/work" : "/check-in"}
+          >
+            {!goalSet ? "Set your first goal" : (workThisWeek ?? 0) === 0 ? "Log something you did" : "File your Friday check-in"}
           </Link>
           <Link className="button secondary log-entry" href="/work">
             What do you want to log?

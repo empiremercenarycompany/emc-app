@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { CheckInForm } from "@/components/check-in-form";
+import { CheckInForm, type CheckinGoal } from "@/components/check-in-form";
 import { SignInPrompt } from "@/components/sign-in-prompt";
 import { Notice, Page, Panel } from "@/components/ui";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
 import { companyWeekNumber } from "@/lib/rules/calendar";
+import { CHECKIN_TITLE, CHECKIN_WEEKDAY_LEDE } from "@/lib/rules/checkin-week";
 import { CLEARANCE_LADDER, clearanceRank, PILLAR_INTERVAL, PILLAR_NAME } from "@/lib/rules/clearance";
-import { currentWeekEnd, currentWeekStart, parseDate } from "@/lib/rules/dates";
+import { parseDate } from "@/lib/rules/dates";
 import { isStaff } from "@/lib/types";
 import { SirathNewRows } from "@/components/sirath/new-rows";
 import { loadSirathView } from "@/lib/sirath/load";
@@ -38,6 +39,22 @@ export default async function CheckInPage({
             .limit(8)
         ).data
       : [];
+  const goalRows =
+    supabase && viewer.character
+      ? (
+          await supabase
+            .from("goals")
+            .select("category, title, is_active")
+            .eq("character_id", viewer.character.id)
+            .eq("is_active", true)
+        ).data
+      : [];
+  const checkinGoals: CheckinGoal[] = (goalRows ?? [])
+    .filter((goal) => ["wisdom", "intelligence", "charisma", "constitution"].includes(String(goal.category)))
+    .map((goal) => ({
+      category: goal.category as CheckinGoal["category"],
+      title: String(goal.title),
+    }));
   const companyWeek =
     viewer.today && viewer.config?.cohort_start
       ? companyWeekNumber(parseDate(viewer.today), parseDate(viewer.config.cohort_start))
@@ -45,11 +62,9 @@ export default async function CheckInPage({
   const rank = clearanceRank(companyWeek);
 
   return (
-    <Page hero tour="check-in" mark={false} title="Check-in" lede="Four quick questions">
+    <Page hero tour="check-in" mark={false} title={CHECKIN_TITLE} lede={CHECKIN_WEEKDAY_LEDE}>
       <SirathNewRows view={sirath} as={params.as} />
-      <p className="span-all text-center">
-        Due Friday at 11:59 PM. Honest answers help your coach support your goals. This does not lock your character.
-      </p>
+      <p className="span-all text-center">Nobody grades you. It helps your coach support your goals.</p>
       {setup ? <Notice>{setup}</Notice> : null}
       {viewer.beginner ? (
         <Notice>Tap the card that matches your week. You do not need to know the dice.</Notice>
@@ -58,22 +73,7 @@ export default async function CheckInPage({
       {viewer.userId && viewer.character ? (
         <Panel title="This week">
           <p className="text-mute">Squad {squadName ?? "No squad yet"}.</p>
-          <CheckInForm
-            defaultWeek={currentWeekStart(viewer.today)}
-            maxWeek={currentWeekEnd(viewer.today)}
-            today={viewer.today ?? currentWeekStart(viewer.today)}
-            filedWeeks={(mine ?? []).map((row) => ({
-              week_start: row.week_start,
-              workouts: row.workouts,
-              wis: row.wis,
-              int_mark: row.int_mark,
-              cha: row.cha,
-              note: row.note,
-              bonus_count: row.bonus_count,
-              bonus_activities: row.bonus_activities,
-              injury_sub: row.injury_sub,
-            }))}
-          />
+          <CheckInForm today={viewer.today ?? "2027-01-04"} staff={isStaff(viewer.role)} goals={checkinGoals} />
         </Panel>
       ) : null}
       <Panel title="Clearance">
@@ -94,7 +94,7 @@ export default async function CheckInPage({
         <ul>
           {(mine ?? []).map((row) => (
             <li key={row.id}>
-              {row.week_start} · mark {row.override_score ?? row.score} · workouts {row.workouts}
+              {row.week_start} · workouts {row.workouts}{isStaff(viewer.role) ? ` · mark ${row.override_score ?? row.score}` : ""}
             </li>
           ))}
         </ul>

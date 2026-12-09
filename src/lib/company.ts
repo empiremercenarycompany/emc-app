@@ -58,6 +58,7 @@ const EMPTY: Viewer = {
   week: null,
   beginner: false,
   firstVisit: true,
+  lastSeenAt: null,
   intake: null,
 };
 
@@ -239,6 +240,7 @@ async function loadViewerOnce(): Promise<Viewer> {
     week,
     beginner: beginnerHints(intake ? { dnd: intake.dnd, gym: intake.gym } : null),
     firstVisit: !profile.data?.last_seen_at,
+    lastSeenAt: profile.data?.last_seen_at ? String(profile.data.last_seen_at) : null,
     intake,
   };
 }

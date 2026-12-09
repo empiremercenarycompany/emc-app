@@ -3,11 +3,12 @@ import { redirect } from "next/navigation";
 import { ResultForm } from "@/components/result-form";
 import { Notice, Page, Panel } from "@/components/ui";
 import { approveNpc, returnNpc } from "@/lib/actions/npcs";
-import { approveSquadMuster, finalizeSquadStats, finalizeStats, recordMuster } from "@/lib/actions/muster";
+import { approveSquadMuster, enrollCohort, finalizeSquadStats, finalizeStats, markShoutedOut, recordMuster, sealPlayer, sealSquad } from "@/lib/actions/muster";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { embeddedTitle, postedSessionLine } from "@/lib/rules/adventures";
 import { GOAL_REWARD_READY } from "@/lib/rules/level-four";
 import { createClient } from "@/lib/supabase/server";
+import { FIRST_COHORT_HELP, isFirstTimeRecruit } from "@/lib/rules/first-cohort";
 import { isStaff } from "@/lib/types";
 
 const ABILITY: Record<string, string> = {
@@ -61,8 +62,39 @@ export default async function MusterPage() {
       : [];
   const people =
     supabase && viewer.guildId && isStaff(viewer.role)
-      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId).is("archived_at", null).order("name")).data
+      ? (
+          await supabase
+            .from("characters")
+            .select("id, name, class, level, inducted_at, user_id")
+            .eq("guild_id", viewer.guildId)
+            .is("archived_at", null)
+            .order("name")
+        ).data
       : [];
+  const profileRows =
+    supabase && (people ?? []).length > 0
+      ? (
+          await supabase
+            .from("profiles")
+            .select("id, email")
+            .in(
+              "id",
+              (people ?? []).map((person) => person.user_id),
+            )
+        ).data
+      : [];
+  const emailByUser = new Map((profileRows ?? []).map((row) => [row.id, row.email ?? ""]));
+  const firstTimeRecruits = (people ?? []).filter((person) =>
+    isFirstTimeRecruit({
+      level: person.level,
+      className: person.class,
+      inductedAt: person.inducted_at,
+      email: emailByUser.get(person.user_id) ?? null,
+    }),
+  );
+  const establishedPlayers = (people ?? []).filter(
+    (person) => person.class || person.inducted_at || (person.level ?? 1) > 1,
+  );
   const npcQueue =
     supabase && isStaff(viewer.role)
       ? (
@@ -100,9 +132,77 @@ export default async function MusterPage() {
         return goal?.title ?? "Step";
       });
 
+  const summary = supabase ? await supabase.rpc("pending_approvals_summary") : { data: null };
+  const squadId = viewer.character?.squad_id ?? (squads ?? [])[0]?.id ?? "";
+  const roster = supabase && squadId ? await supabase.rpc("muster_roster", { p_squad_id: squadId }) : { data: null };
+  const rows = Array.isArray(roster.data) ? roster.data : [];
+  const summaryRows = Array.isArray(summary.data) ? summary.data : [];
+  const noGoal = rows.filter((row) => Number(row.goals_set ?? 0) === 0).length;
+  const unfiled = rows.filter((row) => !row.checkin_filed).length;
+
   return (
-    <Page title="Table Muster" lede="In-person check-in before the episode. Confirm the week, then approve the squad.">
+    <Page title="Table Muster" lede="In-person check-in before the episode. Confirm the week, then seal Growth.">
       {setup ? <Notice>{setup}</Notice> : null}
+      <Panel title="Week at a glance">
+        {summaryRows.map((row) => (
+          <p key={String(row.squad_id ?? row.squad_name)}>
+            {String(row.squad_name)}: {Number(row.waiting ?? 0)} waiting ({Number(row.workouts ?? 0)} workouts, {Number(row.goals ?? 0)} goals). Oldest: {Number(row.oldest_days ?? 0)} days.
+          </p>
+        ))}
+        <p>{noGoal} players have no goal yet</p>
+        <p>{unfiled} did not file this week</p>
+        <p>Goals finished this week: read them aloud</p>
+      </Panel>
+      <Panel title="Seal">
+        {rows.map((row) => {
+          const empty = Number(row.waiting_growth ?? 0) === 0 && Number(row.workouts ?? 0) + Number(row.goals ?? 0) + Number(row.attendance ?? 0) === 0;
+          return (
+            <div key={String(row.character_id)} className={empty ? "text-mute" : undefined} aria-disabled={empty}>
+              <p>
+                {String(row.name)} · {Number(row.goals ?? 0)} goals, {Number(row.workouts ?? 0)} workouts, attendance {Number(row.attendance ?? 0)}
+                {row.oldest_days != null ? ` · oldest ${Number(row.oldest_days)} days` : ""}
+                {row.welcome_back ? " · Shieldmate's Oath: give a shout-out" : ""}
+                {row.checkin_filed ? " · check-in filed" : ""}
+              </p>
+              {empty ? <p>Nothing waiting</p> : (
+                <ResultForm action={sealPlayer} submit={`Seal all (${Number(row.waiting_growth ?? 0)})`} primary>
+                  <input type="hidden" name="character_id" value={String(row.character_id)} />
+                </ResultForm>
+              )}
+              {row.welcome_back_id ? (
+                <ResultForm action={markShoutedOut} submit="Shouted out">
+                  <input type="hidden" name="welcome_back_id" value={String(row.welcome_back_id)} />
+                </ResultForm>
+              ) : null}
+            </div>
+          );
+        })}
+        <ResultForm action={sealSquad} submit="Seal squad">
+          <input type="hidden" name="squad_id" value={squadId} />
+        </ResultForm>
+      </Panel>
+      <Panel title="Cohort">
+        <p>{FIRST_COHORT_HELP}</p>
+        <p>Pick the first-time recruits to add. This does not add everyone who has a squad.</p>
+        {firstTimeRecruits.length === 0 ? <p>No first-time recruits are waiting.</p> : null}
+        <ResultForm action={enrollCohort} submit="Add selected first-time recruits">
+          {firstTimeRecruits.map((person) => (
+            <label key={person.id}>
+              <input type="checkbox" name="character_id" value={person.id} /> {person.name}
+            </label>
+          ))}
+        </ResultForm>
+        {establishedPlayers.length > 0 ? (
+          <>
+            <p>Established players stay in their 2nd or 3rd cohort.</p>
+            <ul>
+              {establishedPlayers.map((person) => (
+                <li key={person.id}>{person.name}</li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+      </Panel>
       <Panel title="Session and squad">
         <form className="flex flex-col gap-3" id="muster-filters">
           <label>

@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { GrowthSlots } from "@/components/growth-slots";
 import { ResultForm } from "@/components/result-form";
 import { SignInPrompt } from "@/components/sign-in-prompt";
 import { Notice, Page, Panel } from "@/components/ui";
 import { WorkKindFields } from "@/components/work-kind";
 import { logWorkout } from "@/lib/actions/activity";
 import { loadViewer, setupMessage } from "@/lib/company";
+import { BAD_DAY_LINE, BAD_DAY_WORKOUT } from "@/content/bad-day";
+import { GROWTH_LAUNCH_DATE } from "@/lib/pacing-config";
 import { EQUIPMENT_LABELS, EQUIPMENT_VERSIONS } from "@/lib/rules/library";
 import { createClient } from "@/lib/supabase/server";
 
@@ -35,10 +38,29 @@ export default async function WorkPage() {
             .limit(12)
         ).data
       : [];
+  const slotRows =
+    supabase && viewer.character
+      ? (
+          await supabase
+            .from("attribute_point_ledger")
+            .select("pool, sealed_at, points_awarded, reversed_at")
+            .eq("character_id", viewer.character.id)
+        ).data
+      : [];
 
   return (
-      <Page tour="work" title="Work" lede="Record what you did. Staff confirm it before it is ready to assign.">
+      <Page tour="work" title="Work" lede="Record what you did. Your coach seals Growth at Saturday's table.">
       {setup ? <Notice>{setup}</Notice> : null}
+      {viewer.character ? (
+        <GrowthSlots
+          rows={(slotRows ?? []).map((row) => ({
+            pool: row.pool,
+            sealedAt: row.sealed_at,
+            amount: Number(row.points_awarded),
+            reversedAt: row.reversed_at,
+          }))}
+        />
+      ) : null}
       {viewer.beginner ? (
         <Notice>Write what you did in plain words. The kind of work decides which ability it can raise.</Notice>
       ) : null}
@@ -47,6 +69,19 @@ export default async function WorkPage() {
         <p>
           <Link href="/character/new">Fill Out Recruitment Papers</Link> before recording work.
         </p>
+      ) : null}
+      {viewer.userId ? (
+      <Panel title="Bad day? Do the minimum">
+        <p>{BAD_DAY_LINE}</p>
+        <p>{BAD_DAY_WORKOUT}</p>
+        <ResultForm action={logWorkout} submit="Log the minimum" primary>
+          <input type="hidden" name="is_custom" value="true" />
+          <input type="hidden" name="bad_day" value="on" />
+          <input type="hidden" name="exercise" value="Bad day minimum" />
+          <input type="hidden" name="type" value="conditioning" />
+          <input type="hidden" name="date" value={viewer.today ?? ""} />
+        </ResultForm>
+      </Panel>
       ) : null}
       {viewer.userId ? (
       <Panel title="What do you want to log?">
@@ -106,7 +141,13 @@ export default async function WorkPage() {
               {(recent ?? []).map((row) => (
                 <li key={row.id}>
                   {row.date} · {row.exercise ?? row.type} ·{" "}
-                  {row.status === "awarded" ? "Confirmed" : row.status === "pending" ? "Waiting" : "Saved"}
+                  {String(row.date) < GROWTH_LAUNCH_DATE
+                    ? "Practice"
+                    : row.status === "awarded"
+                      ? "Confirmed"
+                      : row.status === "pending"
+                        ? "Waiting"
+                        : "Saved"}
                 </li>
               ))}
             </ul>

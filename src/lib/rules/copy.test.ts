@@ -67,6 +67,16 @@ const PLAYER_COPY = [
   "src/components/saturday-hall.tsx",
   "src/components/work-kind.tsx",
   "src/components/term.tsx",
+  "src/app/heroes/page.tsx",
+  "src/app/goals/first/page.tsx",
+  "src/components/first-goal-flow.tsx",
+  "src/components/first-week-card.tsx",
+  "src/components/growth-slots.tsx",
+  "src/components/check-in-form.tsx",
+  "src/content/tour.ts",
+  "src/content/bad-day.ts",
+  "src/lib/notify/friday-nudge.ts",
+  "src/lib/rules/first-cohort.ts",
 ];
 
 describe("player-facing copy", () => {
@@ -77,6 +87,24 @@ describe("player-facing copy", () => {
       if (/\bguilds?\b/i.test(text)) hits.push(file);
       if (/\b(Aasimar|Tiefling)\b/.test(text)) hits.push(file);
       if (/\binborn magic\b/i.test(text)) hits.push(file);
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("does not use an em dash in player copy", () => {
+    const hits: string[] = [];
+    for (const file of PLAYER_COPY) {
+      const text = readFileSync(path.join(ROOT, file), "utf8");
+      if (text.includes("\u2014")) hits.push(file);
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("does not name the hidden first-day achievement in player copy", () => {
+    const hits: string[] = [];
+    for (const file of PLAYER_COPY) {
+      const text = readFileSync(path.join(ROOT, file), "utf8");
+      if (text.includes("Dedication")) hits.push(file);
     }
     expect(hits).toEqual([]);
   });
