@@ -12,6 +12,12 @@ export const SHIELDMATE_REVEAL =
 
 export const SHIELDMATE_ASK = "Signing up with a friend? Get the Shieldmate bonus";
 
+/** Shown beside the pay button when a confirmed pair would otherwise get $20 off. */
+export const PROMO_INSTEAD_LABEL = "I have a promo code instead";
+
+/** The $20 off is not combined with a code. No refund is promised. */
+export const PROMO_INSTEAD_NOTE = "The Shieldmate $20 off is not applied when a code is used.";
+
 export function shieldmateDaysLeft(expiresAt: string, now = Date.now()): number {
   const end = Date.parse(expiresAt);
   if (!Number.isFinite(end)) return 0;

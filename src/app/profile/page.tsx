@@ -14,7 +14,9 @@ import { signOut } from "@/lib/actions/staff";
 import { billingFlags } from "@/lib/billing/flags";
 import { billingQueryNotice } from "@/lib/billing/notices";
 import { loadOwnBilling } from "@/lib/billing/own-billing";
+import { confirmedShieldmatePair } from "@/lib/billing/shieldmate-pair";
 import { PAYMENT_STEP } from "@/lib/rules/public-copy";
+import { PROMO_INSTEAD_LABEL, PROMO_INSTEAD_NOTE } from "@/lib/rules/shieldmate-copy";
 import { firstFullCopy, WAITLIST_COPY } from "@/lib/rules/seat-choice";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
@@ -34,7 +36,13 @@ export default async function ProfilePage({
   const enlisted = params.enlisted === "1";
   const flags = billingFlags();
   const supabase = await createClient();
-  const membership = viewer.userId && supabase ? await loadOwnBilling(supabase) : null;
+  const [membership, showPromoInstead] =
+    viewer.userId && supabase
+      ? await Promise.all([
+          loadOwnBilling(supabase),
+          flags.coupon ? confirmedShieldmatePair(supabase, viewer.userId) : Promise.resolve(false),
+        ])
+      : [null, false];
   const shieldmate =
     viewer.userId && supabase
       ? (
@@ -123,6 +131,7 @@ export default async function ProfilePage({
                 ? "Staff set this rate to $120. The app does not charge the difference."
                 : null
             }
+            promoInstead={showPromoInstead ? { label: PROMO_INSTEAD_LABEL, note: PROMO_INSTEAD_NOTE } : null}
           />
           {viewer.userId ? (
             <ShieldmateInvite

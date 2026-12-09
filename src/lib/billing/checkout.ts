@@ -17,6 +17,8 @@ export type CheckoutSelection = {
 /**
  * Wanderlust is an extra line, never the base plan.
  * shieldmate_20x2 applies only for a confirmed Shieldmate pair, and only when the coupon flag is on.
+ * usePromoCode skips that coupon so the customer can enter a code. Default is false.
+ * Stripe rejects allow_promotion_codes together with discounts.
  */
 export function checkoutSelection(input: {
   plan: string;
@@ -24,16 +26,19 @@ export function checkoutSelection(input: {
   wanderlustEnabled: boolean;
   couponEnabled: boolean;
   pairConfirmed: boolean;
+  usePromoCode?: boolean;
 }): CheckoutSelection | null {
   const plan = checkoutPlanFromKey(input.plan);
   if (!plan) return null;
   const lookupKeys: string[] = [];
   if (input.wanderlustEnabled && input.wanderlustRequested) lookupKeys.push(WANDERLUST_ADDON);
+  const usePromoCode = input.usePromoCode === true;
+  const coupon = usePromoCode ? null : (input.couponEnabled ? shieldmateCheckoutCoupon(input.pairConfirmed) : null);
   return {
     plan,
     lookupKey: planLookupKey(plan),
     lookupKeys,
-    coupon: input.couponEnabled ? shieldmateCheckoutCoupon(input.pairConfirmed) : null,
+    coupon,
     productName: plan === "member" ? PRODUCT_NAME_MEMBER : PRODUCT_NAME_STANDARD,
   };
 }
@@ -68,8 +73,11 @@ export function membershipCheckoutParams(input: {
   preferredSlot?: string | null;
   preferredSlot2?: string | null;
   checkoutSlot?: "first" | "second" | null;
+  usePromoCode?: boolean;
 }): Stripe.Checkout.SessionCreateParams {
   const wanderlust = input.selection.lookupKeys.includes(WANDERLUST_ADDON);
+  const usePromoCode = input.usePromoCode === true;
+  const coupon = usePromoCode ? null : input.selection.coupon;
   const metadata: Record<string, string> = {
     surface: "app",
     plan: input.selection.lookupKey,
@@ -77,7 +85,7 @@ export function membershipCheckoutParams(input: {
     user_id: input.userId,
   };
   if (wanderlust) metadata.wanderlust = "true";
-  if (input.selection.coupon) metadata.coupon = input.selection.coupon;
+  if (coupon) metadata.coupon = coupon;
   if (input.preferredSlot) metadata.preferred_slot = input.preferredSlot;
   if (input.preferredSlot2) metadata.preferred_slot_2 = input.preferredSlot2;
   if (input.checkoutSlot) metadata.checkout_slot = input.checkoutSlot;
@@ -93,14 +101,18 @@ export function membershipCheckoutParams(input: {
   };
   if (input.customerId) params.customer = input.customerId;
   else if (input.email) params.customer_email = input.email;
-  if (input.selection.coupon) {
-    params.discounts = [{ coupon: input.selection.coupon }];
+  if (coupon) {
+    params.discounts = [{ coupon }];
     const months =
       input.selection.plan === "member"
         ? "$40 for your first 2 months, then $60 a month."
         : "$100 for your first 2 months, then $120 a month.";
     params.custom_text = { submit: { message: months } };
+  } else {
+    params.allow_promotion_codes = true;
+    params.payment_method_collection = "if_required";
   }
+  if (params.discounts?.length) delete params.allow_promotion_codes;
   return params;
 }
 
@@ -112,6 +124,7 @@ export async function buildMembershipCheckout(
     wanderlustEnabled: boolean;
     couponEnabled: boolean;
     pairConfirmed: boolean;
+    usePromoCode?: boolean;
     userId: string;
     email: string | null;
     customerId: string | null;
@@ -135,6 +148,7 @@ export async function buildMembershipCheckout(
     preferredSlot: input.preferredSlot,
     preferredSlot2: input.preferredSlot2,
     checkoutSlot: input.checkoutSlot,
+    usePromoCode: input.usePromoCode,
   });
 }
 

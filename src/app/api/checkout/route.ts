@@ -57,6 +57,7 @@ export async function POST(request: Request) {
       wanderlustEnabled: flags.wanderlust,
       couponEnabled: flags.coupon,
       pairConfirmed,
+      usePromoCode: form.get("use_promo_code") === "1",
       userId: user.id,
       email: user.email ?? null,
       customerId: billing?.customer?.stripe_customer_id ?? null,

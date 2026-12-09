@@ -3,7 +3,7 @@ import path from "node:path";
 import Stripe from "stripe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { automaticTaxEnabled } from "@/lib/billing/automatic-tax";
-import { buildMembershipCheckout, checkoutSelection, createHostedCheckout, openBillingPortal } from "@/lib/billing/checkout";
+import { buildMembershipCheckout, checkoutSelection, createHostedCheckout, membershipCheckoutParams, openBillingPortal } from "@/lib/billing/checkout";
 import { formatPeriodEnd, statusLabel } from "@/lib/billing/display";
 import { billingFlagEnabled } from "@/lib/billing/flags";
 import { billingWriteFromEvent } from "@/lib/billing/normalize";
@@ -354,8 +354,161 @@ describe("billing flags and checkout", () => {
     expect(created[1]?.success_url).toBe("https://preview.example/profile?billing=success");
     expect(created[1]?.metadata).toEqual({ plan: "emc_monthly" });
     expect(created[1]?.discounts).toEqual([{ coupon: "shieldmate_20x2" }]);
+    expect(created[1]).not.toHaveProperty("allow_promotion_codes");
+  });
+
+  it("keeps promotion codes when a deleted customer is retried", async () => {
+    const created: Stripe.Checkout.SessionCreateParams[] = [];
+    const session = await createHostedCheckout(stripeMissingCustomer(created), {
+      mode: "subscription",
+      customer: "cus_gone",
+      line_items: [{ price: "price_for_emc_monthly", quantity: 1 }],
+      allow_promotion_codes: true,
+      payment_method_collection: "if_required",
+      success_url: "https://preview.example/profile?billing=success",
+    });
+    expect(session.url).toBe("https://checkout.stripe.com/c/pay/cs_test");
+    expect(created[0]?.customer).toBe("cus_gone");
+    expect(created[0]?.allow_promotion_codes).toBe(true);
+    expect(created[0]?.payment_method_collection).toBe("if_required");
+    expect(created[1]?.customer).toBeUndefined();
+    expect(created[1]).not.toHaveProperty("customer_update");
+    expect(created[1]?.allow_promotion_codes).toBe(true);
+    expect(created[1]?.payment_method_collection).toBe("if_required");
+    expect(created[1]).not.toHaveProperty("discounts");
+    expect(created[1]?.line_items).toEqual([{ price: "price_for_emc_monthly", quantity: 1 }]);
+    expect(created[1]?.success_url).toBe("https://preview.example/profile?billing=success");
   });
 });
+
+function checkoutInput(overrides: {
+  plan?: string;
+  pairConfirmed?: boolean;
+  couponEnabled?: boolean;
+  usePromoCode?: boolean;
+} = {}) {
+  return membershipCheckoutParams({
+    selection: checkoutSelection({
+      plan: overrides.plan ?? "emc_monthly",
+      wanderlustRequested: false,
+      wanderlustEnabled: false,
+      couponEnabled: overrides.couponEnabled ?? true,
+      pairConfirmed: overrides.pairConfirmed ?? false,
+      usePromoCode: overrides.usePromoCode ?? false,
+    })!,
+    priceIds: ["price_for_emc_monthly"],
+    userId: USER,
+    email: "member@example.test",
+    customerId: null,
+    origin: "https://preview.example",
+    usePromoCode: overrides.usePromoCode ?? false,
+  });
+}
+
+describe("promotion codes on app checkout", () => {
+  it("uses the Shieldmate coupon for a confirmed pair and blocks promotion codes", () => {
+    const params = checkoutInput({ pairConfirmed: true, couponEnabled: true, usePromoCode: false });
+    expect(params.discounts).toEqual([{ coupon: "shieldmate_20x2" }]);
+    expect(params.custom_text).toEqual({
+      submit: { message: "$40 for your first 2 months, then $60 a month." },
+    });
+    expect(params.metadata).toMatchObject({ coupon: "shieldmate_20x2" });
+    expect(params.subscription_data?.metadata).toMatchObject({ coupon: "shieldmate_20x2" });
+    expect(params).not.toHaveProperty("allow_promotion_codes");
+    expect(params.payment_method_collection).toBeUndefined();
+  });
+
+  it("lets a confirmed pair enter a code instead of the Shieldmate coupon", () => {
+    const params = checkoutInput({ pairConfirmed: true, couponEnabled: true, usePromoCode: true });
+    expect(params.allow_promotion_codes).toBe(true);
+    expect(params.payment_method_collection).toBe("if_required");
+    expect(params.discounts).toBeUndefined();
+    expect(params.custom_text).toBeUndefined();
+    expect(params.metadata).not.toHaveProperty("coupon");
+    expect(params.subscription_data?.metadata).not.toHaveProperty("coupon");
+    expect(JSON.stringify(params)).not.toContain("shieldmate");
+    expect(JSON.stringify(params)).not.toContain("discounts");
+  });
+
+  it("opens promotion codes when there is no pair, even if the coupon flag is on", () => {
+    const params = checkoutInput({ pairConfirmed: false, couponEnabled: true, usePromoCode: false });
+    expect(params.allow_promotion_codes).toBe(true);
+    expect(params.payment_method_collection).toBe("if_required");
+    expect(params.discounts).toBeUndefined();
+    expect(params.custom_text).toBeUndefined();
+    expect(params.metadata).not.toHaveProperty("coupon");
+  });
+
+  it("never sets discounts and allow_promotion_codes on the same session", () => {
+    const cases = [
+      checkoutInput({ pairConfirmed: true, couponEnabled: true, usePromoCode: false }),
+      checkoutInput({ pairConfirmed: true, couponEnabled: true, usePromoCode: true }),
+      checkoutInput({ pairConfirmed: false, couponEnabled: false, usePromoCode: false }),
+      checkoutInput({ pairConfirmed: true, couponEnabled: false, usePromoCode: false, plan: "emc_gym_monthly" }),
+    ];
+    for (const params of cases) {
+      expect(Boolean(params.discounts?.length) && params.allow_promotion_codes === true).toBe(false);
+    }
+    const standard = cases[3];
+    expect(standard?.allow_promotion_codes).toBe(true);
+    expect(standard?.metadata).toMatchObject({ plan: "emc_gym_monthly" });
+    const stale = checkoutSelection({
+      plan: "emc_monthly",
+      wanderlustRequested: false,
+      wanderlustEnabled: false,
+      couponEnabled: true,
+      pairConfirmed: true,
+      usePromoCode: false,
+    });
+    const overridden = membershipCheckoutParams({
+      selection: stale!,
+      priceIds: ["price_for_emc_monthly"],
+      userId: USER,
+      email: "member@example.test",
+      customerId: null,
+      origin: "https://preview.example",
+      usePromoCode: true,
+    });
+    expect(stale?.coupon).toBe("shieldmate_20x2");
+    expect(overridden.discounts).toBeUndefined();
+    expect(overridden.allow_promotion_codes).toBe(true);
+    expect(overridden.payment_method_collection).toBe("if_required");
+    expect(overridden.metadata).not.toHaveProperty("coupon");
+  });
+
+  it("reads the pay form flag and leaves the staff link off", () => {
+    expect(read("src/app/api/checkout/route.ts")).toContain('form.get("use_promo_code") === "1"');
+    expect(read("src/lib/actions/membership.ts")).toContain("usePromoCode: false");
+    const panel = read("src/components/membership-panel.tsx");
+    expect(panel).toContain('name="use_promo_code"');
+    expect(panel).toContain('value="1"');
+    expect(panel).not.toMatch(/shieldmate/i);
+    expect(panel).not.toMatch(/\breferral\b/i);
+    const profile = read("src/app/profile/page.tsx");
+    expect(profile).toContain("PROMO_INSTEAD_NOTE");
+    expect(profile).toContain("confirmedShieldmatePair");
+    expect(profile).not.toMatch(/\breferral\b/i);
+    expect(profile).not.toContain("\u2014");
+  });
+});
+
+function stripeMissingCustomer(created: Stripe.Checkout.SessionCreateParams[]): Stripe {
+  return {
+    checkout: {
+      sessions: {
+        create: async (params: Stripe.Checkout.SessionCreateParams) => {
+          created.push(params);
+          if (created.length === 1) {
+            const error = new Error("No such customer: cus_gone") as Error & { code: string };
+            error.code = "resource_missing";
+            throw error;
+          }
+          return { id: "cs_test", url: "https://checkout.stripe.com/c/pay/cs_test" } as Stripe.Checkout.Session;
+        },
+      },
+    },
+  } as unknown as Stripe;
+}
 
 function stripeCheckout(seen: Stripe.Checkout.SessionCreateParams[]): Stripe {
   return {
@@ -642,6 +795,72 @@ describe("billing event normalize", () => {
     expect(site?.site?.metadata).not.toHaveProperty("signup_id");
     expect(JSON.stringify(site?.site)).not.toContain("shieldmate");
   });
+
+  it("marks a paid invoice that collected nothing as free (promo)", () => {
+    const paid = billingWriteFromEvent({
+      id: "evt_free",
+      object: "event",
+      type: "invoice.paid",
+      created: 1763760000,
+      data: {
+        object: {
+          id: "in_free",
+          object: "invoice",
+          customer: "cus_free",
+          customer_email: "member@example.test",
+          amount_paid: 0,
+          discounts: [],
+          parent: {
+            type: "subscription_details",
+            subscription_details: {
+              subscription: "sub_free",
+              metadata: { surface: "app", plan: "emc_monthly", user_id: USER },
+            },
+          },
+        },
+      },
+    } as unknown as Stripe.Event);
+    expect(paid?.notice?.freePromo).toBe(true);
+    expect(paymentNotice(paid!.notice!).fields).toContainEqual({ label: "Amount", value: "free (promo)" });
+    expect(paymentNotice(paid!.notice!).subject).toBe("Payment completed");
+    const charged = billingWriteFromEvent({
+      id: "evt_charged",
+      object: "event",
+      type: "invoice.paid",
+      created: 1763760000,
+      data: {
+        object: {
+          id: "in_charged",
+          object: "invoice",
+          amount_paid: 6000,
+          discounts: [],
+          parent: { subscription_details: { subscription: "sub_charged", metadata: { plan: "emc_monthly" } } },
+        },
+      },
+    } as unknown as Stripe.Event);
+    expect(charged?.notice?.freePromo).toBe(false);
+    expect(paymentNotice(charged!.notice!).fields.map((field) => field.value)).not.toContain("free (promo)");
+    const failed = billingWriteFromEvent({
+      id: "evt_zero_fail",
+      object: "event",
+      type: "invoice.payment_failed",
+      created: 1763760000,
+      data: {
+        object: {
+          id: "in_zero_fail",
+          object: "invoice",
+          amount_paid: 0,
+          discounts: [],
+          parent: { subscription_details: { subscription: "sub_fail", metadata: {} } },
+        },
+      },
+    } as unknown as Stripe.Event);
+    expect(failed?.notice?.freePromo).toBe(false);
+    expect(failed?.notice?.kind).toBe("failed");
+    const text = paymentNotice(paid!.notice!).fields.map((field) => field.value).join("\n");
+    expect(text).not.toMatch(/\breferral\b/i);
+    expect(text).not.toContain("\u2014");
+  });
 });
 
 describe("membership copy and portal", () => {
@@ -672,6 +891,7 @@ describe("membership copy and portal", () => {
       subscriptionId: "sub_test",
       wanderlust: true,
       shieldmate: true,
+      freePromo: false,
     });
     expect(paid.subject).toBe("Payment completed");
     const failed = paymentNotice({
@@ -683,6 +903,7 @@ describe("membership copy and portal", () => {
       subscriptionId: "sub_test",
       wanderlust: false,
       shieldmate: false,
+      freePromo: false,
     });
     expect(failed.subject).toBe("Payment failed");
     const text = `${paid.subject}\n${failed.subject}\n${paid.fields.map((field) => field.value).join("\n")}`;

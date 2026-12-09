@@ -14,6 +14,7 @@ export function paymentNotice(notice: StaffPaymentNotice): { subject: string; fi
   ];
   if (notice.wanderlust) fields.push({ label: "Wanderlust", value: "Add-on on this membership" });
   if (notice.shieldmate) fields.push({ label: "Shieldmate bonus", value: "Coupon shieldmate_20x2" });
+  if (notice.kind === "paid" && notice.freePromo) fields.push({ label: "Amount", value: "free (promo)" });
   return {
     subject: notice.kind === "paid" ? "Payment completed" : "Payment failed",
     fields,
