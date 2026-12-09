@@ -44,6 +44,10 @@ export type CharacterRow = {
   subclass_name?: string | null;
   subclass_features?: string | null;
   subclass_spells?: string | null;
+  /** Starting increases over 8. The past's +2/+1 or three +1s, before later raises. */
+  background_bonus?: Record<string, number> | null;
+  /** Table card. Null until the player saves current HP, gear, or trackers. */
+  play?: unknown;
   sheet?: {
     hp?: number;
     ac?: number;

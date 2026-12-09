@@ -1,0 +1,348 @@
+/**
+ * Class features for the sheet. SRD 5.2 (2024 rules).
+ * Wording is the Company's short form, not the source text.
+ * System Reference Document 5.2 by Wizards of the Coast LLC, CC BY 4.0.
+ */
+
+import type { AbilityName } from "./starting-array";
+
+export type ArmorTraining = "light" | "medium" | "heavy" | "shields";
+export type WeaponTraining = "simple" | "martial" | "finesse-or-light" | "monk";
+
+export type ClassFeature = {
+  level: number;
+  name: string;
+  text: string;
+};
+
+export type SubclassDef = {
+  id: string;
+  name: string;
+  aliases: string[];
+  features: ClassFeature[];
+};
+
+export type CasterKind = "full" | "half";
+
+export type ClassDef = {
+  id: string;
+  name: string;
+  hitDie: 6 | 8 | 10 | 12;
+  saves: [AbilityName, AbilityName];
+  armor: ArmorTraining[];
+  weapons: WeaponTraining;
+  unarmored: "barbarian" | "monk" | null;
+  mastery: number[];
+  caster: CasterKind | null;
+  spellAbility: AbilityName | null;
+  features: ClassFeature[];
+  subclass: SubclassDef;
+};
+
+const ASI = "Add 2 to one ability, or 1 each to two abilities, or take a feat you qualify for. Your scores on this sheet are the record.";
+
+function row(level: number, name: string, text: string): ClassFeature {
+  return { level, name, text };
+}
+
+function masteryCount(counts: number[]): number[] {
+  return counts;
+}
+
+const FIGHTER_MASTERY = masteryCount([3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6]);
+const TWO = masteryCount(Array.from({ length: 20 }, () => 2));
+const NONE = masteryCount(Array.from({ length: 20 }, () => 0));
+
+export const CLASSES: ClassDef[] = [
+  {
+    id: "barbarian",
+    name: "Barbarian",
+    hitDie: 12,
+    saves: ["strength", "constitution"],
+    armor: ["light", "medium", "shields"],
+    weapons: "martial",
+    unarmored: "barbarian",
+    mastery: TWO,
+    caster: null,
+    spellAbility: null,
+    features: [
+      row(1, "Rage", "Bonus action. While it lasts you have advantage on Strength checks and Strength saves, you deal extra damage on Strength attacks (2 while you are levels 1 to 8), and you resist bludgeoning, piercing, and slashing damage. It ends after 10 minutes, or early if you fall unconscious or you spend a turn without attacking or forcing a save. Uses: 2 at levels 1 and 2, then 3 at levels 3 to 5. Regain one use on a short rest and all on a long rest."),
+      row(1, "Unarmored Defense", "While you wear no armor, your AC is 10 plus your Dexterity modifier plus your Constitution modifier. You can still use a shield."),
+      row(1, "Weapon Mastery", "You can use the mastery property of two kinds of weapons. After a long rest you can swap one of them."),
+      row(2, "Danger Sense", "You have advantage on Dexterity saves against effects you can see, unless you are incapacitated."),
+      row(2, "Reckless Attack", "When you make the first attack on your turn, you can attack recklessly. Until your next turn, you have advantage on Strength attacks, and attacks against you have advantage."),
+      row(3, "Primal Knowledge", "You gain one more skill from the barbarian list: Animal Handling, Athletics, Intimidation, Nature, Perception, or Survival."),
+      row(4, "Ability Score Improvement", ASI),
+      row(5, "Extra Attack", "You attack twice, instead of once, when you take the Attack action."),
+      row(5, "Fast Movement", "Your Speed increases by 10 feet while you are not wearing heavy armor."),
+    ],
+    subclass: {
+      id: "berserker",
+      name: "Path of the Berserker",
+      aliases: ["berserker", "path of the berserker"],
+      features: [
+        row(3, "Frenzy", "If you use Reckless Attack while raging, the first creature you hit that turn with a Strength attack takes extra damage equal to your Rage bonus."),
+      ],
+    },
+  },
+  {
+    id: "fighter",
+    name: "Fighter",
+    hitDie: 10,
+    saves: ["strength", "constitution"],
+    armor: ["light", "medium", "heavy", "shields"],
+    weapons: "martial",
+    unarmored: null,
+    mastery: FIGHTER_MASTERY,
+    caster: null,
+    spellAbility: null,
+    features: [
+      row(1, "Fighting Style", "You learn one Fighting Style. When you gain a fighter level you can swap it."),
+      row(1, "Second Wind", "Bonus action. Regain 1d10 plus your fighter level in hit points. You have 2 uses at levels 1 to 3, and 3 at levels 4 and 5. Regain one use on a short rest and all on a long rest."),
+      row(1, "Weapon Mastery", "You can use the mastery property of three kinds of weapons (four from level 4). After a long rest you can swap one of them."),
+      row(2, "Action Surge", "On your turn you can take one extra action. You cannot use it to take the Magic action. Once per short or long rest."),
+      row(2, "Tactical Mind", "When you fail an ability check, you can spend a Second Wind use to add 1d10 to the check instead of healing. If the check still fails, you do not spend the use."),
+      row(4, "Ability Score Improvement", ASI),
+      row(5, "Extra Attack", "You attack twice, instead of once, when you take the Attack action."),
+      row(5, "Tactical Shift", "When you use Second Wind, you can also move up to half your Speed without provoking opportunity attacks."),
+    ],
+    subclass: {
+      id: "champion",
+      name: "Champion",
+      aliases: ["champion"],
+      features: [
+        row(3, "Improved Critical", "Your weapon attacks and unarmed strikes score a critical hit on a 19 or 20."),
+        row(3, "Remarkable Athlete", "You have advantage on Initiative rolls and on Strength (Athletics) checks. Right after you score a critical hit, you can move up to half your Speed without provoking opportunity attacks."),
+      ],
+    },
+  },
+  {
+    id: "monk",
+    name: "Monk",
+    hitDie: 8,
+    saves: ["strength", "dexterity"],
+    armor: [],
+    weapons: "monk",
+    unarmored: "monk",
+    mastery: NONE,
+    caster: null,
+    spellAbility: null,
+    features: [
+      row(1, "Martial Arts", "While you are unarmored and not using a shield, you can use Dexterity for unarmed strikes and monk weapons, and your unarmed strike uses a d6. After you take the Attack action, you can make one unarmed strike as a bonus action."),
+      row(1, "Unarmored Defense", "While you wear no armor and use no shield, your AC is 10 plus your Dexterity modifier plus your Wisdom modifier."),
+      row(2, "Monk's Focus", "You have Focus Points equal to your monk level. You regain them all on a short or long rest. Spend 1 point on Flurry of Blows (two unarmed strikes as a bonus action), Patient Defense (Dodge as a bonus action), or Step of the Wind (Disengage and Dash as a bonus action, and your jump distance doubles)."),
+      row(2, "Unarmored Movement", "While you are unarmored and not using a shield, your Speed increases by 10 feet."),
+      row(3, "Deflect Attacks", "When an attack would deal bludgeoning, piercing, or slashing damage, you can reduce it by 1d10 plus your Dexterity modifier plus your monk level. If you reduce it to 0, you can spend 1 Focus Point to redirect the blow."),
+      row(4, "Ability Score Improvement", ASI),
+      row(4, "Slow Fall", "You can reduce falling damage by five times your monk level."),
+      row(5, "Extra Attack", "You attack twice, instead of once, when you take the Attack action."),
+      row(5, "Stunning Strike", "Once a turn, when you hit with a monk weapon or unarmed strike, you can spend 1 Focus Point. The target makes a Constitution save (DC 8 plus your Wisdom modifier plus your proficiency bonus) or is stunned until the start of your next turn."),
+    ],
+    subclass: {
+      id: "open_hand",
+      name: "Warrior of the Open Hand",
+      aliases: ["open hand", "warrior of the open hand", "way of the open hand"],
+      features: [
+        row(3, "Open Hand Technique", "When you hit with Flurry of Blows, you can add one effect: the target cannot take opportunity attacks until the start of your next turn, or it makes a Dexterity save or falls prone, or it makes a Strength save or is pushed 15 feet."),
+      ],
+    },
+  },
+  {
+    id: "paladin",
+    name: "Paladin",
+    hitDie: 10,
+    saves: ["wisdom", "charisma"],
+    armor: ["light", "medium", "heavy", "shields"],
+    weapons: "martial",
+    unarmored: null,
+    mastery: TWO,
+    caster: "half",
+    spellAbility: "charisma",
+    features: [
+      row(1, "Lay on Hands", "You have a pool of 5 hit points times your paladin level. As a bonus action you can touch a creature and restore any number of those points, or spend 5 to end the poisoned condition on it. The pool refills on a long rest."),
+      row(1, "Spellcasting", "Charisma is your spellcasting ability. You prepare paladin spells and regain spent slots on a long rest. A holy symbol can be your focus."),
+      row(1, "Weapon Mastery", "You can use the mastery property of two kinds of weapons. After a long rest you can swap one of them."),
+      row(2, "Fighting Style", "You learn one Fighting Style. When you gain a paladin level you can swap it."),
+      row(2, "Paladin's Smite", "Divine Smite is always prepared and does not count against the number you can prepare. Once per long rest you can cast it without spending a spell slot."),
+      row(3, "Channel Divinity", "You can channel divinity twice between rests. You regain one use on a short rest and all on a long rest. Divine Sense uses a use to know the location of celestials, fiends, and undead within 60 feet."),
+      row(4, "Ability Score Improvement", ASI),
+      row(5, "Extra Attack", "You attack twice, instead of once, when you take the Attack action."),
+      row(5, "Faithful Steed", "You always have Find Steed prepared. You can cast it once without a spell slot, and you regain that on a long rest."),
+    ],
+    subclass: {
+      id: "devotion",
+      name: "Oath of Devotion",
+      aliases: ["devotion", "oath of devotion"],
+      features: [
+        row(3, "Sacred Weapon", "Channel Divinity, bonus action. For 10 minutes one weapon you hold adds your Charisma modifier to its attack rolls (minimum +1) and sheds bright light."),
+      ],
+    },
+  },
+  {
+    id: "ranger",
+    name: "Ranger",
+    hitDie: 10,
+    saves: ["strength", "dexterity"],
+    armor: ["light", "medium", "shields"],
+    weapons: "martial",
+    unarmored: null,
+    mastery: TWO,
+    caster: "half",
+    spellAbility: "wisdom",
+    features: [
+      row(1, "Spellcasting", "Wisdom is your spellcasting ability. You prepare ranger spells and regain spent slots on a long rest. A druidic focus can be your focus."),
+      row(1, "Favored Enemy", "Hunter's Mark is always prepared and does not count against the number you can prepare. You can cast it without a spell slot a few times (2 at levels 1 to 4, 3 from level 5). You regain all of those uses on a long rest."),
+      row(1, "Weapon Mastery", "You can use the mastery property of two kinds of weapons. After a long rest you can swap one of them."),
+      row(2, "Deft Explorer", "You gain expertise in one skill you already know, and you learn two languages of your choice."),
+      row(2, "Fighting Style", "You learn one Fighting Style. When you gain a ranger level you can swap it."),
+      row(4, "Ability Score Improvement", ASI),
+      row(5, "Extra Attack", "You attack twice, instead of once, when you take the Attack action."),
+    ],
+    subclass: {
+      id: "hunter",
+      name: "Hunter",
+      aliases: ["hunter"],
+      features: [
+        row(3, "Hunter's Lore", "While a creature is marked by your Hunter's Mark, you know whether it has immunity, resistance, or vulnerability to any damage."),
+        row(3, "Hunter's Prey", "Once on each of your turns when you hit a creature with a weapon, you can deal an extra 1d8 damage if that creature is missing any hit points."),
+      ],
+    },
+  },
+  {
+    id: "rogue",
+    name: "Rogue",
+    hitDie: 8,
+    saves: ["dexterity", "intelligence"],
+    armor: ["light"],
+    weapons: "finesse-or-light",
+    unarmored: null,
+    mastery: TWO,
+    caster: null,
+    spellAbility: null,
+    features: [
+      row(1, "Expertise", "Choose two skills you know, or one skill and thieves' tools. Your proficiency bonus is doubled for those."),
+      row(1, "Sneak Attack", "Once a turn, when you hit with a finesse or ranged weapon and you had advantage, or an ally is within 5 feet of the target and you did not have disadvantage, add 1d6 at level 1. The dice become 2d6 at level 3 and 3d6 at level 5."),
+      row(1, "Thieves' Cant", "You know the thieves' coded language and the signs left in a settlement."),
+      row(1, "Weapon Mastery", "You can use the mastery property of two kinds of weapons. After a long rest you can swap one of them."),
+      row(2, "Cunning Action", "You can take the Dash, Disengage, or Hide action as a bonus action."),
+      row(4, "Ability Score Improvement", ASI),
+      row(5, "Cunning Strike", "When you deal Sneak Attack damage, you can forgo one of the dice to add an effect, such as a poison save or knocking the target prone."),
+      row(5, "Uncanny Dodge", "When an attacker you can see hits you, you can use your reaction to halve the damage."),
+    ],
+    subclass: {
+      id: "thief",
+      name: "Thief",
+      aliases: ["thief"],
+      features: [
+        row(3, "Fast Hands", "As a bonus action you can make a Sleight of Hand check, use an object, or take the Magic action to use a magic item that takes an action."),
+        row(3, "Second-Story Work", "You gain a climb speed equal to your Speed. When you jump, the distance increases by a number of feet equal to your Dexterity modifier."),
+      ],
+    },
+  },
+  {
+    id: "druid",
+    name: "Druid",
+    hitDie: 8,
+    saves: ["intelligence", "wisdom"],
+    armor: ["light", "shields"],
+    weapons: "simple",
+    unarmored: null,
+    mastery: NONE,
+    caster: "full",
+    spellAbility: "wisdom",
+    features: [
+      row(1, "Druidic", "You know the Druidic language, and you can leave hidden signs that other druids can read."),
+      row(1, "Primal Order", "Choose Magician or Warden. Magician gives you one extra cantrip and lets you add your Wisdom modifier to Intelligence checks. Warden gives you training with martial weapons and medium armor."),
+      row(1, "Spellcasting", "Wisdom is your spellcasting ability. You prepare druid spells and regain spent slots on a long rest. A druidic focus can be your focus."),
+      row(2, "Wild Shape", "As a bonus action you can become a beast you have seen, of a challenge that fits your level. You have 2 uses. Regain one on a short rest and all on a long rest. You can also spend a spell slot to shape again."),
+      row(2, "Wild Companion", "You can cast Find Familiar without a spell slot by spending a use of Wild Shape. The familiar is a fey instead of a beast."),
+      row(4, "Ability Score Improvement", ASI),
+      row(5, "Wild Resurgence", "Once a turn you can spend a spell slot to regain a use of Wild Shape, or spend a use of Wild Shape to regain a spell slot of a level no higher than your Wisdom modifier."),
+    ],
+    subclass: {
+      id: "land",
+      name: "Circle of the Land",
+      aliases: ["land", "circle of the land"],
+      features: [
+        row(3, "Circle of the Land", "Choose arid, polar, temperate, or tropical land. That land's circle spells are always prepared and do not count against the number you can prepare."),
+        row(3, "Land's Aid", "As a magic action you can spend a use of Wild Shape. Each creature of your choice within 10 feet makes a Constitution save or takes 2d6 necrotic damage, and one creature you can see within 10 feet regains 2d6 hit points."),
+      ],
+    },
+  },
+];
+
+const BY_NAME = new Map<string, ClassDef>();
+for (const rowDef of CLASSES) {
+  BY_NAME.set(rowDef.id, rowDef);
+  BY_NAME.set(rowDef.name.toLowerCase(), rowDef);
+}
+
+export function classByName(name: string | null | undefined): ClassDef | null {
+  const key = (name ?? "").trim().toLowerCase();
+  if (!key) return null;
+  return BY_NAME.get(key) ?? null;
+}
+
+export function masteryAt(def: ClassDef, level: number): number {
+  const index = Math.min(20, Math.max(1, Math.floor(level))) - 1;
+  return def.mastery[index] ?? 0;
+}
+
+export function classFeaturesAt(def: ClassDef, level: number): ClassFeature[] {
+  const safe = Math.floor(level);
+  return def.features.filter((feature) => feature.level <= safe);
+}
+
+export function subclassByName(def: ClassDef, name: string | null | undefined): SubclassDef | null {
+  const key = (name ?? "").trim().toLowerCase();
+  if (!key) return null;
+  if (def.subclass.id === key || def.subclass.name.toLowerCase() === key) return def.subclass;
+  if (def.subclass.aliases.some((alias) => alias === key || key.includes(alias))) return def.subclass;
+  return null;
+}
+
+export function subclassFeaturesAt(def: ClassDef, name: string | null | undefined, level: number): ClassFeature[] {
+  const sub = subclassByName(def, name);
+  if (!sub || level < 3) return [];
+  return sub.features.filter((feature) => feature.level <= level);
+}
+
+export function sneakAttackDice(level: number): number {
+  return Math.max(1, Math.ceil(Math.max(1, level) / 2));
+}
+
+export function rageDamage(level: number): number {
+  if (level >= 16) return 4;
+  if (level >= 9) return 3;
+  return 2;
+}
+
+export function expertiseSlots(def: ClassDef | null, level: number): number {
+  if (!def) return 0;
+  if (def.id === "rogue") return level >= 6 ? 4 : 2;
+  if (def.id === "ranger") {
+    if (level >= 9) return 2;
+    if (level >= 2) return 1;
+  }
+  return 0;
+}
+
+export function monkDie(level: number): string {
+  if (level >= 17) return "1d12";
+  if (level >= 11) return "1d10";
+  if (level >= 5) return "1d8";
+  return "1d6";
+}
+
+export function speedBonus(def: ClassDef | null, level: number, unarmored: boolean): number {
+  if (!def || def.id !== "monk" || !unarmored) {
+    if (def?.id === "barbarian" && level >= 5) return 10;
+    return 0;
+  }
+  if (level >= 18) return 30;
+  if (level >= 14) return 25;
+  if (level >= 10) return 20;
+  if (level >= 6) return 15;
+  if (level >= 2) return 10;
+  return 0;
+}

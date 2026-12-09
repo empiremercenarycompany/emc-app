@@ -23,10 +23,10 @@ import {
 } from "@/lib/rules/constitution-goal";
 import { currentWeekStart } from "@/lib/rules/dates";
 import { backgroundLabel, featLabel } from "@/lib/rules/backgrounds";
-import { alsoTrainedLabels, characterSkillIds, proficiencyRecord } from "@/lib/rules/proficiency-grants";
+import { alsoTrainedLabels, characterSkillIds } from "@/lib/rules/proficiency-grants";
 import { speciesLabel } from "@/lib/rules/species-names";
-import { gatedSpeciesTraits, speciesTraitsAt } from "@/lib/rules/species-traits";
 import { ABILITIES, type AbilityName } from "@/lib/rules/starting-array";
+import type { CombatInput } from "@/lib/rules/sheet-math";
 import { GrewUpForm } from "@/components/grew-up-form";
 import { PortraitForm } from "@/components/portrait-form";
 import { signedPortraitUrl } from "@/lib/portraits";
@@ -62,46 +62,43 @@ function abilityLabel(name: string) {
   return LABELS[name as AbilityName] ?? name;
 }
 
-function SpeciesTraits({
-  species,
-  option,
-  level,
-}: {
-  species: string | null;
-  option?: string | null;
-  level: number;
-}) {
-  const traits = speciesTraitsAt(species, level, option);
-  const gated = gatedSpeciesTraits(species, level, option);
-  if (traits.length === 0 && gated.length === 0) return null;
-  return (
-    <>
-      {traits.length > 0 ? (
-        <ul>
-          {traits.map((trait) => (
-            <li key={trait.id}>
-              {trait.name}. {trait.text}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {gated.length > 0 ? (
-        <p className="text-mute">{gated.map((trait) => `At level ${trait.minLevel}: ${trait.name}`).join(" ")}</p>
-      ) : null}
-    </>
-  );
-}
-
-function ProficiencyRecord({ row }: { row: CharacterRow }) {
-  const lines = proficiencyRecord(row);
-  return (
-    <>
-      {lines.skills ? <p>{lines.skills}</p> : null}
-      {lines.tools ? <p>{lines.tools}</p> : null}
-      {lines.languages ? <p>{lines.languages}</p> : null}
-      {lines.weapons ? <p>{lines.weapons}</p> : null}
-    </>
-  );
+function combatFor(
+  row: CharacterRow,
+  extra: { initiativeExtra: number; initiativeNote: string | null },
+): CombatInput {
+  return {
+    rank: row.rank,
+    className: row.class,
+    subclassName: row.subclass_name ?? null,
+    level: row.level,
+    inducted: Boolean(row.inducted_at) || Boolean(row.class),
+    scores: {
+      strength: row.strength,
+      dexterity: row.dexterity,
+      constitution: row.constitution,
+      intelligence: row.intelligence,
+      wisdom: row.wisdom,
+      charisma: row.charisma,
+    },
+    species: row.species,
+    speciesOption: row.species_option ?? null,
+    originFeat: row.origin_feat ?? null,
+    humanFeat: row.human_feat ?? null,
+    featNames: row.sheet?.feats ?? null,
+    backgroundId: row.background_id ?? null,
+    toolId: row.profession_tool,
+    grantedLanguages: row.granted_languages ?? null,
+    grantedWeapons: row.granted_weapons ?? null,
+    skillIds: characterSkillIds(row),
+    recordedAttacks: row.sheet?.attacks ?? null,
+    recordedSpells: row.sheet?.spells ?? null,
+    recordedAc: row.sheet?.ac ?? null,
+    recordedSpeed: row.sheet?.speed ?? null,
+    initiativeExtra: extra.initiativeExtra,
+    initiativeNote: extra.initiativeNote,
+    backgroundBonus: row.background_bonus ?? null,
+    play: row.play ?? null,
+  };
 }
 
 export default async function CharacterPage({
@@ -138,6 +135,32 @@ export default async function CharacterPage({
             recordedSpells={row.spells}
             recordedFeats={row.feats}
             conflicts={row.seedFlags}
+            combat={{
+              rank: "Recruit",
+              className: row.className,
+              subclassName: null,
+              level: row.level,
+              inducted: true,
+              scores,
+              species: row.species,
+              speciesOption: row.lineage.toLowerCase().includes("wood") ? "wood" : row.lineage.toLowerCase().includes("stone") ? "stone" : row.lineage.toLowerCase().includes("forest") ? "forest" : null,
+              originFeat: null,
+              humanFeat: null,
+              featNames: row.feats,
+              backgroundId: null,
+              toolId: null,
+              grantedLanguages: null,
+              grantedWeapons: null,
+              skillIds: [],
+              recordedAttacks: row.attacks,
+              recordedSpells: row.spells,
+              recordedAc: row.ac,
+              recordedSpeed: row.speed,
+              initiativeExtra: 0,
+              initiativeNote: null,
+              backgroundBonus: null,
+              play: null,
+            }}
             features={<p className="text-mute">{row.background}</p>}
             inventory={<p className="text-mute">Nothing carried yet.</p>}
             npcs={<p className="text-mute">No notes yet.</p>}
@@ -159,6 +182,32 @@ export default async function CharacterPage({
           scores={{ strength: 8, dexterity: 8, constitution: 8, intelligence: 8, wisdom: 8, charisma: 8 }}
           hp={preInductionHp({ constitution: 8, species: null, originWord: null })}
           skillId={null}
+          combat={{
+            rank: "Recruit",
+            className: null,
+            subclassName: null,
+            level: 1,
+            inducted: false,
+            scores: { strength: 8, dexterity: 8, constitution: 8, intelligence: 8, wisdom: 8, charisma: 8 },
+            species: null,
+            speciesOption: null,
+            originFeat: null,
+            humanFeat: null,
+            featNames: null,
+            backgroundId: null,
+            toolId: null,
+            grantedLanguages: null,
+            grantedWeapons: null,
+            skillIds: [],
+            recordedAttacks: null,
+            recordedSpells: null,
+            recordedAc: null,
+            recordedSpeed: null,
+            initiativeExtra: 0,
+            initiativeNote: null,
+            backgroundBonus: null,
+            play: null,
+          }}
           features={<p className="text-mute">Features arrive with induction.</p>}
           inventory={<p className="text-mute">Nothing carried yet.</p>}
           npcs={<NpcForm characterId={null} />}
@@ -230,6 +279,8 @@ export default async function CharacterPage({
           skillId={recruit.profession_skill}
           skillIds={characterSkillIds(recruit)}
           alsoTrained={alsoTrainedLabels(recruit)}
+          characterId={recruit.id}
+          combat={combatFor(recruit, { initiativeExtra: 0, initiativeNote: null })}
           acOverride={recruit.sheet?.ac ?? null}
           speedOverride={recruit.sheet?.speed ?? null}
           saves={recruit.sheet?.saves ?? null}
@@ -241,11 +292,10 @@ export default async function CharacterPage({
           features={
             <>
               <p>
-                {recruit.rank} · level {recruit.level}
+                {recruit.rank}
+                {recruit.class || recruit.inducted_at ? ` · level ${recruit.level}` : ""}
                 {recruit.species ? ` · ${speciesLabel(recruit.species)}` : ""}
               </p>
-              <SpeciesTraits species={recruit.species} option={recruit.species_option} level={recruit.level} />
-              <ProficiencyRecord row={recruit} />
             </>
           }
           inventory={<p className="text-mute">Staff view. The recruit keeps their own list.</p>}
@@ -447,6 +497,11 @@ export default async function CharacterPage({
         skillId={character.profession_skill}
         skillIds={characterSkillIds(character)}
         alsoTrained={alsoTrainedLabels(character)}
+        characterId={character.id}
+        combat={combatFor(character, {
+          initiativeExtra: initiative.note ? initiative.total : 0,
+          initiativeNote: initiative.note,
+        })}
         acOverride={character.sheet?.ac ?? null}
         speedOverride={character.sheet?.speed ?? null}
         saves={character.sheet?.saves ?? null}
@@ -480,28 +535,27 @@ export default async function CharacterPage({
         features={
           <>
             <p>
-              {character.rank} · level {character.level}
+              {character.rank}
+              {character.class || character.inducted_at ? ` · level ${character.level}` : ""}
               {character.species ? ` · ${speciesLabel(character.species)}` : ""}
             </p>
-            <SpeciesTraits species={character.species} option={character.species_option} level={character.level} />
             <p>
               {backgroundLabel(character.background_id, character.profession)}
               {[character.origin_feat, character.human_feat].filter(Boolean).length > 0
                 ? ` · ${[character.origin_feat, character.human_feat].filter(Boolean).map((feat) => featLabel(feat)).join(" · ")}`
                 : ""}
             </p>
-            <ProficiencyRecord row={character} />
-            <p className="text-mute">
-              {character.inducted_at
-                ? "Combat numbers follow induction."
-                : `Before induction, HP is ${preInductionHp({
-                    constitution: character.constitution,
-                    species: character.species,
-                    originWord: character.origin_word,
-                    originFeat: character.origin_feat,
-                    humanFeat: character.human_feat,
-                  })}.`}
-            </p>
+            {character.class || character.inducted_at ? null : (
+              <p className="text-mute">
+                Before induction, HP is {preInductionHp({
+                  constitution: character.constitution,
+                  species: character.species,
+                  originWord: character.origin_word,
+                  originFeat: character.origin_feat,
+                  humanFeat: character.human_feat,
+                })}.
+              </p>
+            )}
           </>
         }
         progress={

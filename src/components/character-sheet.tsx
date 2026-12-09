@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 import { DiceRoller } from "@/components/dice-roller";
 import { EmptyState } from "@/components/empty-state";
 import { Term } from "@/components/term";
@@ -11,6 +11,10 @@ import { levelFourProgress, showsLevelFourProgress, showsMilestoneLevels } from 
 import { abilityModifier, formatModifier } from "@/lib/rules/modifiers";
 import { skillLabel } from "@/lib/rules/skill-names";
 import { SHEET_SKILLS, armorClass, proficiencyBonus, walkingSpeed } from "@/lib/rules/sheet";
+import { buildCombatSheet, skillModifier, type CombatInput } from "@/lib/rules/sheet-math";
+import type { PlayState } from "@/lib/rules/play-state";
+import { saveTableCard } from "@/lib/actions/character";
+import { GearCombat, OverviewCombat, StoryCombat } from "@/components/sheet-combat";
 import { Portrait } from "@/components/portrait";
 import { ABILITIES, type AbilityName } from "@/lib/rules/starting-array";
 
@@ -61,6 +65,8 @@ export function CharacterSheet({
   subclass = null,
   portraitSrc = null,
   initialTab = 0,
+  combat = null,
+  characterId = null,
 }: {
   name: string;
   classLabel: string;
@@ -92,6 +98,8 @@ export function CharacterSheet({
   subclass?: { name: string | null; features: string | null; spells: string | null } | null;
   portraitSrc?: string | null;
   initialTab?: number;
+  combat?: CombatInput | null;
+  characterId?: string | null;
 }) {
   const [tab, setTab] = useState(initialTab);
   const [seenTab, setSeenTab] = useState(initialTab);
@@ -100,6 +108,10 @@ export function CharacterSheet({
     setTab(initialTab);
   }
   const [roll, setRoll] = useState<string | null>(null);
+  const [draft, setDraft] = useState<PlayState | null>(null);
+  const [savedNote, setSavedNote] = useState<string | null>(null);
+  const [pending, startSave] = useTransition();
+  const math = combat ? buildCombatSheet({ ...combat, play: draft ?? combat.play }) : null;
   const dex = abilityModifier(scores.dexterity);
   const str = abilityModifier(scores.strength);
   const ac = acOverride ?? armorClass(dex);
@@ -130,6 +142,15 @@ export function CharacterSheet({
     setRoll(expression);
   }
 
+  function saveCard() {
+    if (!characterId || !math) return;
+    setSavedNote(null);
+    startSave(async () => {
+      const result = await saveTableCard(characterId, math.play);
+      setSavedNote("error" in result ? result.error : "Table card saved.");
+    });
+  }
+
   function trainedSkill(skill: (typeof SHEET_SKILLS)[number]): boolean {
     return (
       trained.has(skill.id) ||
@@ -147,13 +168,64 @@ export function CharacterSheet({
         </div>
         <div>
           <h2 className="sheet-name">{name}</h2>
-          <p className="sheet-rank">{classLabel}</p>
+          <p className="sheet-rank">{math ? math.rankLine : classLabel}</p>
           <p className="sheet-level">
-            Level {level}
+            Level {math ? math.shownLevel : level}
             {toward ? ` · Toward level 4 · ${toward.label}` : null}
           </p>
         </div>
       </div>
+      {math ? (
+        <>
+          <div className="stat-row">
+            <div className="stat-chip">
+              <div className="stat-value">{math.currentHp}</div>
+              <Term id="hp">HP</Term>
+              <span className="stat-sub">of {math.maxHp}</span>
+            </div>
+            <div className="stat-chip" title={math.acDetail}>
+              <div className="stat-value">{math.ac}</div>
+              <Term id="ac">AC</Term>
+              <span className="stat-sub">{math.acDetail}</span>
+            </div>
+            <div className="stat-chip" title={math.speedDetail}>
+              <div className="stat-value">{math.speed} ft</div>
+              <Term id="speed">Speed</Term>
+              <span className="stat-sub">{math.speedDetail}</span>
+            </div>
+          </div>
+          <div className="stat-row">
+            <div className="stat-chip">
+              <div className="stat-value">{formatModifier(math.proficiency)}</div>
+              <span className="stat-sub">Proficiency</span>
+            </div>
+            <div className="stat-chip" title={math.initiativeDetail}>
+              <div className="stat-value">{formatModifier(math.initiative)}</div>
+              <Term id="initiative">Initiative</Term>
+              <span className="stat-sub">{math.initiativeDetail}</span>
+            </div>
+            <div className="stat-chip" title={math.passiveDetail}>
+              <div className="stat-value">{math.passivePerception}</div>
+              <span className="stat-sub">Passive Perception. {math.passiveDetail}</span>
+            </div>
+          </div>
+          <OverviewCombat math={math} species={combat?.species ?? null} onPlay={setDraft} />
+          {conditionLabel && conditionTermId(conditionLabel) ? (
+            <p>
+              <Term id={conditionTermId(conditionLabel) ?? "initiative"} className="condition-chip">
+                {conditionLabel}
+              </Term>
+            </p>
+          ) : null}
+          {characterId ? (
+            <button type="button" className="primary" onClick={saveCard} disabled={pending}>
+              {pending ? "Saving" : "Save table card"}
+            </button>
+          ) : null}
+          {savedNote ? <p className="sheet-note">{savedNote}</p> : null}
+        </>
+      ) : (
+        <>
       <div className="stat-row">
         {(
           [
@@ -184,6 +256,8 @@ export function CharacterSheet({
           </>
         ) : null}
       </p>
+        </>
+      )}
       <h3 className="sheet-abilities-title">Your six abilities</h3>
       <p className="sheet-note">Your real life builds these. Tap a name to learn more.</p>
       <ul className="crest-grid">
@@ -219,7 +293,13 @@ export function CharacterSheet({
             </div>
             <ul>
               {rows.map((skill) => {
-                const mod = abilityModifier(scores[skill.ability]) + (trainedSkill(skill) ? bonus : 0);
+                const mod = skillModifier({
+                  abilityMod: abilityModifier(scores[skill.ability]),
+                  trained: trainedSkill(skill),
+                  expert: (math?.play.expertiseIds ?? []).includes(skill.id),
+                  proficiency: math?.proficiency ?? bonus,
+                  exhaustion: math?.play.exhaustion ?? 0,
+                });
                 const expression = checkExpression(mod);
                 return (
                   <li key={skill.id} className={trainedSkill(skill) ? "skill-row trained" : "skill-row"}>
@@ -247,7 +327,9 @@ export function CharacterSheet({
   const gear = (
     <div className="flex flex-col gap-3">
       <article className="paper">
-        {(recordedAttacks ?? []).length > 0 ? (
+        {math ? (
+          <GearCombat math={math} onPlay={setDraft} onRoll={offer} />
+        ) : (recordedAttacks ?? []).length > 0 ? (
           <ul className="weapon-list">
             {recordedAttacks!.map((attack) => {
               const parts = attackParts(attack);
@@ -278,7 +360,17 @@ export function CharacterSheet({
 
   const story = (
     <div className="flex flex-col gap-3">
-      {level >= 3 ? (
+      {math ? (
+        <StoryCombat math={math} species={combat?.species ?? null} speciesOption={combat?.speciesOption ?? null} onPlay={setDraft} />
+      ) : null}
+      {math && level >= 3 && (subclass?.features || subclass?.spells) ? (
+        <article className="paper">
+          <h3>Notes from the DM</h3>
+          {subclass?.features ? <p>{subclass.features}</p> : null}
+          {subclass?.spells ? <p>Spells: {subclass.spells}</p> : null}
+        </article>
+      ) : null}
+      {!math && level >= 3 ? (
         <article className="paper">
           <h3>Subclass</h3>
           {subclass?.name ? <p>{subclass.name}</p> : <p className="sheet-note">Your DM records a subclass here.</p>}
@@ -287,11 +379,11 @@ export function CharacterSheet({
         </article>
       ) : null}
       <article className="paper">
-        {(recordedFeatures ?? []).map((feature) => (
+        {math ? null : (recordedFeatures ?? []).map((feature) => (
           <p key={feature}>{feature}</p>
         ))}
-        {(recordedSpells ?? []).length > 0 ? <p>Spells: {(recordedSpells ?? []).join(", ")}</p> : null}
-        {(recordedFeats ?? []).length > 0 ? <p>Feats: {(recordedFeats ?? []).join(", ")}</p> : null}
+        {math?.spells || math?.otherSpells.length ? null : (recordedSpells ?? []).length > 0 ? <p>Spells: {(recordedSpells ?? []).join(", ")}</p> : null}
+        {math && math.feats.length > 0 ? null : (recordedFeats ?? []).length > 0 ? <p>Feats: {(recordedFeats ?? []).join(", ")}</p> : null}
         {(conflicts ?? []).length > 0 ? (
           <div>
             <p className="font-bold">Recorded conflicts</p>
