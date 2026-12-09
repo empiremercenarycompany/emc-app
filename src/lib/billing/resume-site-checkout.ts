@@ -32,6 +32,29 @@ type SignupRow = {
   heard_from?: string;
 };
 
+/** True when this email still has an open site checkout. Does not start a Stripe session. */
+export async function siteCheckoutOpen(emailInput: string): Promise<boolean> {
+  const email = normalizeSignupEmail(emailInput);
+  if (!email) return false;
+  const supabase = createAnonClient();
+  const secret = stripeWebhookSecret();
+  if (!supabase || !secret) return false;
+  const { data, error } = await supabase.rpc("site_signup_for_checkout", {
+    p_secret: secret,
+    p_email: email,
+  });
+  if (error || !data || typeof data !== "object") return false;
+  const row = data as SignupRow;
+  if (row.paid === true) return false;
+  if (isTeenWaitlist({ ageGroup: row.age_group, teenWaitlist: row.teen_waitlist })) return false;
+  const gate = await supabase.rpc("resume_checkout_gate", {
+    p_secret: secret,
+    p_email: email,
+  });
+  const decision = gate.data as { allowed?: boolean } | null;
+  return !gate.error && decision?.allowed === true;
+}
+
 /** A cancelled site checkout can be opened again from the signup email. No Shieldmate coupon. Promotion codes are allowed. */
 export async function resumeSiteCheckout(emailInput: string, origin: string): Promise<ResumeResult> {
   const email = normalizeSignupEmail(emailInput);

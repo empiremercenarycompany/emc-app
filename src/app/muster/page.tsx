@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { FinalizeAllForm } from "@/components/finalize-all-form";
 import { ResultForm } from "@/components/result-form";
 import { Notice, Page, Panel } from "@/components/ui";
 import { approveNpc, returnNpc } from "@/lib/actions/npcs";
@@ -61,7 +62,7 @@ export default async function MusterPage() {
       : [];
   const people =
     supabase && viewer.guildId && isStaff(viewer.role)
-      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId).order("name")).data
+      ? (await supabase.from("characters").select("id, name, squad_id, user_id").eq("guild_id", viewer.guildId).order("name")).data
       : [];
   const npcQueue =
     supabase && isStaff(viewer.role)
@@ -261,21 +262,18 @@ export default async function MusterPage() {
                 </div>
               );
             })}
-            <ResultForm action={finalizeSquadStats} submit="Finalize all" secondary>
-              <label>
-                Squad
-                <select name="squad_id" required defaultValue="">
-                  <option value="" disabled>
-                    Squad
-                  </option>
-                  {(squads ?? []).map((squad) => (
-                    <option key={squad.id} value={squad.id}>
-                      {squad.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </ResultForm>
+            <FinalizeAllForm
+              action={finalizeSquadStats}
+              squads={(squads ?? []).map((squad) => {
+                const ids = new Set(
+                  (people ?? [])
+                    .filter((person) => person.squad_id === squad.id && person.user_id !== viewer.userId)
+                    .map((person) => person.id),
+                );
+                const count = (waiting ?? []).filter((row) => ids.has(row.character_id)).length;
+                return { id: squad.id, name: squad.name, count };
+              })}
+            />
           </>
         ) : null}
       </Panel>

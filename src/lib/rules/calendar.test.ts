@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { utcDate } from "./dates";
-import { calendarBlocks, companyWeekNumber, milestoneAdvance, nextSessionBlock, sampleCalendar } from "./calendar";
+import { calendarBlocks, companyWeekNumber, milestoneAdvance, nextSessionBlock, PLAYER_SCHEDULE_NOTE, sampleCalendar } from "./calendar";
 
 describe("company calendar", () => {
   const anchor = utcDate(2027, 1, 4);
@@ -11,6 +11,14 @@ describe("company calendar", () => {
     expect(companyWeekNumber(utcDate(2027, 2, 8), anchor)).toBe(6);
     expect(companyWeekNumber(utcDate(2027, 4, 19), anchor)).toBe(16);
     expect(companyWeekNumber(utcDate(2027, 8, 10), anchor)).toBe(32);
+  });
+
+  it("tells a player the upcoming sessions without the internal fallback", () => {
+    expect(PLAYER_SCHEDULE_NOTE).toBe("Upcoming sessions are listed here. An off-week still lets you record work.");
+    expect(PLAYER_SCHEDULE_NOTE.toLowerCase()).not.toContain("cadence");
+    expect(PLAYER_SCHEDULE_NOTE.toLowerCase()).not.toContain("fallback");
+    expect(PLAYER_SCHEDULE_NOTE.toLowerCase()).not.toContain("award calendar");
+    expect(PLAYER_SCHEDULE_NOTE).not.toContain("\u2014");
   });
 
   it("uses the cadence when no windows are published", () => {

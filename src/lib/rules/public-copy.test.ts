@@ -71,6 +71,13 @@ describe("public payment and age copy", () => {
     expect(schedule).toContain("SATURDAY_TABLE_COPY");
     expect(schedule).not.toContain("AGE_RULE");
     expect(schedule).not.toContain("(18+)");
+    const calendar = schedule.slice(schedule.indexOf('title="Company calendar"'));
+    const staffAt = calendar.indexOf("isStaff(viewer.role)");
+    const cadenceAt = calendar.indexOf("The 14-day cadence is the fallback.");
+    const playerAt = calendar.indexOf("{PLAYER_SCHEDULE_NOTE}");
+    expect(staffAt).toBeGreaterThan(-1);
+    expect(cadenceAt).toBeGreaterThan(staffAt);
+    expect(playerAt).toBeGreaterThan(cadenceAt);
     expect(intake).toContain("Which rate is yours?");
     expect(intake).toContain("GYM_MEMBER_OPTIONS");
     expect(intake).toContain("SALES_TAX_NOTE");
