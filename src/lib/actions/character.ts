@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { actionClient, asImpact, dbError } from "@/lib/action-client";
 import { backgroundById, papersMissing, recruitScores } from "@/lib/rules/backgrounds";
+import { normalizePlay } from "@/lib/rules/play-state";
 import { isSignupSpecies } from "@/lib/rules/species-blurbs";
 import { resolveCreationGrants } from "@/lib/rules/proficiency-grants";
 import type { AbilityName } from "@/lib/rules/starting-array";
@@ -64,6 +65,29 @@ export async function createCharacter(formData: FormData): Promise<ActionResult>
   if (message) return { error: message };
   revalidatePath("/");
   redirect("/goals/first");
+}
+
+export async function saveTableCard(characterId: string, play: unknown): Promise<ActionResult> {
+  const { supabase, user, error } = await actionClient();
+  if (!supabase || !user || error) return { error: error ?? "Sign in first." };
+  const next = normalizePlay(play);
+  const { data: row, error: readError } = await supabase
+    .from("characters")
+    .select("id, background_id")
+    .eq("id", characterId)
+    .maybeSingle();
+  const missing = dbError(readError);
+  if (missing) return { error: missing };
+  if (!row) return { error: "That sheet is not in this company." };
+  const patch: { play: ReturnType<typeof normalizePlay>; profession_tool?: string } = { play: next };
+  if (next.gamingSet && backgroundById(String(row.background_id ?? ""))?.toolChoice === "gaming") {
+    patch.profession_tool = next.gamingSet;
+  }
+  const { error: updateError } = await supabase.from("characters").update(patch).eq("id", characterId);
+  const message = dbError(updateError);
+  if (message) return { error: message };
+  revalidatePath("/character");
+  return { ok: true };
 }
 
 export async function saveNotes(formData: FormData): Promise<ActionResult> {

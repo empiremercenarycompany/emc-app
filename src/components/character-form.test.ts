@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CharacterSheet } from "./character-sheet";
 import { CharacterForm } from "./character-form";
+import type { CombatInput } from "@/lib/rules/sheet-math";
 
 const species = [
   { id: "human", name: "Human" },
@@ -118,5 +119,62 @@ describe("sheet training", () => {
     expect(sheet).toContain("Also trained: Calligrapher&#x27;s supplies, Lute, Improvised weapons");
     expect(sheet).toContain("Alchemy");
     expect(sheet).toContain("Culture");
+  });
+
+  it("shows a level 3 fighter's table numbers", () => {
+    const combat: CombatInput = {
+      rank: "Recruit",
+      className: "Fighter",
+      subclassName: null,
+      level: 3,
+      inducted: true,
+      scores: { strength: 16, dexterity: 12, constitution: 8, intelligence: 8, wisdom: 10, charisma: 8 },
+      species: "human",
+      speciesOption: null,
+      originFeat: null,
+      humanFeat: null,
+      featNames: null,
+      backgroundId: "soldier",
+      toolId: "dice",
+      grantedLanguages: null,
+      grantedWeapons: null,
+      skillIds: ["athletics", "perception"],
+      recordedAttacks: null,
+      recordedSpells: null,
+      recordedAc: null,
+      recordedSpeed: null,
+      initiativeExtra: 0,
+      initiativeNote: null,
+      backgroundBonus: null,
+      play: null,
+    };
+    const sheet = renderToStaticMarkup(
+      createElement(CharacterSheet, {
+        name: "Example Fighter",
+        classLabel: "Recruit · Not yet inducted",
+        level: 3,
+        scores: combat.scores,
+        hp: 5,
+        skillId: "athletics",
+        combat,
+        features: null,
+        inventory: null,
+        npcs: null,
+        progress: null,
+      }),
+    );
+    expect(sheet).toContain("Recruit · Fighter");
+    expect(sheet).not.toContain("Not yet inducted");
+    expect(sheet).toContain(">19<");
+    expect(sheet).toContain("3d10");
+    expect(sheet).toContain("Passive Perception");
+    expect(sheet).toContain("Saving throws");
+    expect(sheet).toContain("Longsword");
+    expect(sheet).toContain("Sap");
+    expect(sheet).toContain("Second Wind");
+    expect(sheet).toContain("Heroic Inspiration");
+    expect(sheet).toContain("Death saves");
+    expect(sheet).toContain("Gaming set");
+    expect(sheet).toContain("30 ft");
   });
 });

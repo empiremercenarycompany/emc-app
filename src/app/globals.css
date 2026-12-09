@@ -1296,6 +1296,76 @@ p.cmart-name {
   font-size: 0.8125rem;
 }
 
+.stat-sub {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--color-bronze-lt);
+}
+
+.sheet-split {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.save-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.save-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.pip-row {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.pip {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  border: 2px solid var(--color-bronze);
+  background: transparent;
+  padding: 0;
+}
+
+.pip.is-on {
+  background: var(--color-bronze);
+}
+
+.check-row {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature-list h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
 .sheet-abilities-title {
   font-family: var(--font-display);
   font-weight: 800;
