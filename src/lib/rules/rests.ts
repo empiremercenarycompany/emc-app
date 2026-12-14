@@ -1,4 +1,4 @@
-/** Short rest and long rest. SRD 5.2, with the approved long-rest hit die count. */
+/** Short rest and long rest. SRD 5.2: a long rest restores every spent hit die. */
 
 export function hitDieAverage(sides: number): number {
   return Math.floor(sides / 2) + 1;
@@ -14,12 +14,12 @@ export function hitDieHeal(input: { sides: number; conMod: number; mode: "roll" 
 }
 
 /**
- * Hit dice regained on a long rest: half the total, rounded down, at least 1.
- * You cannot end with more dice than your total.
+ * Hit dice after a long rest. SRD 5.2 restores every spent hit die,
+ * so you finish with your full total. You cannot end above that total.
  */
 export function longRestHitDice(total: number, left: number): number {
   if (total < 1) return 0;
-  const safeLeft = Math.min(total, Math.max(0, left));
-  const regain = Math.max(1, Math.floor(total / 2));
-  return Math.min(total, safeLeft + regain);
+  const safeTotal = Math.floor(total);
+  const safeLeft = Math.min(safeTotal, Math.max(0, Math.floor(left)));
+  return safeLeft + (safeTotal - safeLeft);
 }

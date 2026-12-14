@@ -74,7 +74,7 @@ export function OverviewCombat({
       </div>
       <p className="sheet-note">
         {math.classKnown
-          ? `${math.hitDiceLeft} of ${math.hitDice} left. Spend them on a short rest. A long rest regains half your total (at least 1), not all of them.`
+          ? `${math.hitDiceLeft} of ${math.hitDice} left. Spend them on a short rest. A long rest restores every spent hit die.`
           : "Townsperson hit points, before induction. No hit dice yet."}
       </p>
       <RestPanel math={math} species={species} current={current} onPlay={onPlay} />
@@ -266,7 +266,7 @@ function RestPanel({
       {confirmLong ? (
         <div className="rest-confirm" role="dialog" aria-label="Confirm long rest">
           <p>
-            Take a long rest? Hit points return to {math.maxHp}. You regain {Math.max(0, regain - math.hitDiceLeft)} hit {Math.max(0, regain - math.hitDiceLeft) === 1 ? "die" : "dice"} (half your total, at least 1), not every die you have spent. Exhaustion drops by 1. Features recharge.
+            Take a long rest? Hit points return to {math.maxHp}. Every spent hit die comes back, so you finish with {math.hitDice}. Exhaustion drops by 1. Features recharge.
           </p>
           <div className="pip-row">
             <button type="button" className="primary" onClick={finishLong}>

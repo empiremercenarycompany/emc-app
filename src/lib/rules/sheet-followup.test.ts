@@ -95,11 +95,12 @@ describe("fighter resources and gear", () => {
 });
 
 describe("rests, death, and origin text", () => {
-  it("regains half the hit dice on a long rest, at least one", () => {
-    expect(longRestHitDice(3, 0)).toBe(1);
-    expect(longRestHitDice(4, 0)).toBe(2);
+  it("restores every spent hit die on a long rest", () => {
+    expect(longRestHitDice(3, 0)).toBe(3);
+    expect(longRestHitDice(4, 1)).toBe(4);
     expect(longRestHitDice(1, 0)).toBe(1);
     expect(longRestHitDice(4, 4)).toBe(4);
+    expect(longRestHitDice(0, 0)).toBe(0);
   });
 
   it("treats exhaustion 6 as death", () => {
