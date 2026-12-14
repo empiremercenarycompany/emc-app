@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { CodexProviders } from "@/components/codex-provider";
 import { DisplayFace } from "@/components/display-face";
 import { FeedbackDock } from "@/components/feedback-dock";
@@ -10,6 +11,7 @@ import { ThemeSync } from "@/components/theme-toggle";
 import { TourHost } from "@/components/tour";
 import { themeBootScript } from "@/lib/theme";
 import { TEXT_SIZE_KEY } from "@/lib/text-size";
+import { isWanderlustPath, wanderlustMvpEnabled } from "@/lib/wanderlust/flag";
 import { loadViewer, sessionRoleLabel } from "@/lib/company";
 import { loadSirathBadge } from "@/lib/sirath/load";
 import { recruitName } from "@/lib/recruit-name";
@@ -53,6 +55,28 @@ export const viewport: Viewport = {
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const path = (await headers()).get("x-emc-path") ?? "";
+  if (isWanderlustPath(path) && wanderlustMvpEnabled()) {
+    return (
+      <html lang="en" suppressHydrationWarning>
+        <head>
+          <link rel="stylesheet" href={FONTS} />
+          <script
+            dangerouslySetInnerHTML={{
+              __html: themeBootScript(),
+            }}
+          />
+        </head>
+        <body>
+          <ThemeSync />
+          <a className="skip" href="#main">
+            Skip to content
+          </a>
+          {children}
+        </body>
+      </html>
+    );
+  }
   const viewer = await loadViewer();
   const roleLabel = sessionRoleLabel(viewer.role, viewer.canApproveLore);
   const sirathNew = await loadSirathBadge(viewer.character?.id ?? null);
