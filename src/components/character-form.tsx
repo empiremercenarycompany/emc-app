@@ -489,9 +489,7 @@ export function CharacterForm({
               </li>
             ))}
           </ul>
-          {scores ? null : (
-            <p role="alert">Pick two different abilities.</p>
-          )}
+          {scores ? null : <p>Pick two different abilities.</p>}
         </section>
       ) : null}
 
@@ -565,9 +563,11 @@ export function CharacterForm({
             Next
           </button>
         ) : null}
-        <button type="button" className="secondary" onClick={pickForMe}>
-          Not sure? Pick for me
-        </button>
+        {step < 4 ? (
+          <button type="button" className="secondary" onClick={pickForMe}>
+            Not sure? Pick for me
+          </button>
+        ) : null}
       </div>
     </ResultForm>
   );
@@ -610,7 +610,7 @@ function ProficiencySelects({
     >
       <p id={`${choice.key}-proficiency-label`}>{choice.prompt}</p>
       {choice.options.length === 0 ? (
-        <p role="alert">Leave a skill open. Those are already on your papers.</p>
+        <p>Leave a skill open. Those are already on your papers.</p>
       ) : (
         Array.from({ length: choice.count }, (_, index) => {
           const value = values[index] ?? "";

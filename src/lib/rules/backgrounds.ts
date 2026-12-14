@@ -194,7 +194,7 @@ export function featLabel(feat: string | null | undefined): string {
 
 /** A missing preview is a dash. It never pretends the array is all 8s. */
 export function shownScore(scores: AbilityScores | null, ability: AbilityName): string {
-  if (!scores) return "—";
+  if (!scores) return "-";
   return String(scores[ability]);
 }
 
