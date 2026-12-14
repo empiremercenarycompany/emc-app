@@ -14,7 +14,7 @@ describe("wanderlust flag", () => {
     expect(wanderlustMvpEnabled({ NODE_ENV: "production", WANDERLUST_MVP_ENABLED: "false" })).toBe(false);
     expect(wanderlustMvpEnabled({ NODE_ENV: "test" })).toBe(false);
     expect(wanderlustUseDatabase({ NODE_ENV: "development" })).toBe(false);
-    expect(wanderlustUseDatabase({ WANDERLUST_USE_DB: "true" })).toBe(true);
+    expect(wanderlustUseDatabase({ NODE_ENV: "test", WANDERLUST_USE_DB: "true" })).toBe(true);
     expect(wanderlustFixtureWritesAllowed({ NODE_ENV: "development" })).toBe(true);
     expect(wanderlustFixtureWritesAllowed({ NODE_ENV: "production" })).toBe(false);
     expect(wanderlustFixtureWritesAllowed({ NODE_ENV: "development", WANDERLUST_USE_DB: "1" })).toBe(false);
