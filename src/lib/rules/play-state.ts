@@ -29,6 +29,12 @@ export type PlayState = {
   slotsUsed: number[];
   primalOrder: "magician" | "warden" | null;
   gamingSet: string | null;
+  featureUses: Record<string, number>;
+  classSkills: string[];
+  originLanguages: string[];
+  fighterKit: "a" | "b" | "c" | null;
+  soldierKit: "a" | "b" | null;
+  dead: boolean;
 };
 
 export const EMPTY_PLAY: PlayState = {
@@ -54,6 +60,12 @@ export const EMPTY_PLAY: PlayState = {
   slotsUsed: [],
   primalOrder: null,
   gamingSet: null,
+  featureUses: {},
+  classSkills: [],
+  originLanguages: [],
+  fighterKit: null,
+  soldierKit: null,
+  dead: false,
 };
 
 function whole(value: unknown, min: number, max: number): number | null {
@@ -82,14 +94,25 @@ export function normalizePlay(value: unknown): PlayState {
   const raw = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
   const order = raw.primalOrder === "magician" || raw.primalOrder === "warden" ? raw.primalOrder : null;
   const gaming = typeof raw.gamingSet === "string" && (GAMING_SETS as readonly string[]).includes(raw.gamingSet) ? raw.gamingSet : null;
+  const exhaustion = whole(raw.exhaustion, 0, 6) ?? 0;
+  const deathFailures = whole(raw.deathFailures, 0, 3) ?? 0;
+  const fighterKit = raw.fighterKit === "a" || raw.fighterKit === "b" || raw.fighterKit === "c" ? raw.fighterKit : null;
+  const soldierKit = raw.soldierKit === "a" || raw.soldierKit === "b" ? raw.soldierKit : null;
+  const featureUses: Record<string, number> = {};
+  if (raw.featureUses && typeof raw.featureUses === "object" && !Array.isArray(raw.featureUses)) {
+    for (const [key, value] of Object.entries(raw.featureUses as Record<string, unknown>)) {
+      const count = whole(value, 0, 20);
+      if (count != null && /^[a-z0-9_]{1,40}$/.test(key)) featureUses[key] = count;
+    }
+  }
   return {
     currentHp: whole(raw.currentHp, 0, 999),
     tempHp: whole(raw.tempHp, 0, 999) ?? 0,
     hitDiceLeft: whole(raw.hitDiceLeft, 0, 40),
     deathSuccesses: whole(raw.deathSuccesses, 0, 3) ?? 0,
-    deathFailures: whole(raw.deathFailures, 0, 3) ?? 0,
+    deathFailures,
     conditions: textList(raw.conditions, 14).map((id) => id.toLowerCase()).filter((id) => CONDITION_IDS.has(id)),
-    exhaustion: whole(raw.exhaustion, 0, 6) ?? 0,
+    exhaustion,
     inspiration: raw.inspiration === true,
     cp: whole(raw.cp, 0, 99999) ?? 0,
     sp: whole(raw.sp, 0, 99999) ?? 0,
@@ -105,6 +128,12 @@ export function normalizePlay(value: unknown): PlayState {
     slotsUsed: Array.isArray(raw.slotsUsed) ? raw.slotsUsed.slice(0, 9).map((item) => whole(item, 0, 9) ?? 0) : [],
     primalOrder: order,
     gamingSet: gaming,
+    featureUses,
+    classSkills: textList(raw.classSkills, 2),
+    originLanguages: textList(raw.originLanguages, 2),
+    fighterKit,
+    soldierKit,
+    dead: raw.dead === true || exhaustion >= 6 || deathFailures >= 3,
   };
 }
 

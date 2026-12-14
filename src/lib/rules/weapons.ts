@@ -102,6 +102,8 @@ export const WEAPONS: WeaponDef[] = [
   weapon({ id: "hand_crossbow", name: "Hand crossbow", category: "martial", dice: "1d6", type: "piercing", mastery: "vex", finesse: false, light: true, thrown: false, ranged: true, versatile: null, heavy: false, twoHanded: false, aliases: ["hand crossbow"] }),
   weapon({ id: "heavy_crossbow", name: "Heavy crossbow", category: "martial", dice: "1d10", type: "piercing", mastery: "push", finesse: false, light: false, thrown: false, ranged: true, versatile: null, heavy: true, twoHanded: true, aliases: ["heavy crossbow"] }),
   weapon({ id: "longbow", name: "Longbow", category: "martial", dice: "1d8", type: "piercing", mastery: "slow", finesse: false, light: false, thrown: false, ranged: true, versatile: null, heavy: true, twoHanded: true, aliases: ["longbow", "long bow"] }),
+  weapon({ id: "musket", name: "Musket", category: "martial", dice: "1d12", type: "piercing", mastery: "slow", finesse: false, light: false, thrown: false, ranged: true, versatile: null, heavy: false, twoHanded: true, aliases: ["musket"] }),
+  weapon({ id: "pistol", name: "Pistol", category: "martial", dice: "1d10", type: "piercing", mastery: "vex", finesse: false, light: false, thrown: false, ranged: true, versatile: null, heavy: false, twoHanded: false, aliases: ["pistol"] }),
   weapon({ id: "unarmed", name: "Unarmed strike", category: "unarmed", dice: "1", type: "bludgeoning", mastery: null, finesse: false, light: false, thrown: false, ranged: false, versatile: null, heavy: false, twoHanded: false, aliases: ["unarmed", "unarmed strike"] }),
   weapon({ id: "improvised", name: "Improvised weapon", category: "improvised", dice: "1d4", type: "bludgeoning", mastery: null, finesse: false, light: false, thrown: false, ranged: false, versatile: null, heavy: false, twoHanded: false, aliases: ["improvised", "improvised weapon"] }),
 ];
@@ -131,4 +133,44 @@ export function magicBonusFromName(name: string): number {
   const value = Number(match[1]);
   if (!Number.isInteger(value) || value < 0 || value > 3) return 0;
   return value;
+}
+
+const WEAPON_EXTRA: Record<string, { range?: string; ammo?: string; loading?: boolean; reach?: boolean }> = {
+  dagger: { range: "20/60" },
+  handaxe: { range: "20/60" },
+  javelin: { range: "30/120" },
+  light_hammer: { range: "20/60" },
+  spear: { range: "20/60" },
+  dart: { range: "20/60" },
+  light_crossbow: { range: "80/320", ammo: "bolt", loading: true },
+  shortbow: { range: "80/320", ammo: "arrow" },
+  sling: { range: "30/120", ammo: "bullet" },
+  glaive: { reach: true },
+  halberd: { reach: true },
+  lance: { reach: true },
+  pike: { reach: true },
+  whip: { reach: true },
+  trident: { range: "20/60" },
+  blowgun: { range: "25/100", ammo: "needle", loading: true },
+  hand_crossbow: { range: "30/120", ammo: "bolt", loading: true },
+  heavy_crossbow: { range: "100/400", ammo: "bolt", loading: true },
+  longbow: { range: "150/600", ammo: "arrow" },
+  musket: { range: "40/120", ammo: "bullet", loading: true },
+  pistol: { range: "30/90", ammo: "bullet", loading: true },
+};
+
+/** SRD 5.2 property line: range, ammunition, loading, two-handed, light, finesse, and the rest. */
+export function weaponProperties(weapon: WeaponDef): string {
+  const extra = WEAPON_EXTRA[weapon.id] ?? {};
+  const parts: string[] = [];
+  if (weapon.finesse) parts.push("Finesse");
+  if (weapon.light) parts.push("Light");
+  if (weapon.heavy) parts.push("Heavy");
+  if (extra.reach) parts.push("Reach");
+  if (weapon.twoHanded) parts.push(weapon.id === "lance" ? "Two-Handed (unless mounted)" : "Two-Handed");
+  if (weapon.versatile) parts.push(`Versatile (${weapon.versatile})`);
+  if (weapon.thrown && extra.range) parts.push(`Thrown (range ${extra.range})`);
+  if (extra.ammo && extra.range && !weapon.thrown) parts.push(`Ammunition (range ${extra.range}; ${extra.ammo})`);
+  if (extra.loading) parts.push("Loading");
+  return parts.join(", ");
 }

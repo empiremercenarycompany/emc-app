@@ -1334,8 +1334,10 @@ p.cmart-name {
 }
 
 .pip {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 999px;
   border: 2px solid var(--color-bronze);
   background: transparent;
@@ -1350,6 +1352,63 @@ p.cmart-name {
   display: flex;
   gap: 0.4rem;
   align-items: center;
+  min-height: 44px;
+}
+
+.sheet-doc :is(button, select, input:not([type="checkbox"]):not([type="radio"]), textarea) {
+  min-height: 44px;
+}
+
+.sheet-doc input[type="checkbox"],
+.sheet-doc input[type="radio"] {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.condition-read {
+  min-height: 44px;
+  min-width: 44px;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  padding: 0.4rem 0.2rem;
+}
+
+.sheet-alert {
+  margin: 0.4rem 0;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid var(--color-bronze);
+  background: var(--color-parch-3, #f3ead7);
+  font-weight: 700;
+}
+
+.segmented button {
+  min-height: 44px;
+}
+
+button.weapon-row {
+  min-height: 44px;
+}
+
+@media (max-width: 480px) {
+  .sheet-doc {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sheet-doc > * {
+    order: 3;
+  }
+
+  .sheet-vitals {
+    order: 1;
+  }
+
+  .sheet-id {
+    order: 2;
+  }
 }
 
 .feature-list {

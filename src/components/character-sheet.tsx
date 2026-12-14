@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { DiceRoller } from "@/components/dice-roller";
 import { EmptyState } from "@/components/empty-state";
 import { Term } from "@/components/term";
@@ -109,15 +109,13 @@ export function CharacterSheet({
   }
   const [roll, setRoll] = useState<string | null>(null);
   const [draft, setDraft] = useState<PlayState | null>(null);
-  const [savedNote, setSavedNote] = useState<string | null>(null);
-  const [pending, startSave] = useTransition();
   const math = combat ? buildCombatSheet({ ...combat, play: draft ?? combat.play }) : null;
   const dex = abilityModifier(scores.dexterity);
   const str = abilityModifier(scores.strength);
   const ac = acOverride ?? armorClass(dex);
   const speed = speedOverride ?? walkingSpeed();
   const bonus = proficiencyBonus(level);
-  const trained = new Set<string>([...(skillId ? [skillId] : []), ...(skillIds ?? [])]);
+  const trained = new Set<string>([...(skillId ? [skillId] : []), ...(skillIds ?? []), ...(math?.play.classSkills ?? [])]);
   const recorded = new Set((recordedSkills ?? []).map((skill) => skill.toLowerCase()));
   const toward =
     showsLevelFourProgress(level) && levelFourCompleted != null
@@ -142,14 +140,18 @@ export function CharacterSheet({
     setRoll(expression);
   }
 
-  function saveCard() {
-    if (!characterId || !math) return;
-    setSavedNote(null);
-    startSave(async () => {
-      const result = await saveTableCard(characterId, math.play);
-      setSavedNote("error" in result ? result.error : "Table card saved.");
-    });
-  }
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  useEffect(() => {
+    if (!characterId || !draft) return;
+    setSaveState("saving");
+    const handle = window.setTimeout(() => {
+      void saveTableCard(characterId, draft).then((result) => {
+        if ("error" in result && result.error) setSaveState("error");
+        else setSaveState("saved");
+      });
+    }, 700);
+    return () => window.clearTimeout(handle);
+  }, [characterId, draft]);
 
   function trainedSkill(skill: (typeof SHEET_SKILLS)[number]): boolean {
     return (
@@ -176,7 +178,12 @@ export function CharacterSheet({
         </div>
       </div>
       {math ? (
-        <>
+        <div className="sheet-vitals">
+          {math.classWarning ? (
+            <p className="sheet-alert" role="alert">
+              {math.classWarning}
+            </p>
+          ) : null}
           <div className="stat-row">
             <div className="stat-chip">
               <div className="stat-value">{math.currentHp}</div>
@@ -218,12 +225,11 @@ export function CharacterSheet({
             </p>
           ) : null}
           {characterId ? (
-            <button type="button" className="primary" onClick={saveCard} disabled={pending}>
-              {pending ? "Saving" : "Save table card"}
-            </button>
+            <p className="sheet-note" role="status">
+              {saveState === "saving" ? "Saving" : saveState === "saved" ? "Saved" : saveState === "error" ? "Could not save yet" : "Changes save on their own"}
+            </p>
           ) : null}
-          {savedNote ? <p className="sheet-note">{savedNote}</p> : null}
-        </>
+        </div>
       ) : (
         <>
       <div className="stat-row">
@@ -279,7 +285,7 @@ export function CharacterSheet({
   );
 
   const skills = (
-    <article className="paper">
+    <article className="paper sheet-doc">
       <p className="sheet-note">Trained skills are highlighted. Roll adds your number to a d20.</p>
       {ABILITIES.map((ability) => {
         const crest = CRESTS[ability];
@@ -306,6 +312,7 @@ export function CharacterSheet({
                     <span>
                       {skillLabel(skill.id)}
                       {trainedSkill(skill) ? <span className="trained-pill">Trained</span> : null}
+                      {skill.id === "athletics" && math?.remarkableAthlete ? <span className="trained-pill">Advantage</span> : null}
                     </span>
                     <span className="skill-mod">{formatModifier(mod)}</span>
                     <button type="button" className="roll-btn" onClick={() => offer(expression)}>
@@ -325,7 +332,7 @@ export function CharacterSheet({
   );
 
   const gear = (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 sheet-doc">
       <article className="paper">
         {math ? (
           <GearCombat math={math} onPlay={setDraft} onRoll={offer} />
@@ -359,7 +366,7 @@ export function CharacterSheet({
   );
 
   const story = (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 sheet-doc">
       {math ? (
         <StoryCombat math={math} species={combat?.species ?? null} speciesOption={combat?.speciesOption ?? null} onPlay={setDraft} />
       ) : null}

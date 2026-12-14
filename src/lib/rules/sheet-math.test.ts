@@ -85,11 +85,11 @@ describe("hit points and hit dice", () => {
     expect(sheet.passivePerception).toBe(11);
     expect(sheet.passiveDetail).toContain("10 + Perception");
     expect(sheet.rankLine).not.toMatch(/not yet inducted/i);
-    const sword = sheet.attacks.find((attack) => attack.name === "Longsword");
-    expect(sword?.toHit).toBe(5);
-    expect(sword?.damage).toBe("1d8+3");
-    expect(sword?.type).toBe("slashing");
-    expect(sword?.mastery).toBe("Sap");
+    expect(sheet.attacks.map((attack) => attack.name)).toEqual(["Unarmed strike"]);
+    expect(sheet.ac).toBe(9);
+    expect(sheet.armorId).toBe("none");
+    expect(sheet.masteryOpen).toBe(true);
+    expect(sheet.counters.find((row) => row.id === "second_wind")?.max).toBe(2);
     expect(sheet.speedDetail).toContain("ft");
     expect(sheet.acDetail.length).toBeGreaterThan(0);
     expect(sheet.initiativeDetail).toContain("Dexterity");
@@ -193,7 +193,7 @@ describe("table facts", () => {
     );
     expect(sheet.proficiency).toBe(3);
     expect(sheet.size).toBe("Medium");
-    expect(sheet.languages).toEqual(["Common", "Elvish", "Goblin"]);
+    expect(sheet.languages).toEqual(["Common", "Goblin"]);
     expect(sheet.speed).toBe(35);
     expect(sheet.armorTraining).toContain("heavy armor");
     expect(sheet.weaponTraining).toContain("martial");

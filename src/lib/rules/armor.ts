@@ -58,7 +58,7 @@ export function armorClassParts(input: {
     const total = 10 + input.dexMod + shield;
     return { total, detail: `10 + Dexterity ${signed(input.dexMod)}${shield ? " + shield 2" : ""}. No armor.` };
   }
-  const dex = input.armor.dexCap == null ? input.dexMod : Math.min(input.dexMod, input.armor.dexCap);
+  const dex = input.armor.dexCap == null ? input.dexMod : input.armor.dexCap === 0 ? 0 : Math.min(input.dexMod, input.armor.dexCap);
   const total = input.armor.base + dex + shield + defense;
   const dexNote = input.armor.dexCap == null ? `Dexterity ${signed(dex)}` : input.armor.dexCap === 0 ? "no Dexterity" : `Dexterity ${signed(dex)} (max ${input.armor.dexCap})`;
   const extras = [

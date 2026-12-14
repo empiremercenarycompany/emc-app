@@ -98,9 +98,9 @@ export const CLASSES: ClassDef[] = [
     spellAbility: null,
     features: [
       row(1, "Fighting Style", "You learn one Fighting Style. When you gain a fighter level you can swap it."),
-      row(1, "Second Wind", "Bonus action. Regain 1d10 plus your fighter level in hit points. You have 2 uses at levels 1 to 3, and 3 at levels 4 and 5. Regain one use on a short rest and all on a long rest."),
+      row(1, "Second Wind", "Bonus action. Regain 1d10 plus your fighter level in hit points. 2 uses at levels 1 to 3, 3 at levels 4 to 9, and 4 from level 10. Regain 1 use on a short rest and all on a long rest."),
       row(1, "Weapon Mastery", "You can use the mastery property of three kinds of weapons (four from level 4). After a long rest you can swap one of them."),
-      row(2, "Action Surge", "On your turn you can take one extra action. You cannot use it to take the Magic action. Once per short or long rest."),
+      row(2, "Action Surge", "On your turn you can take one extra action. You cannot use it to take the Magic action. One use until level 17, then two, and only once on a turn. It recharges on a short or long rest."),
       row(2, "Tactical Mind", "When you fail an ability check, you can spend a Second Wind use to add 1d10 to the check instead of healing. If the check still fails, you do not spend the use."),
       row(4, "Ability Score Improvement", ASI),
       row(5, "Extra Attack", "You attack twice, instead of once, when you take the Attack action."),
