@@ -16,6 +16,8 @@ import {
   confirmationRateLine,
   gamegridLead,
   gamegridWritLine,
+  membershipNumberError,
+  normalizeMembershipNumber,
 } from "./public-copy";
 
 const ROOT = path.resolve(__dirname, "../../..");
@@ -117,5 +119,14 @@ describe("public payment and age copy", () => {
     const portrait = read("src/components/portrait.tsx");
     expect(portrait).toContain('"/art/header-band-placeholder.jpg"');
     expect(portrait).not.toContain("/portraits/fallback.svg");
+  });
+
+  it("strips a leading hash from a membership number and rejects a slash", () => {
+    expect(normalizeMembershipNumber("  #4471 ")).toBe("4471");
+    expect(membershipNumberError("#4471")).toBeNull();
+    expect(membershipNumberError("")).toBeNull();
+    expect(membershipNumberError("12")).toBeNull();
+    expect(membershipNumberError("4471/2")).toBe("Use the membership number from Empire Strength and Fitness.");
+    expect(membershipNumberError("O4471")).toBeNull();
   });
 });
