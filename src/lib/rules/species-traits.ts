@@ -129,9 +129,9 @@ function baseTraits(speciesId: string): SpeciesTrait[] {
   switch (speciesId) {
     case "human":
       return [
-        { id: "resourceful", name: "Resourceful", text: "After a night's rest, you have one extra push for a hard moment.", minLevel: 1 },
-        { id: "skillful", name: "Skillful", text: "You pick up one extra skill.", minLevel: 1 },
-        { id: "versatile", name: "Versatile", text: "You pick one extra origin feat from the short list.", minLevel: 1 },
+        { id: "resourceful", name: "Resourceful", text: "You gain Heroic Inspiration whenever you finish a long rest.", minLevel: 1 },
+        { id: "skillful", name: "Skillful", text: "You gain proficiency in one skill of your choice.", minLevel: 1 },
+        { id: "versatile", name: "Versatile", text: "You gain an Origin feat of your choice. Humans pick from the Company's origin list.", minLevel: 1 },
       ];
     case "dwarf":
       return [

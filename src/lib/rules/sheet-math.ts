@@ -7,15 +7,17 @@ import { abilityModifier, formatModifier } from "./modifiers";
 import { GAMING_SETS, TOOL_LABELS, backgroundById, featLabel } from "./backgrounds";
 import { armorById, armorClassParts, type ArmorDef } from "./armor";
 import { classByName, classFeaturesAt, expertiseSlots, masteryAt, monkDie, sneakAttackDice, speedBonus, subclassByName, subclassFeaturesAt, type ClassDef } from "./classes";
-import { CONDITIONS, EXHAUSTION_TEXT, INSPIRATION_TEXT, featRule, isFightingStyle } from "./feat-rules";
+import { CONDITIONS, EXHAUSTION_TEXT, FIGHTING_STYLES, INSPIRATION_TEXT, featRule, isFightingStyle } from "./feat-rules";
 import { classMaxHp, hitDieLabel, townsfolkHp } from "./hit-points";
 import { isToughFeat } from "./pending-names";
 import { normalizePlay, type PlayState } from "./play-state";
 import { speciesLabel } from "./species-names";
 import { SPELLS, spellcastingCard, type SpellcastingCard } from "./spells";
 import { ABILITIES, type AbilityName, type AbilityScores } from "./starting-array";
-import { WEAPONS, magicBonusFromName, weaponById, weaponFromName, MASTERY_TEXT, type WeaponDef } from "./weapons";
+import { WEAPONS, magicBonusFromName, weaponById, weaponFromName, weaponProperties, MASTERY_TEXT, type WeaponDef } from "./weapons";
 import { skillLabel } from "./skill-names";
+import { carrySize, carryingCapacity } from "./carry";
+import { featureCounters, type FeatureCounter } from "./feature-uses";
 
 const SAVE_LABEL: Record<AbilityName, string> = {
   strength: "Strength",
@@ -24,16 +26,6 @@ const SAVE_LABEL: Record<AbilityName, string> = {
   intelligence: "Intelligence",
   wisdom: "Wisdom",
   charisma: "Charisma",
-};
-
-const SPECIES_LANGUAGE: Record<string, string> = {
-  dwarf: "Dwarvish",
-  elf: "Elvish",
-  gnome: "Gnomish",
-  goliath: "Giant",
-  halfling: "Halfling",
-  orc: "Orc",
-  dragonborn: "Draconic",
 };
 
 export type CombatInput = {
@@ -82,6 +74,7 @@ export type AttackRow = {
   attackRoll: string;
   damageRoll: string | null;
   weaponId: string | null;
+  properties: string | null;
 };
 
 export type CombatSheet = {
@@ -132,6 +125,16 @@ export type CombatSheet = {
   expertiseLimit: number;
   fightingStyles: boolean;
   primalChoice: boolean;
+  classWarning: string | null;
+  remarkableAthlete: boolean;
+  carryDetail: string;
+  counters: FeatureCounter[];
+  dead: boolean;
+  masteryOpen: boolean;
+  styleOpen: boolean;
+  hitDieSides: number;
+  conMod: number;
+  backgroundId: string | null;
 };
 
 export function sheetIdentity(input: {
@@ -139,6 +142,7 @@ export function sheetIdentity(input: {
   className: string | null;
   inducted: boolean;
   level: number;
+  subclassName?: string | null;
 }): { shownLevel: number; rankLine: string } {
   const named = classByName(input.className);
   const rank = (input.rank ?? "").trim() || "Recruit";
@@ -147,10 +151,20 @@ export function sheetIdentity(input: {
     return { shownLevel: 0, rankLine: `${rank} · Not yet inducted` };
   }
   const classLabel = named?.name ?? (input.className ?? "").trim();
+  const subclass = named ? (subclassByName(named, input.subclassName)?.name ?? (input.subclassName ?? "").trim()) : "";
+  const rankLine = [rank, classLabel, subclass].filter(Boolean).join(" · ");
   return {
     shownLevel: Math.min(20, Math.max(1, Math.floor(input.level) || 1)),
-    rankLine: classLabel ? `${rank} · ${classLabel}` : rank === "Recruit" ? "Inducted" : rank,
+    rankLine: classLabel || subclass ? rankLine : rank === "Recruit" ? "Inducted" : rank,
   };
+}
+
+/** Shown whenever an inducted character, or anyone level 3 or higher, has no class. */
+export function missingClassWarning(input: { className: string | null; inducted: boolean; level: number }): string | null {
+  if (classByName(input.className)) return null;
+  const level = Math.floor(input.level);
+  if (!input.inducted && level < 3) return null;
+  return "No class is set. The hit points on this sheet are the townsperson baseline, not a class hit die. A DM needs to record a class before you play these numbers.";
 }
 
 export function buildCombatSheet(input: CombatInput): CombatSheet {
@@ -186,8 +200,8 @@ export function buildCombatSheet(input: CombatInput): CombatSheet {
   const hitDiceLeft = play.hitDiceLeft == null ? hitDiceTotal : Math.min(hitDiceTotal, play.hitDiceLeft);
   const currentHp = play.currentHp == null ? maxHp : Math.min(maxHp, play.currentHp);
 
-  const armor = chosenArmor(def, play, scores.strength, warden);
-  const shield = play.shield == null ? defaultShield(def, armor) : play.shield;
+  const armor = chosenArmor(play);
+  const shield = play.shield === true;
   const unarmored = !armor && def?.unarmored ? def.unarmored : null;
   const defense = style === "Defense";
   const acMath = armorClassParts({ dexMod, conMod, wisMod, armor, shield, unarmored, defense });
@@ -217,9 +231,12 @@ export function buildCombatSheet(input: CombatInput): CombatSheet {
     initiativeParts.push(input.initiativeNote ?? `extra ${formatModifier(input.initiativeExtra)}`);
   }
   if (penalty) initiativeParts.push(`exhaustion ${formatModifier(-penalty)}`);
+  const remarkable = Boolean(def && subclassByName(def, input.subclassName)?.id === "champion" && level >= 3);
+  if (remarkable) initiativeParts.push("Advantage from Remarkable Athlete");
   const initiativeDetail = initiativeParts.join(". ");
 
   const trained = new Set(input.skillIds);
+  for (const id of play.classSkills) trained.add(id);
   const expert = new Set(play.expertiseIds.filter((id) => trained.has(id)).slice(0, expertiseSlots(def, level)));
   const perceptionTrained = trained.has("perception");
   const perceptionExpert = expert.has("perception");
@@ -299,7 +316,7 @@ export function buildCombatSheet(input: CombatInput): CombatSheet {
     otherSpells,
     size: creatureSize(input.species),
     sizeDetail: (input.species ?? "").toLowerCase() === "goliath" ? "Medium. You count as one size larger when you lift, push, or carry." : creatureSize(input.species),
-    languages: languageList(input.species, input.grantedLanguages),
+    languages: originLanguageList(play.originLanguages, input.grantedLanguages),
     armorTraining: armorTrainingText(def, warden),
     weaponTraining: weaponTrainingText(def, brawler, warden),
     tools: toolList(input.toolId, input.grantedWeapons),
@@ -310,7 +327,7 @@ export function buildCombatSheet(input: CombatInput): CombatSheet {
     inspirationNote: INSPIRATION_TEXT,
     gamingChoice: gamingChoice(input.backgroundId),
     toolId: input.toolId,
-    skillIds: input.skillIds,
+    skillIds: [...trained],
     conditions: CONDITIONS,
     weaponChoices: weaponChoices(def, brawler, warden),
     armorChoices: armorChoices(def, warden),
@@ -318,6 +335,16 @@ export function buildCombatSheet(input: CombatInput): CombatSheet {
     expertiseLimit: expertiseSlots(def, level),
     fightingStyles: Boolean(def && level >= 1 && (def.id === "fighter" || (def.id === "paladin" && level >= 2) || (def.id === "ranger" && level >= 2))),
     primalChoice: def?.id === "druid" && level >= 1,
+    classWarning: missingClassWarning({ className: input.className, inducted: input.inducted || level >= 3, level: input.level }),
+    remarkableAthlete: remarkable,
+    carryDetail: carryingCapacity(scores.strength, carrySize(input.species, (input.species ?? "").toLowerCase() === "goliath")).detail,
+    counters: featureCounters(def?.id ?? null, level, play.featureUses),
+    dead: play.dead,
+    masteryOpen: Boolean(def && level >= 1 && masteryAt(def, level) > 0 && play.masteryIds.length === 0),
+    styleOpen: Boolean(def && level >= 1 && (def.id === "fighter" || (def.id === "paladin" && level >= 2) || (def.id === "ranger" && level >= 2)) && !style),
+    hitDieSides: def?.hitDie ?? 0,
+    conMod,
+    backgroundId: input.backgroundId,
   };
 }
 
@@ -350,28 +377,13 @@ function fightingStyleOf(feats: string[], chosen: string | null): string | null 
 
 function canonicalStyle(value: string): string {
   const key = value.trim().toLowerCase();
-  const styles = ["Archery", "Defense", "Dueling", "Great Weapon Fighting", "Protection", "Two-Weapon Fighting"];
+  const styles = FIGHTING_STYLES as readonly string[];
   return styles.find((style) => style.toLowerCase() === key) ?? value;
 }
 
-function chosenArmor(def: ClassDef | null, play: PlayState, strength: number, warden: boolean): ArmorDef | null {
-  if (play.armorId === "none") return null;
-  if (play.armorId) return armorById(play.armorId);
-  if (!def) return null;
-  if (def.unarmored) return null;
-  if (def.id === "rogue") return armorById("leather");
-  if (def.id === "ranger") return armorById("scale_mail");
-  if (def.id === "druid") return armorById(warden ? "scale_mail" : "leather");
-  if (def.id === "fighter" || def.id === "paladin") return armorById(strength >= 13 ? "chain_mail" : "leather");
-  return null;
-}
-
-function defaultShield(def: ClassDef | null, armor: ArmorDef | null): boolean {
-  if (!def) return false;
-  if (def.id === "monk" || def.id === "barbarian") return false;
-  if (def.id === "fighter" || def.id === "paladin") return true;
-  if (def.id === "druid") return true;
-  return Boolean(armor && def.armor.includes("shields") && def.id !== "rogue" && def.id !== "ranger");
+function chosenArmor(play: PlayState): ArmorDef | null {
+  if (!play.armorId || play.armorId === "none") return null;
+  return armorById(play.armorId);
 }
 
 function baseSpeed(species: string | null, option: string | null): { feet: number; source: string } {
@@ -388,12 +400,11 @@ function creatureSize(species: string | null): string {
   return "Medium";
 }
 
-function languageList(species: string | null, granted: string[] | null): string[] {
+function originLanguageList(picks: string[], granted: string[] | null): string[] {
+  const chosen = (picks.length > 0 ? picks : (granted ?? [])).slice(0, 2);
   const rows = ["Common"];
-  const tongue = SPECIES_LANGUAGE[(species ?? "").toLowerCase()];
-  if (tongue) rows.push(tongue);
-  for (const language of granted ?? []) {
-    const label = languageLabel(language);
+  for (const id of chosen) {
+    const label = languageLabel(id);
     if (label && !rows.some((row) => row.toLowerCase() === label.toLowerCase())) rows.push(label);
   }
   return rows;
@@ -513,25 +524,8 @@ function proficient(weapon: WeaponDef, def: ClassDef | null, brawler: boolean, w
   return false;
 }
 
-function defaultWeaponIds(def: ClassDef | null): string[] {
-  switch (def?.id) {
-    case "barbarian":
-      return ["greataxe", "handaxe", "unarmed"];
-    case "fighter":
-      return ["longsword", "light_crossbow", "unarmed"];
-    case "paladin":
-      return ["warhammer", "javelin", "unarmed"];
-    case "ranger":
-      return ["shortbow", "scimitar", "unarmed"];
-    case "rogue":
-      return ["rapier", "shortbow", "dagger", "unarmed"];
-    case "druid":
-      return ["quarterstaff", "sickle", "unarmed"];
-    case "monk":
-      return ["unarmed"];
-    default:
-      return ["unarmed"];
-  }
+function defaultWeaponIds(): string[] {
+  return ["unarmed"];
 }
 
 function buildAttacks(input: {
@@ -558,18 +552,13 @@ function buildAttacks(input: {
   const chosen = input.play.weaponIds.length > 0 ? input.play.weaponIds : [];
   const base = fromRecorded.length > 0
     ? fromRecorded
-    : (chosen.length > 0 ? chosen : defaultWeaponIds(input.def)).map((id) => ({
+    : (chosen.length > 0 ? chosen : defaultWeaponIds()).map((id) => ({
         weapon: weaponById(id),
         name: weaponById(id)?.name ?? id,
         magic: 0,
         special: "",
       }));
-  const mastery = new Set(
-    (input.play.masteryIds.length > 0 ? input.play.masteryIds : base.map((row) => row.weapon?.id).filter((id): id is string => Boolean(id))).slice(
-      0,
-      input.def && input.level >= 1 ? masteryAt(input.def, input.level) : 0,
-    ),
-  );
+  const mastery = new Set(input.play.masteryIds);
   return base.map((row, index) => attackRow({ ...input, row, mastery, index }));
 }
 
@@ -602,6 +591,7 @@ function attackRow(input: {
       attackRoll: "1d20",
       damageRoll: null,
       weaponId: null,
+      properties: null,
     };
   }
   if (!row.weapon) {
@@ -617,6 +607,7 @@ function attackRow(input: {
       attackRoll: checkRoll(abilityModifier(input.scores.strength) + input.proficiency - input.penalty + row.magic),
       damageRoll: null,
       weaponId: null,
+      properties: null,
     };
   }
   const weapon = row.weapon;
@@ -631,7 +622,6 @@ function attackRow(input: {
   if (row.special === "shillelagh") dice = "1d8";
   if (weapon.versatile && !input.shield && !weapon.light) dice = weapon.versatile;
   let damageMod = ability + row.magic;
-  if (input.style === "Dueling" && !weapon.ranged && !weapon.twoHanded) damageMod += 2;
   if (weapon.id === "blowgun") damageMod = row.magic;
   const damage = formatDamage(dice, weapon.id === "blowgun" ? row.magic : damageMod);
   const mastered = Boolean(weapon.mastery && input.mastery.has(weapon.id) && input.level >= 1);
@@ -653,6 +643,7 @@ function attackRow(input: {
     attackRoll: checkRoll(toHit),
     damageRoll: dice.includes("d") ? formatDamage(dice, weapon.id === "blowgun" ? 0 : damageMod).split(" ")[0] ?? null : null,
     weaponId: weapon.id,
+    properties: weaponProperties(weapon) || null,
   };
 }
 

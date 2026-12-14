@@ -9,7 +9,7 @@ export type FeatRule = {
 };
 
 export const FEAT_RULES: FeatRule[] = [
-  { id: "Alert", text: "Add your proficiency bonus to Initiative rolls. You can swap your initiative with a willing ally who has not acted yet." },
+  { id: "Alert", text: "When you roll Initiative, you can add your Proficiency Bonus to the roll. Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can't make this swap if you or the ally has the Incapacitated condition." },
   { id: "Skilled", text: "You gain proficiency in any combination of three skills or tools." },
   { id: "Savage Attacker", text: "Once on each of your turns when you hit with a weapon, you can roll the weapon's damage dice a second time and use either result." },
   { id: "Crafter", text: "You know three artisan's tools. You can craft a piece of gear at a discount, and you can make a simple item quickly during a rest." },
@@ -20,11 +20,9 @@ export const FEAT_RULES: FeatRule[] = [
   { id: "Tavern Brawler", text: "You are proficient with improvised weapons, and they deal 1d4 damage. When you hit with an unarmed strike, you can deal 1d4 plus your Strength modifier, and you can push or grapple as part of that hit." },
   { id: "Musician", text: "You have proficiency with three musical instruments. After a short or long rest you can play and give Heroic Inspiration to allies who hear the song. The number of allies is equal to your proficiency bonus." },
   { id: "Archery", text: "You gain a +2 bonus to attack rolls you make with ranged weapons." },
-  { id: "Defense", text: "While you are wearing armor, you gain a +1 bonus to Armor Class." },
-  { id: "Dueling", text: "When you are wielding a melee weapon in one hand and no other weapon, you gain a +2 bonus to damage rolls with that weapon." },
-  { id: "Great Weapon Fighting", text: "When you roll a 1 or 2 on a damage die for a two-handed or versatile melee weapon you are holding in two hands, you can reroll that die and must use the new roll." },
-  { id: "Two-Weapon Fighting", text: "When you make the extra attack of the Light property, you can add your ability modifier to the damage of that attack." },
-  { id: "Protection", text: "When a creature you can see hits an ally within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You need a shield." },
+  { id: "Defense", text: "While you are wearing light, medium, or heavy armor, you gain a +1 bonus to Armor Class." },
+  { id: "Great Weapon Fighting", text: "When you roll damage for a melee attack with a weapon you are holding in two hands, you can treat any 1 or 2 on a damage die as a 3. The weapon must have the Two-Handed or Versatile property." },
+  { id: "Two-Weapon Fighting", text: "When you make the extra attack from a Light weapon, you can add your ability modifier to that attack's damage if you are not already adding it." },
 ];
 
 const BY_ID = new Map(FEAT_RULES.map((row) => [row.id.toLowerCase(), row]));
@@ -35,7 +33,8 @@ export function featRule(id: string | null | undefined): FeatRule | null {
   return BY_ID.get(key) ?? null;
 }
 
-export const FIGHTING_STYLES = ["Archery", "Defense", "Dueling", "Great Weapon Fighting", "Protection", "Two-Weapon Fighting"] as const;
+/** Fighting Style feats printed in SRD 5.2. Dueling and Protection are not in that list. */
+export const FIGHTING_STYLES = ["Archery", "Defense", "Great Weapon Fighting", "Two-Weapon Fighting"] as const;
 
 export function isFightingStyle(id: string | null | undefined): boolean {
   const key = (id ?? "").trim().toLowerCase();
@@ -60,7 +59,7 @@ export const CONDITIONS = [
 ] as const;
 
 export const EXHAUSTION_TEXT =
-  "Each level subtracts 2 from your d20 tests and cuts your Speed by 5 feet. Six levels is the last you can carry. One more and you die. A long rest removes one level.";
+  "Each level subtracts 2 from your d20 tests and cuts your Speed by 5 feet. Level 6 is death. A long rest removes one level, unless you are already dead.";
 
 export const INSPIRATION_TEXT =
   "Spend Heroic Inspiration to reroll any die you just rolled on a d20 test. You must use the new roll. You can hold only one.";

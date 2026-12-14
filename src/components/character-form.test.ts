@@ -169,8 +169,11 @@ describe("sheet training", () => {
     expect(sheet).toContain("3d10");
     expect(sheet).toContain("Passive Perception");
     expect(sheet).toContain("Saving throws");
-    expect(sheet).toContain("Longsword");
-    expect(sheet).toContain("Sap");
+    expect(sheet).toContain("Unarmed strike");
+    expect(sheet.match(/class="weapon-row"/g)?.length).toBe(1);
+    expect(sheet).not.toContain(">Dueling<");
+    expect(sheet).not.toContain(">Protection<");
+    expect(sheet).toContain("Choose 3 weapon masteries");
     expect(sheet).toContain("Second Wind");
     expect(sheet).toContain("Heroic Inspiration");
     expect(sheet).toContain("Death saves");

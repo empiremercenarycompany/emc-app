@@ -1,9 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { GAMING_SETS, TOOL_LABELS } from "@/lib/rules/backgrounds";
 import { FIGHTING_STYLES } from "@/lib/rules/feat-rules";
+import { FIGHTER_KITS, packageById, soldierKits } from "@/lib/rules/equipment-kits";
+import { rechargeCounters, refundUse, spendUse } from "@/lib/rules/feature-uses";
 import { formatModifier } from "@/lib/rules/modifiers";
+import { FIGHTER_SKILL_IDS, STANDARD_LANGUAGES, takeTwo } from "@/lib/rules/origin-picks";
 import type { PlayState } from "@/lib/rules/play-state";
+import { hitDieHeal, longRestHitDice } from "@/lib/rules/rests";
 import type { CombatSheet } from "@/lib/rules/sheet-math";
 import { skillLabel } from "@/lib/rules/skill-names";
 import { speciesTraitsAt } from "@/lib/rules/species-traits";
@@ -19,8 +24,7 @@ function selectedWeapons(math: CombatSheet): string[] {
 }
 
 function selectedMastery(math: CombatSheet): string[] {
-  if (math.play.masteryIds.length > 0) return math.play.masteryIds;
-  return math.attacks.filter((attack) => attack.mastery && attack.weaponId).map((attack) => attack.weaponId as string);
+  return math.play.masteryIds;
 }
 
 export function OverviewCombat({
@@ -33,15 +37,22 @@ export function OverviewCombat({
   onPlay: (play: PlayState) => void;
 }) {
   const play = math.play;
+  const [openCondition, setOpenCondition] = useState<string | null>(null);
+  const current = play.currentHp ?? math.currentHp;
   return (
     <>
+      {math.dead ? (
+        <p className="sheet-alert" role="alert">
+          Dead.{play.exhaustion >= 6 ? " Exhaustion level 6." : ""}{play.deathFailures >= 3 ? " Three death save failures." : ""} A rest does not bring you back.
+        </p>
+      ) : null}
       <div className="sheet-split">
         <label>
           Current HP
           <input
             inputMode="numeric"
             aria-label="Current hit points"
-            value={play.currentHp ?? math.currentHp}
+            value={current}
             onChange={(event) => onPlay(patchPlay(play, { currentHp: clamp(event.target.value, 0, math.maxHp) }))}
           />
         </label>
@@ -56,21 +67,18 @@ export function OverviewCombat({
         </label>
         <label>
           Hit dice left
-          <span className="pip-row">
-            <button type="button" className="secondary" onClick={() => onPlay(patchPlay(play, { hitDiceLeft: Math.max(0, math.hitDiceLeft - 1) }))} disabled={math.hitDiceTotal < 1}>
-              Spend
-            </button>
-            <button type="button" className="secondary" onClick={() => onPlay(patchPlay(play, { hitDiceLeft: math.hitDiceTotal }))} disabled={math.hitDiceTotal < 1}>
-              Refill
-            </button>
+          <span className="sheet-note">
+            {math.hitDiceLeft} of {math.hitDiceTotal}
           </span>
         </label>
       </div>
       <p className="sheet-note">
         {math.classKnown
-          ? `${math.hitDiceLeft} of ${math.hitDice} left. A short rest can spend them. A long rest refills them.`
+          ? `${math.hitDiceLeft} of ${math.hitDice} left. Spend them on a short rest. A long rest restores every spent hit die.`
           : "Townsperson hit points, before induction. No hit dice yet."}
       </p>
+      <RestPanel math={math} species={species} current={current} onPlay={onPlay} />
+      <FeatureCounters math={math} onPlay={onPlay} />
       <h3 className="sheet-abilities-title">Saving throws</h3>
       <ul className="save-grid">
         {math.saves.map((save) => (
@@ -106,10 +114,13 @@ export function OverviewCombat({
             className={play.deathFailures > index ? "pip is-on" : "pip"}
             aria-label={`Death save failure ${index + 1}`}
             aria-pressed={play.deathFailures > index}
-            onClick={() => onPlay(patchPlay(play, { deathFailures: play.deathFailures === index + 1 ? index : index + 1 }))}
+            onClick={() => {
+              const next = play.deathFailures === index + 1 ? index : index + 1;
+              onPlay(patchPlay(play, { deathFailures: next, dead: next >= 3 || play.exhaustion >= 6 }));
+            }}
           />
         ))}
-        <button type="button" className="secondary" onClick={() => onPlay(patchPlay(play, { deathSuccesses: 0, deathFailures: 0 }))}>
+        <button type="button" className="secondary" onClick={() => onPlay(patchPlay(play, { deathSuccesses: 0, deathFailures: 0, dead: play.exhaustion >= 6 }))}>
           Reset
         </button>
       </div>
@@ -131,9 +142,16 @@ export function OverviewCombat({
                     )
                   }
                 />
-                {condition.name}
+                <button
+                  type="button"
+                  className="condition-read"
+                  aria-expanded={openCondition === condition.id}
+                  onClick={() => setOpenCondition(openCondition === condition.id ? null : condition.id)}
+                >
+                  {condition.name}
+                </button>
               </label>
-              {on ? <p className="sheet-note">{condition.text}</p> : null}
+              {openCondition === condition.id ? <p className="sheet-note">{condition.text}</p> : null}
             </li>
           );
         })}
@@ -143,11 +161,14 @@ export function OverviewCombat({
         <select
           aria-label="Exhaustion"
           value={play.exhaustion}
-          onChange={(event) => onPlay(patchPlay(play, { exhaustion: clamp(event.target.value, 0, 6) }))}
+          onChange={(event) => {
+            const level = clamp(event.target.value, 0, 6);
+            onPlay(patchPlay(play, { exhaustion: level, dead: level >= 6 || play.deathFailures >= 3 }));
+          }}
         >
           {[0, 1, 2, 3, 4, 5, 6].map((level) => (
             <option key={level} value={level}>
-              {level === 0 ? "None" : `Level ${level}`}
+              {level === 0 ? "None" : level === 6 ? "Level 6, dead" : `Level ${level}`}
             </option>
           ))}
         </select>
@@ -169,6 +190,141 @@ export function OverviewCombat({
   );
 }
 
+function RestPanel({
+  math,
+  species,
+  current,
+  onPlay,
+}: {
+  math: CombatSheet;
+  species: string | null;
+  current: number;
+  onPlay: (play: PlayState) => void;
+}) {
+  const play = math.play;
+  const [confirmLong, setConfirmLong] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const blocked = math.dead || current < 1;
+  const regain = longRestHitDice(math.hitDiceTotal, math.hitDiceLeft);
+
+  function spend(mode: "roll" | "average") {
+    if (blocked || math.hitDiceLeft < 1 || math.hitDieSides < 2) return;
+    const roll = mode === "roll" ? 1 + Math.floor(Math.random() * math.hitDieSides) : undefined;
+    const healed = hitDieHeal({ sides: math.hitDieSides, conMod: math.conMod, mode, roll });
+    onPlay(
+      patchPlay(play, {
+        currentHp: Math.min(math.maxHp, current + healed.heal),
+        hitDiceLeft: math.hitDiceLeft - 1,
+      }),
+    );
+    setNote(`Short rest. ${healed.detail}.`);
+  }
+
+  function finishShort() {
+    if (blocked) return;
+    onPlay(patchPlay(play, { featureUses: rechargeCounters(math.counters, play.featureUses, "short") }));
+    setNote("Short rest features recharged.");
+  }
+
+  function finishLong() {
+    if (blocked) return;
+    const human = (species ?? "").toLowerCase() === "human";
+    onPlay(
+      patchPlay(play, {
+        currentHp: math.maxHp,
+        tempHp: 0,
+        hitDiceLeft: regain,
+        exhaustion: Math.max(0, play.exhaustion - 1),
+        dead: play.deathFailures >= 3,
+        featureUses: rechargeCounters(math.counters, play.featureUses, "long"),
+        slotsUsed: [],
+        inspiration: human ? true : play.inspiration,
+      }),
+    );
+    setConfirmLong(false);
+    setNote("Long rest finished.");
+  }
+
+  return (
+    <div className="rest-panel">
+      <div className="pip-row">
+        <button type="button" className="secondary" disabled={blocked || math.hitDiceLeft < 1} onClick={() => spend("roll")}>
+          Short rest, roll a die
+        </button>
+        <button type="button" className="secondary" disabled={blocked || math.hitDiceLeft < 1} onClick={() => spend("average")}>
+          Short rest, take the average
+        </button>
+        <button type="button" className="secondary" disabled={blocked || math.counters.length === 0} onClick={finishShort}>
+          Recharge short rest features
+        </button>
+        <button type="button" className="secondary" disabled={blocked} onClick={() => setConfirmLong(true)}>
+          Long rest
+        </button>
+      </div>
+      {blocked ? <p className="sheet-note">{math.dead ? "You are dead, so you cannot rest." : "You need at least 1 hit point to start a rest."}</p> : null}
+      {note ? <p className="sheet-note">{note}</p> : null}
+      {confirmLong ? (
+        <div className="rest-confirm" role="dialog" aria-label="Confirm long rest">
+          <p>
+            Take a long rest? Hit points return to {math.maxHp}. Every spent hit die comes back, so you finish with {math.hitDice}. Exhaustion drops by 1. Features recharge.
+          </p>
+          <div className="pip-row">
+            <button type="button" className="primary" onClick={finishLong}>
+              Take the long rest
+            </button>
+            <button type="button" className="secondary" onClick={() => setConfirmLong(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function FeatureCounters({ math, onPlay }: { math: CombatSheet; onPlay: (play: PlayState) => void }) {
+  if (math.counters.length === 0) return null;
+  const play = math.play;
+  return (
+    <div>
+      <h3 className="sheet-abilities-title">Feature uses</h3>
+      <ul className="feature-list">
+        {math.counters.map((row) => (
+          <li key={row.id}>
+            <p>
+              {row.name}: {row.remaining} of {row.max}
+              {row.spends ? " (spends Second Wind)" : ""}
+            </p>
+            <p className="sheet-note">{row.text}</p>
+            <div className="pip-row">
+              <button
+                type="button"
+                className="secondary"
+                disabled={row.remaining < 1}
+                onClick={() => {
+                  const next = spendUse(play.featureUses, math.counters, row.id);
+                  if (next) onPlay(patchPlay(play, { featureUses: next }));
+                }}
+              >
+                Use {row.name}
+              </button>
+              {row.spends ? (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => onPlay(patchPlay(play, { featureUses: refundUse(play.featureUses, math.counters, row.id) }))}
+                >
+                  Check still failed
+                </button>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function GearCombat({
   math,
   onPlay,
@@ -181,8 +337,28 @@ export function GearCombat({
   const play = math.play;
   const weapons = selectedWeapons(math);
   const mastery = selectedMastery(math);
+  const gamingLabel = TOOL_LABELS[play.gamingSet ?? math.toolId ?? ""] ?? "Gaming set";
   return (
     <>
+      {math.classKnown && math.armorId === "none" && math.attacks.length === 1 && math.attacks[0]?.weaponId === "unarmed" && !play.fighterKit ? (
+        <p className="sheet-note">No armor or weapons chosen yet. AC is unarmored, and the only attack is an unarmed strike.</p>
+      ) : null}
+      {math.fightingStyles && math.counters.some((row) => row.id === "second_wind") ? (
+        <KitPicker
+          title="Fighter starting equipment"
+          rows={FIGHTER_KITS}
+          value={play.fighterKit}
+          onPick={(id) => applyFighterKit(play, id, onPlay)}
+        />
+      ) : null}
+      {math.backgroundId === "soldier" ? (
+        <KitPicker
+          title="Soldier equipment"
+          rows={soldierKits(gamingLabel)}
+          value={play.soldierKit}
+          onPick={(id) => applySoldierKit(play, id, onPlay, gamingLabel)}
+        />
+      ) : null}
       <ul className="weapon-list">
         {math.attacks.map((attack) => (
           <li key={attack.key}>
@@ -193,6 +369,7 @@ export function GearCombat({
                 {attack.damage} {attack.type}
               </span>
             </button>
+            {attack.properties ? <p className="sheet-note">{attack.properties}</p> : null}
             {attack.mastery ? (
               <p className="sheet-note" title={attack.masteryText ?? undefined}>
                 {attack.mastery}. {attack.masteryText}
@@ -235,7 +412,13 @@ export function GearCombat({
       {math.masteryLimit > 0 ? (
         <>
           <h3>Weapon Mastery</h3>
-          <p className="sheet-note">Choose {math.masteryLimit}. You can swap one after a long rest.</p>
+          {math.masteryOpen ? (
+            <p className="sheet-alert" role="status">
+              Choose {math.masteryLimit} weapon masteries. None are chosen yet.
+            </p>
+          ) : (
+            <p className="sheet-note">Choose {math.masteryLimit}. You can swap one after a long rest.</p>
+          )}
           <ul className="save-grid">
             {math.weaponChoices
               .filter((weapon) => weapon.id !== "unarmed" && weapon.id !== "improvised")
@@ -292,7 +475,7 @@ export function GearCombat({
           Fighting style
           <select
             aria-label="Fighting style"
-            value={play.fightingStyle ?? ""}
+            value={FIGHTING_STYLES.some((style) => style === play.fightingStyle) ? (play.fightingStyle ?? "") : ""}
             onChange={(event) => onPlay(patchPlay(play, { fightingStyle: event.target.value || null }))}
           >
             <option value="">Choose one</option>
@@ -302,6 +485,7 @@ export function GearCombat({
               </option>
             ))}
           </select>
+          {math.styleOpen ? <span className="sheet-alert">Choose a fighting style. None is chosen yet.</span> : null}
         </label>
       ) : null}
       {math.primalChoice ? (
@@ -338,6 +522,7 @@ export function GearCombat({
         </label>
       ) : null}
       <h3>Equipment</h3>
+      <p className="sheet-note">{math.carryDetail}</p>
       <label>
         Gear, one item a line
         <textarea
@@ -427,11 +612,57 @@ export function StoryCombat({
       <article className="paper">
         <h3>Training</h3>
         <p>Size. {math.sizeDetail}</p>
-        <p>Languages. {math.languages.join(", ")}</p>
+        <p>Languages. {math.languages.join(", ")}. Common, plus two more.</p>
+        <div className="sheet-split">
+          {[0, 1].map((index) => (
+            <label key={index}>
+              Language {index + 1}
+              <select
+                aria-label={`Language ${index + 1}`}
+                value={play.originLanguages[index] ?? ""}
+                onChange={(event) => {
+                  const next = [...play.originLanguages];
+                  next[index] = event.target.value;
+                  onPlay(patchPlay(play, { originLanguages: next.filter(Boolean).slice(0, 2) }));
+                }}
+              >
+                <option value="">Choose</option>
+                {STANDARD_LANGUAGES.map((language) => (
+                  <option key={language.id} value={language.id}>
+                    {language.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
         <p>Armor. {math.armorTraining}</p>
         <p>Weapons. {math.weaponTraining}</p>
         {math.tools.length > 0 ? <p>Tools. {math.tools.join(", ")}</p> : null}
       </article>
+      {math.counters.some((row) => row.id === "second_wind") ? (
+        <article className="paper">
+          <h3>Fighter skills</h3>
+          <p className="sheet-note">Choose 2: Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Persuasion, Perception, or Survival.</p>
+          <ul className="save-grid">
+            {FIGHTER_SKILL_IDS.map((id) => {
+              const on = play.classSkills.includes(id);
+              return (
+                <li key={id}>
+                  <label className="check-row">
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      onChange={() => onPlay(patchPlay(play, { classSkills: takeTwo(play.classSkills, id, FIGHTER_SKILL_IDS) }))}
+                    />
+                    {skillLabel(id)}
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </article>
+      ) : null}
       {math.expertiseLimit > 0 ? (
         <article className="paper">
           <h3>Expertise</h3>
@@ -578,4 +809,65 @@ function clamp(value: string, min: number, max: number): number {
   const number = Number(value);
   if (!Number.isFinite(number)) return min;
   return Math.min(max, Math.max(min, Math.floor(number)));
+}
+
+function KitPicker({
+  title,
+  rows,
+  value,
+  onPick,
+}: {
+  title: string;
+  rows: { id: string; label: string; detail: string }[];
+  value: string | null;
+  onPick: (id: string) => void;
+}) {
+  return (
+    <fieldset className="kit-picker">
+      <legend>{title}</legend>
+      {rows.map((row) => (
+        <label key={row.id} className="check-row">
+          <input type="radio" name={title} checked={value === row.id} onChange={() => onPick(row.id)} />
+          <span>
+            {row.label}. {row.detail}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function applyFighterKit(play: PlayState, id: string, onPlay: (play: PlayState) => void) {
+  const kit = packageById(FIGHTER_KITS, id);
+  if (!kit || (id !== "a" && id !== "b" && id !== "c")) return;
+  const soldier = packageById(soldierKits(TOOL_LABELS[play.gamingSet ?? ""] ?? "Gaming set"), play.soldierKit);
+  const gear = [...kit.gear, ...(soldier?.gear ?? [])];
+  const weapons = Array.from(new Set([...kit.weaponIds, ...(soldier?.weaponIds ?? [])]));
+  onPlay(
+    patchPlay(play, {
+      fighterKit: id,
+      armorId: kit.armorId,
+      shield: false,
+      weaponIds: weapons.length > 0 ? weapons : ["unarmed"],
+      gear,
+      gp: kit.gp + (soldier?.gp ?? 0),
+    }),
+  );
+}
+
+function applySoldierKit(play: PlayState, id: string, onPlay: (play: PlayState) => void, gamingLabel: string) {
+  const kit = packageById(soldierKits(gamingLabel), id);
+  const fighter = packageById(FIGHTER_KITS, play.fighterKit);
+  if (!kit || (id !== "a" && id !== "b")) return;
+  const gear = [...(fighter?.gear ?? []), ...kit.gear];
+  const weapons = Array.from(new Set([...(fighter?.weaponIds ?? ["unarmed"]), ...kit.weaponIds]));
+  onPlay(
+    patchPlay(play, {
+      soldierKit: id,
+      armorId: fighter?.armorId ?? play.armorId,
+      weaponIds: weapons,
+      gear,
+      gp: (fighter?.gp ?? 0) + kit.gp,
+    }),
+  );
 }
