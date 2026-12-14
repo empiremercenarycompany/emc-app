@@ -29,6 +29,15 @@ export function paceTarget(week: number): number {
   return Math.floor((TARGET_TOTAL * week) / COHORT_WEEKS);
 }
 
+/**
+ * Schedule sentence for a signed-in player. Signed-out visitors get null
+ * so the weekly Growth numbers stay off public pages. Caps themselves are unchanged.
+ */
+export function weeklyCapNotice(signedIn: boolean): string | null {
+  if (!signedIn) return null;
+  return `Each week, ${WEEKLY_CAP} can count, and ${PER_POOL_WEEKLY_CAP} from one kind of work. From week ${CATCHUP_START_WEEK}, someone behind pace can count ${CATCHUP_WEEKLY_CAP}, and ${CATCHUP_PER_POOL_CAP} from one kind. A session you attend counts as ${SESSION_FREE_POINTS} outside that.`;
+}
+
 export function allowanceFor(week: number | null, earned: number): {
   weeklyCap: number;
   poolCap: number;

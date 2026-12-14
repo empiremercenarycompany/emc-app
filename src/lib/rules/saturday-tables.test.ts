@@ -24,11 +24,22 @@ describe("saturday table copy", () => {
     expect(Object.values(SATURDAY_TABLE_COPY.labels)).toEqual([
       "Saturday mornings, 9 AM to 12 PM, first game Jan 2, 2027",
       "Saturday afternoons, 2 PM to 5 PM, first game Jan 2, 2027",
-      "Saturday evenings, 7 PM to 10 PM (16+), first game Jan 2, 2027",
+      "Saturday evenings, 7 PM to 10 PM, first game Jan 2, 2027",
       "Saturday mornings, 9 AM to 12 PM, first game Jan 9, 2027",
       "Saturday afternoons, 2 PM to 5 PM, first game Jan 9, 2027",
-      "Saturday evenings, 7 PM to 10 PM (16+), first game Jan 9, 2027",
+      "Saturday evenings, 7 PM to 10 PM, first game Jan 9, 2027",
     ]);
+    expect(SATURDAY_TABLE_COPY.timeHead).toEqual({
+      morning: "9 AM to 12 PM",
+      afternoon: "2 PM to 5 PM",
+      evening: "7 PM to 10 PM",
+    });
+    expect(SATURDAY_TABLE_COPY.subhead).toContain("Every table is 16 and up.");
+    const slotCopy = [
+      ...Object.values(SATURDAY_TABLE_COPY.labels),
+      ...Object.values(SATURDAY_TABLE_COPY.timeHead),
+    ].join("\n");
+    expect(slotCopy).not.toMatch(/\(16\+\)|\(18\+\)/);
     expect(SATURDAY_TABLE_COPY.sitTogether).toBe(
       "You'll sit together at this table. Your friend has 14 days to ENLIST.",
     );

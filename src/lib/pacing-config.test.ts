@@ -12,6 +12,7 @@ import {
   GROWTH_LAUNCH_DATE,
   allowanceFor,
   paceTarget,
+  weeklyCapNotice,
   CATCHUP_PER_POOL_CAP,
   CATCHUP_WEEKLY_CAP,
   PER_POOL_WEEKLY_CAP,
@@ -66,6 +67,27 @@ describe("pace line", () => {
     expect(DEDICATION_DATE).toBe("2027-01-01");
     expect(DEDICATION_LOG_BY).toBe("2027-01-03");
     expect(COHORT_START).toBe("2027-01-02");
+  });
+
+  it("hides the weekly Growth numbers from a signed-out visitor", () => {
+    expect(weeklyCapNotice(false)).toBeNull();
+    expect(weeklyCapNotice(true)).toBe(
+      "Each week, 4 can count, and 2 from one kind of work. From week 8, someone behind pace can count 5, and 3 from one kind. A session you attend counts as 2 outside that.",
+    );
+    const line = weeklyCapNotice(true) ?? "";
+    expect(line).toContain(String(WEEKLY_CAP));
+    expect(line).toContain(String(PER_POOL_WEEKLY_CAP));
+    expect(line).toContain(String(CATCHUP_WEEKLY_CAP));
+    expect(line).toContain(String(CATCHUP_PER_POOL_CAP));
+    expect(line).toContain(String(ATTENDANCE_GROWTH));
+    expect(line).not.toMatch(/\bpoints?\b/i);
+    expect(line).not.toContain("\u2014");
+    const schedule = readFileSync(path.resolve(__dirname, "../app/schedule/page.tsx"), "utf8");
+    expect(schedule).toContain("weeklyCapNotice(Boolean(viewer.userId))");
+    expect(schedule).toContain("{capNotice ? <p>{capNotice}</p> : null}");
+    expect(schedule).not.toContain("{WEEKLY_CAP}");
+    expect(schedule).not.toContain("SESSION_FREE_POINTS");
+    expect(allowanceFor(8, 12)).toMatchObject({ weeklyCap: CATCHUP_WEEKLY_CAP, poolCap: CATCHUP_PER_POOL_CAP });
   });
 
   it("caps a new award and leaves an attendance grant outside the week", () => {

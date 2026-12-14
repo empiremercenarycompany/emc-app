@@ -25,8 +25,8 @@ export const ENLIST_LIMITS = {
 
 const PHONE_PATTERN = /^[0-9+(). -]{7,40}$/;
 
-/** Every Saturday slot is 16 and up. The evening label says so. */
-export const EVENING_SLOT_LABEL = "7–10 PM (16+)";
+/** Every Saturday slot is 16 and up. The page says so. The slot is the clock time. */
+export const EVENING_SLOT_LABEL = "7–10 PM";
 
 export const TIMESLOT_FALLBACK = [
   { id: "morning", label: "9 AM–12 PM" },
@@ -50,7 +50,7 @@ const KNOWN_SLOTS: Record<string, string> = {
 };
 
 /**
- * Spoken clock time. A stored "(18+)" suffix on the 7–10 PM slot is shown as 16+.
+ * Spoken clock time. A stored "(18+)" or "(16+)" suffix is dropped.
  * Age rules for the whole company sit beside the list.
  */
 export function displaySlot(label: string): string {
