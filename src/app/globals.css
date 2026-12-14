@@ -591,6 +591,11 @@ button.ability-pill {
   padding: 0.35rem 0.5rem;
 }
 
+input[type="file"] {
+  min-height: 2.75rem;
+  padding: 0.55rem 0;
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

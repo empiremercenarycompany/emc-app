@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { sirathHomeCards } from "@/lib/sirath/home-rows";
 import type { SirathView } from "@/lib/sirath/types";
 import "./sirath.css";
 
@@ -33,18 +34,28 @@ export function SirathNewRows({
   };
   const recap = view.home.new_from_session_ids.map((id) => row(id, "session"));
   const check = view.home.new_from_checkin_ids.map((id) => row(id, "check-in"));
+  const cards = sirathHomeCards({
+    hasLastSession: Boolean(view.home.last_session),
+    sessionLinks: recap.filter(Boolean).length,
+    checkinLinks: check.filter(Boolean).length,
+  });
+  if (!cards.recap && !cards.check) return null;
   return (
     <div className="span-all">
-      <section className="sirath-leather">
-        <h2>Session recap{view.home.last_session ? ` · ${view.home.last_session.session.label}${view.home.last_session.session.date ? ` ${view.home.last_session.session.date}` : ""}` : ""}</h2>
-        <p>{view.home.last_session?.summary ?? "No sessions yet. Your first muster is coming."}</p>
-        {recap.some(Boolean) ? recap : <p>Nothing new in The Sirath from this session.</p>}
-      </section>
-      <section className="sirath-leather">
-        <h2>Check-in</h2>
-        <p>Knowledge rolls the DM recorded with your check-in.</p>
-        {check.some(Boolean) ? check : <p>Nothing new in The Sirath from check-ins.</p>}
-      </section>
+      {cards.recap ? (
+        <section className="sirath-leather">
+          <h2>Session recap{view.home.last_session ? ` · ${view.home.last_session.session.label}${view.home.last_session.session.date ? ` ${view.home.last_session.session.date}` : ""}` : ""}</h2>
+          {view.home.last_session ? <p>{view.home.last_session.summary}</p> : null}
+          {recap.some(Boolean) ? recap : null}
+        </section>
+      ) : null}
+      {cards.check ? (
+        <section className="sirath-leather">
+          <h2>Check-in</h2>
+          <p>Knowledge rolls the DM recorded with your check-in.</p>
+          {check}
+        </section>
+      ) : null}
     </div>
   );
 }

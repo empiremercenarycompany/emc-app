@@ -288,7 +288,14 @@ export default async function BarracksPage({
           needsExperience={!viewer.intake}
         />
       ) : null}
-      {!viewer.character ? (
+      {!viewer.character && isStaff(viewer.role) ? (
+        <Panel title="Staff" wide>
+          <p>The table, sign-ups, and the schedule are the staff pages.</p>
+          <Link className="button primary" href="/dm">
+            Open the table
+          </Link>
+        </Panel>
+      ) : !viewer.character ? (
         <Panel title="Start here" wide>
           <p>You start as a commoner, grow by training, and choose a class at the week 6 ceremony.</p>
           <ol className="list-decimal pl-5">
@@ -326,7 +333,7 @@ export default async function BarracksPage({
           </p>
         </Panel>
       )}
-      {!viewer.character ? (
+      {!viewer.character && !isStaff(viewer.role) ? (
         viewer.userId ? (
           <Link className="button primary span-all" href="/character/new">
             Fill Out Recruitment Papers
