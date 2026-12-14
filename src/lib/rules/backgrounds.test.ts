@@ -52,7 +52,7 @@ describe("recruitment backgrounds", () => {
     expect(recruitScores("plus2", farmer.abilities, "charisma", "wisdom")).toBeNull();
     const evenRaised = ABILITIES.filter((ability) => even![ability] > 8);
     expect(evenRaised).toHaveLength(3);
-    expect(shownScore(null, "strength")).toBe("—");
+    expect(shownScore(null, "strength")).toBe("-");
     expect(shownScore(tilted, "strength")).toBe("10");
     expect(papersMissing({ name: "", species: "", backgroundId: "farmer", scores: null })).toContain("Add your name.");
     expect(papersMissing({ name: "Recruit", species: "human", backgroundId: "farmer", scores: tilted })).toEqual([]);
