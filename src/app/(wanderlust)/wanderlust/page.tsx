@@ -21,6 +21,9 @@ export default async function WanderlustSchedulePage() {
       <Panel title="Upcoming tables">
         <p className="text-mute">{WANDERLUST_COPY.timeZone}</p>
         <p className="text-mute">{WANDERLUST_COPY.age}</p>
+        <p>
+          <Link href="/wanderlust/sign-ups">{WANDERLUST_COPY.signupsLink}</Link>
+        </p>
         {tables.length === 0 ? <p>{WANDERLUST_COPY.empty}</p> : null}
         <ul className="flex flex-col gap-3">
           {tables.map((table) => (

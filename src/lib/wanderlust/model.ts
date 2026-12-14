@@ -107,6 +107,15 @@ export function tablePhase(table: WanderlustTable, now: Date): TablePhase {
   return "upcoming";
 }
 
+/** Tables this person holds a seat on, including a cancelled or started table. */
+export function tablesHeldBy(tables: readonly WanderlustTable[], viewerKey: string | null): WanderlustTable[] {
+  if (!viewerKey) return [];
+  return tables
+    .filter((table) => table.claimedBy.includes(viewerKey))
+    .slice()
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id));
+}
+
 export function publicTables(
   tables: readonly WanderlustTable[],
   now: Date,

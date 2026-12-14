@@ -26,6 +26,12 @@ export default async function WanderlustLayout({ children }: { children: React.R
           <Link className="button" href="/wanderlust">
             {WANDERLUST_COPY.scheduleLink}
           </Link>
+          <Link className="button" href="/wanderlust/sign-ups">
+            {WANDERLUST_COPY.signupsLink}
+          </Link>
+          <Link className="button" href="/wanderlust/lore">
+            {WANDERLUST_COPY.loreLink}
+          </Link>
           <Link className="button secondary" href="/wanderlust/dm">
             {WANDERLUST_COPY.dmLink}
           </Link>

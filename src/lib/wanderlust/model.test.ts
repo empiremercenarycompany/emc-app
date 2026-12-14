@@ -7,6 +7,7 @@ import {
   assessRelease,
   isUpcoming,
   publicTables,
+  tablesHeldBy,
   seatsLeft,
   seatsLeftLine,
   tablePhase,
@@ -114,6 +115,16 @@ describe("wanderlust claims", () => {
     expect(
       assessNewTable({ title: "Placeholder", date: "2027-02-06", start: "09:00", end: "12:00", capacity: "0" }, NOW, made.table.id),
     ).toEqual({ ok: false, reason: "capacity" });
+  });
+
+  it("lists only the seats one person holds", () => {
+    const rows = tables();
+    const open = rows.find((row) => row.title === "Placeholder table A");
+    if (!open) throw new Error("missing sample table");
+    const held = rows.map((row) => (row.id === open.id ? withClaim(row, "sample") : row));
+    expect(tablesHeldBy(held, "sample").map((row) => row.id)).toEqual([open.id]);
+    expect(tablesHeldBy(held, "00000000-0000-4000-8000-0000000000b1")).toEqual([]);
+    expect(tablesHeldBy(held, null)).toEqual([]);
   });
 
   it("ignores a broken sample cookie", () => {

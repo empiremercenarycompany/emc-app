@@ -20,6 +20,7 @@ import type { ActionResult } from "@/lib/types";
 
 function refresh(tableId?: string) {
   revalidatePath("/wanderlust");
+  revalidatePath("/wanderlust/sign-ups");
   revalidatePath("/wanderlust/dm");
   if (tableId && isUuid(tableId)) revalidatePath(`/wanderlust/tables/${tableId}`);
 }
