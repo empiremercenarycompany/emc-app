@@ -29,14 +29,23 @@ export default async function MissionsPage() {
       : [];
   const sessions =
     supabase && viewer.guildId
-      ? (
-          await supabase
+      ? await (async () => {
+          let query = supabase
             .from("sessions")
-            .select("id, title, session_date, scheduled_at, adventures(title)")
-            .eq("guild_id", viewer.guildId)
-            .order("scheduled_at", { ascending: false })
-            .limit(8)
-        ).data
+            .select("id, title, session_date, scheduled_at, squad_id, adventures(title)")
+            .eq("guild_id", viewer.guildId);
+          if (!isStaff(viewer.role)) {
+            const squadId = viewer.character?.squad_id;
+            query = squadId
+              ? query.or(`squad_id.eq.${squadId},squad_id.is.null`)
+              : query.is("squad_id", null);
+            if (viewer.today) query = query.gte("session_date", viewer.today);
+            query = query.order("session_date", { ascending: true });
+          } else {
+            query = query.order("scheduled_at", { ascending: false });
+          }
+          return (await query.limit(8)).data;
+        })()
       : [];
   const squads =
     supabase && viewer.guildId && isStaff(viewer.role)
@@ -92,8 +101,14 @@ export default async function MissionsPage() {
                 {viewer.character ? (
                   <ResultForm action={logObjective} submit="Add progress">
                     <input type="hidden" name="objective_id" value={objective.id} />
-                    <input name="amount" inputMode="numeric" defaultValue="1" />
-                    <input name="note" placeholder="Note" />
+                    <label>
+                      Amount
+                      <input name="amount" inputMode="numeric" defaultValue="1" aria-label="Amount" />
+                    </label>
+                    <label>
+                      Note
+                      <input name="note" aria-label="Note" />
+                    </label>
                   </ResultForm>
                 ) : null}
               </div>

@@ -36,6 +36,29 @@ export function confirmationFirstName(displayName: string | null | undefined): s
   return name;
 }
 
+/** The enlistment letter names the friend when the player said they are bringing one. */
+export function confirmationForEnlist(input: {
+  displayName: string | null | undefined;
+  trainingSlot: string;
+  ageBand: string | null;
+  email: string;
+  gymMember: GymMember | null;
+  signupSrc: string | null;
+  withFriend: boolean;
+  friendName: string;
+}): PlayerConfirmationInput {
+  const friend = input.withFriend ? input.friendName.trim() : "";
+  return {
+    firstName: confirmationFirstName(input.displayName),
+    preferredSlot: input.trainingSlot,
+    ageBand: input.ageBand,
+    email: input.email,
+    gymMember: input.gymMember,
+    signupSrc: input.signupSrc,
+    friendName: friend || null,
+  };
+}
+
 function filled(value: string | null | undefined): string | null {
   const text = value?.trim() ?? "";
   return text ? text : null;

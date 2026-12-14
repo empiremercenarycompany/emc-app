@@ -16,6 +16,10 @@ function refresh() {
   revalidatePath("/character");
 }
 
+function confirmed(formData: FormData): boolean {
+  return formData.get("confirm") === "yes";
+}
+
 export async function signOut() {
   const { supabase } = await actionClient();
   if (supabase) await supabase.auth.signOut();
@@ -23,6 +27,7 @@ export async function signOut() {
 }
 
 export async function setCohortStart(formData: FormData): Promise<ActionResult> {
+  if (!confirmed(formData)) return { error: "Confirm this first." };
   const { supabase, error } = await actionClient();
   if (!supabase || error) return { error: error ?? "Sign in first." };
   const { error: rpcError } = await supabase.rpc("set_cohort_start", {
@@ -35,6 +40,7 @@ export async function setCohortStart(formData: FormData): Promise<ActionResult> 
 }
 
 export async function setCohortSession(formData: FormData): Promise<ActionResult> {
+  if (!confirmed(formData)) return { error: "Confirm this first." };
   const { supabase, error } = await actionClient();
   if (!supabase || error) return { error: error ?? "Sign in first." };
   const { error: rpcError } = await supabase.rpc("set_cohort_session", {
@@ -49,7 +55,7 @@ export async function setCohortSession(formData: FormData): Promise<ActionResult
 }
 
 export async function clearSessions(formData: FormData): Promise<ActionResult> {
-  void formData;
+  if (!confirmed(formData)) return { error: "Confirm this first." };
   const { supabase, error } = await actionClient();
   if (!supabase || error) return { error: error ?? "Sign in first." };
   const { error: rpcError } = await supabase.rpc("clear_cohort_sessions");

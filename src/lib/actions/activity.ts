@@ -372,15 +372,29 @@ export async function recordGoalReward(formData: FormData): Promise<ActionResult
 
 /** Schedule table attendance. Only on that session's date. The weekly Friday check-in is a different action. */
 export async function markAttendance(formData: FormData): Promise<ActionResult> {
-  const { supabase, error } = await actionClient();
-  if (!supabase || error) return { error: error ?? "Sign in first." };
+  const { supabase, user, error } = await actionClient();
+  if (!supabase || !user || error) return { error: error ?? "Sign in first." };
   const sessionId = String(formData.get("session_id") ?? "");
-  const { data: session } = await supabase.from("sessions").select("session_date").eq("id", sessionId).maybeSingle();
+  const { data: session } = await supabase
+    .from("sessions")
+    .select("session_date, squad_id")
+    .eq("id", sessionId)
+    .maybeSingle();
   const { data: today } = await supabase.rpc("company_today");
   const sessionDay = String(session?.session_date ?? "").slice(0, 10);
   const companyDay = typeof today === "string" ? today.slice(0, 10) : "";
   if (!sessionDay || sessionDay !== companyDay) {
     return { error: "Attendance opens on the day of that session." };
+  }
+  if (session?.squad_id) {
+    const { data: character } = await supabase
+      .from("characters")
+      .select("squad_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (!character?.squad_id || character.squad_id !== session.squad_id) {
+      return { error: "That table is for another squad." };
+    }
   }
   return checkIn(formData);
 }

@@ -14,6 +14,7 @@ import {
   nextPairTable,
   normalizeTimeslotId,
   seatLine,
+  seatsLeftFromPlaced,
   tableRequest,
 } from "./saturday-tables";
 
@@ -95,6 +96,21 @@ describe("saturday hall", () => {
     expect(seatLine(2)).toBe("2 of 6 seats left");
     expect(seatLine(6)).toBe("6 of 6 seats left");
     expect(buildSaturdayHall([], true).every((table) => table.placed === 0 && table.seatsLeft === 6)).toBe(true);
+  });
+
+  it("subtracts pending holds from the seats a player sees", () => {
+    expect(seatsLeftFromPlaced(4, 2)).toBe(0);
+    expect(seatsLeftFromPlaced(1, 1)).toBe(4);
+    expect(seatsLeftFromPlaced(0, 7)).toBe(0);
+    const hall = buildSaturdayHall(
+      [{ id: "one", name: "CCC", timeslotId: "evening", startsOn: "2027-01-09", placed: 2 }],
+      true,
+      [{ timeslotId: "evening", startsOn: "2027-01-09", pending: 4 }],
+    );
+    const evening = hall.find((table) => table.key === "evening:2027-01-09");
+    expect(evening?.placed).toBe(2);
+    expect(evening?.seatsLeft).toBe(0);
+    expect(tableRequest(evening?.seatsLeft ?? 6, false)).toBe("waitlist");
   });
 
   it("keeps a full table selectable as a waitlist, and asks staff for a pair on one seat", () => {
