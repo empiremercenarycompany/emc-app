@@ -11,7 +11,7 @@ import { cohortAdventure, cohortBeginsLine, embeddedTitle, postedSessionLine } f
 import { calendarBlocks, nextSessionBlock, PLAYER_SCHEDULE_NOTE, type CalendarBlock, type SessionFocus } from "@/lib/rules/calendar";
 import { COMPANY_ZONE, calendarDate, formatDate, formatMuster, parseDate } from "@/lib/rules/dates";
 import { attendanceOpen, nextPostedSession, nextSessionCopy } from "@/lib/rules/table-sessions";
-import { CATCHUP_PER_POOL_CAP, CATCHUP_START_WEEK, CATCHUP_WEEKLY_CAP, PER_POOL_WEEKLY_CAP, SESSION_FREE_POINTS, WEEKLY_CAP } from "@/lib/pacing-config";
+import { weeklyCapNotice } from "@/lib/pacing-config";
 import { SaturdayHall } from "@/components/saturday-hall";
 import { setSquadTable } from "@/lib/actions/staff";
 import { SCHEDULE_PRICE_COPY } from "@/lib/rules/public-copy";
@@ -148,6 +148,7 @@ export default async function SchedulePage() {
         today,
       );
   const cohort = cohortAdventure(adventureRows ?? [], viewer.config?.cohort_start ?? null);
+  const capNotice = weeklyCapNotice(Boolean(viewer.userId));
   return (
     <Page tour="schedule" title="Schedule" lede="Sessions are every other Saturday. An off-week still lets you record work.">
       {setup ? <Notice>{setup}</Notice> : null}
@@ -242,11 +243,7 @@ export default async function SchedulePage() {
         )}
       </Panel>
       <Panel title="Each week">
-        <p>
-          Each week, {WEEKLY_CAP} can count, and {PER_POOL_WEEKLY_CAP} from one kind of work. From week {CATCHUP_START_WEEK},
-          someone behind pace can count {CATCHUP_WEEKLY_CAP}, and {CATCHUP_PER_POOL_CAP} from one kind. A session you
-          attend counts as {SESSION_FREE_POINTS} outside that.
-        </p>
+        {capNotice ? <p>{capNotice}</p> : null}
         <p className="text-mute">{SCHEDULE_PRICE_COPY}</p>
       </Panel>
       <Panel title="Table sessions">
