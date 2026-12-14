@@ -107,6 +107,16 @@ describe("rests, death, and origin text", () => {
     expect(normalizePlay({ exhaustion: 6 }).dead).toBe(true);
     expect(normalizePlay({ deathFailures: 3 }).dead).toBe(true);
     expect(normalizePlay({ exhaustion: 5 }).dead).toBe(false);
+    const play = normalizePlay({
+      conditions: ["Poisoned", "NotACondition", "blinded"],
+      featureUses: { second_wind: 1, "Bad Key": 3, ok: 2 },
+      currentHp: -4,
+      inspiration: "yes",
+    });
+    expect(play.conditions).toEqual(["poisoned", "blinded"]);
+    expect(play.featureUses).toEqual({ second_wind: 1, ok: 2 });
+    expect(play.currentHp).toBe(0);
+    expect(play.inspiration).toBe(false);
   });
 
   it("uses the 2024 alert, human, champion, and firearm lines", () => {

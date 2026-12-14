@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { utcDate, calendarDate, calendarDaysBetween } from "./dates";
-import { pointBuyCost, POINT_BUY_COSTS } from "./point-buy";
+import { pointBuyCost, POINT_BUY_COSTS, totalPointBuyCost } from "./point-buy";
 import { isValidStartingArray, scoresFromBonuses, type AbilityScores } from "./starting-array";
 import { checkSpend, poolOf, stepScore, type PoolBalances } from "./pools";
 import { defaultProgressionConfig } from "./config";
@@ -60,6 +60,8 @@ describe("point buy and the starting array", () => {
     expect(POINT_BUY_COSTS).toEqual({ 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 });
     expect(pointBuyCost(16)).toBeNull();
     expect(pointBuyCost(14)! - pointBuyCost(13)!).toBe(2);
+    expect(totalPointBuyCost([15, 15, 15, 8, 8, 8])).toBe(27);
+    expect(() => totalPointBuyCost([15, 16])).toThrow(/not on the point-buy table/);
   });
 
   it("accepts +2/+1 and three +1s on any abilities", () => {
@@ -152,6 +154,27 @@ describe("attribute pools", () => {
       pools: { physical: 2, constitution: 0, mental: 0, social: 0, free: 0 },
     });
     expect(short.ok).toBe(false);
+  });
+
+  it("covers a short pool from free and refuses when free is short", () => {
+    const covered = checkSpend({
+      from: baseScores,
+      to: { ...baseScores, strength: 9 },
+      pools: { physical: 0, constitution: 0, mental: 0, social: 0, free: 1 },
+    });
+    expect(covered.ok && covered.poolsAfter).toEqual({
+      physical: 0,
+      constitution: 0,
+      mental: 0,
+      social: 0,
+      free: 0,
+    });
+    const shortFree = checkSpend({
+      from: baseScores,
+      to: { ...baseScores, strength: 10 },
+      pools: { physical: 0, constitution: 0, mental: 0, social: 0, free: 1 },
+    });
+    expect(shortFree.ok).toBe(false);
   });
 
   it("lists the increases the current pools can buy", () => {
@@ -262,6 +285,8 @@ describe("first-adventure awards", () => {
     expect(goal({ alreadyAwardedGoalIds: new Set(["g1"]) })).toBe(0);
     expect(goal({ completedOn: utcDate(2026, 10, 10) })).toBe(0);
     expect(goal({ completedOn: utcDate(2026, 10, 11), goalPointsAlreadyInSession: 1 })).toBe(1);
+    expect(goal({ weekAlready: 4, goalPointsAlreadyInSession: 0 })).toBe(0);
+    expect(goal({ weekAlready: 3, goalPointsAlreadyInSession: 0 })).toBe(1);
   });
 
   it("lets a published schedule replace the cadence", () => {
