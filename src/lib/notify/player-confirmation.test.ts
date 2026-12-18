@@ -3,6 +3,7 @@ import { johnChoices } from "@/config/johnChoices";
 import {
   CONFIRMATION_WAIVER_PARAGRAPH,
   confirmationFirstName,
+  confirmationForEnlist,
   renderPlayerConfirmation,
   type PlayerConfirmationInput,
 } from "./player-confirmation-template";
@@ -65,6 +66,34 @@ describe("player confirmation template", () => {
     expect(confirmationFirstName("Ada")).toBe("Ada");
     expect(confirmationFirstName("  ")).toBe("Recruit");
     expect(confirmationFirstName("recruit@example.test")).toBe("Recruit");
+  });
+
+  it("names the friend on the enlistment letter only when the player is bringing one", () => {
+    const named = confirmationForEnlist({
+      displayName: "Ada",
+      trainingSlot: "9 AM–12 PM",
+      ageBand: "18_plus",
+      email: "ada@example.test",
+      gymMember: "not_yet",
+      signupSrc: null,
+      withFriend: true,
+      friendName: "  A friend  ",
+    });
+    expect(named.friendName).toBe("A friend");
+    expect(named.firstName).toBe("Ada");
+    expect(renderPlayerConfirmation(named).text).toContain("You're signing up as Shieldmates with A friend.");
+    const alone = confirmationForEnlist({
+      displayName: "box@example.test",
+      trainingSlot: "9 AM–12 PM",
+      ageBand: "18_plus",
+      email: "box@example.test",
+      gymMember: null,
+      signupSrc: null,
+      withFriend: false,
+      friendName: "A friend",
+    });
+    expect(alone.friendName).toBeNull();
+    expect(alone.firstName).toBe("Recruit");
   });
 
   it("uses the named Shieldmate block, and the next-slot line only when that flag is flipped", () => {

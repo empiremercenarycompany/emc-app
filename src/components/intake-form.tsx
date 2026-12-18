@@ -117,6 +117,9 @@ export function IntakeForm({
         return;
       }
       const draft = JSON.parse(raw) as {
+        dnd?: string;
+        gym?: string;
+        goals?: string[];
         age?: string;
         gymMember?: string;
         membershipNumber?: string;
@@ -126,6 +129,11 @@ export function IntakeForm({
         friendName?: string;
         writNumber?: string;
       };
+      if (draft.dnd === "never" || draft.dnd === "a_few" || draft.dnd === "lots") setDnd(draft.dnd);
+      if (draft.gym === "new" || draft.gym === "some" || draft.gym === "regular") setGym(draft.gym);
+      if (Array.isArray(draft.goals) && draft.goals.every((goal) => typeof goal === "string")) {
+        setGoals(draft.goals.filter((goal) => goal.trim()).slice(0, 8));
+      }
       if (draft.age) setAge(draft.age);
       if (draft.gymMember === "current" || draft.gymMember === "former" || draft.gymMember === "not_yet") {
         setGymMember(draft.gymMember);
@@ -146,9 +154,37 @@ export function IntakeForm({
     if (!draftReady || initial) return;
     window.localStorage.setItem(
       "emc-intake-draft",
-      JSON.stringify({ age, gymMember, membershipNumber, selectedKey, secondKey, withFriend, friendName, writNumber, signupSrc }),
+      JSON.stringify({
+        dnd,
+        gym,
+        goals,
+        age,
+        gymMember,
+        membershipNumber,
+        selectedKey,
+        secondKey,
+        withFriend,
+        friendName,
+        writNumber,
+        signupSrc,
+      }),
     );
-  }, [draftReady, initial, age, gymMember, membershipNumber, selectedKey, secondKey, withFriend, friendName, writNumber, signupSrc]);
+  }, [
+    draftReady,
+    initial,
+    dnd,
+    gym,
+    goals,
+    age,
+    gymMember,
+    membershipNumber,
+    selectedKey,
+    secondKey,
+    withFriend,
+    friendName,
+    writNumber,
+    signupSrc,
+  ]);
 
   function toggleGoal(goal: string) {
     setGoals((current) => (current.includes(goal) ? current.filter((item) => item !== goal) : [...current, goal]));

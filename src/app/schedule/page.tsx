@@ -320,17 +320,27 @@ export default async function SchedulePage() {
       {isStaff(viewer.role) ? (
         <Panel title="Staff">
           <p>The Build stops at {viewer.config?.point_buy_budget ?? 27}.</p>
-          <ResultForm action={setCohortStart} submit="Set cohort start">
-            <input type="date" name="start" required />
+          <ResultForm action={setCohortStart} submit="Set cohort start" confirmStep>
+            <label>
+              Cohort start
+              <input type="date" name="start" required />
+            </label>
           </ResultForm>
-          <ResultForm action={setCohortSession} submit="Save window">
-            <input name="number" required inputMode="numeric" placeholder="Session number" />
-            <input type="date" name="start" required />
-            <input type="date" name="end" required />
+          <ResultForm action={setCohortSession} submit="Save window" confirmStep>
+            <label>
+              Session number
+              <input name="number" required inputMode="numeric" aria-label="Session number" />
+            </label>
+            <label>
+              Window start
+              <input type="date" name="start" required />
+            </label>
+            <label>
+              Window end
+              <input type="date" name="end" required />
+            </label>
           </ResultForm>
-          <ResultForm action={clearSessions} submit="Clear windows" secondary>
-            <input type="hidden" name="confirm" value="yes" />
-          </ResultForm>
+          <ResultForm action={clearSessions} submit="Clear windows" secondary confirmStep />
           <ResultForm action={awardBuff} submit="Award buff">
             <select name="character_id" required defaultValue="">
               <option value="" disabled>

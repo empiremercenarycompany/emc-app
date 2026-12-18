@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { actionClient, dbError } from "@/lib/action-client";
 import { noticeFields, type SignupRecord } from "@/lib/notify/signup-fields";
-import { confirmationFirstName } from "@/lib/notify/player-confirmation-template";
+import { confirmationForEnlist } from "@/lib/notify/player-confirmation-template";
 import { displaySlot, dndLabel, enlistError, gymLabel, intakeError, isAgeBand } from "@/lib/rules/intake";
 import { normalizeTimeslotId, requestPhrase, tableLabel } from "@/lib/rules/saturday-tables";
 import { gymMemberLabel, membershipNumberError, normalizeMembershipNumber, parseGymMember, isGameGridSrc } from "@/lib/rules/public-copy";
@@ -135,14 +135,16 @@ export async function saveIntake(formData: FormData): Promise<ActionResult> {
     });
     if (waiting) record.trainingSlot = "Teen waitlist";
     const enlistNotice = noticeFields(record);
-    const confirmation = {
-      firstName: confirmationFirstName(record.displayName),
-      preferredSlot: record.trainingSlot,
+    const confirmation = confirmationForEnlist({
+      displayName: record.displayName,
+      trainingSlot: record.trainingSlot,
       ageBand: age,
       email: record.email,
       gymMember,
       signupSrc,
-    };
+      withFriend,
+      friendName,
+    });
     after(async () => {
       try {
         const { sendStaffNotice } = await import("@/lib/notify/staff-notice");

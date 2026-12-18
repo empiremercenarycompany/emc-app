@@ -3,6 +3,7 @@ import { openBillingPortal } from "@/lib/billing/checkout";
 import { appOrigin } from "@/lib/billing/origin";
 import { loadOwnBilling } from "@/lib/billing/own-billing";
 import { getStripe, safeBillingMessage } from "@/lib/billing/stripe";
+import { safeNextPath } from "@/lib/auth-next";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -14,7 +15,10 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   if (!supabase) return back("unavailable");
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.redirect(new URL("/sign-in", origin), 303);
+  if (!auth.user) {
+    const next = encodeURIComponent(safeNextPath("/profile"));
+    return NextResponse.redirect(new URL(`/sign-in?next=${next}`, origin), 303);
+  }
 
   const stripe = getStripe();
   if (!stripe) return back("unavailable");

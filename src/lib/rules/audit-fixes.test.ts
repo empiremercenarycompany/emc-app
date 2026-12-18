@@ -36,4 +36,14 @@ describe("audit fixes", () => {
     expect(read("src/lib/actions/muster.ts")).toContain('formData.get("confirm")');
     expect(read("src/lib/actions/membership.ts")).toContain("Confirm the email first.");
   });
+
+  it("counts pending holds before it accepts a waitlist", () => {
+    const sql = read("supabase/migrations/20261214120000_intake_counts_pending_seats.sql");
+    expect(sql).toContain("NOT APPLIED");
+    expect(sql).toContain("saturday_slot_open_raw");
+    expect(sql).not.toContain("6 - coalesce(v_placed, 0)");
+    expect(read("src/lib/actions/staff.ts")).toContain('formData.get("confirm") === "yes"');
+    expect(read("src/app/schedule/page.tsx")).toContain("confirmStep");
+    expect(read("src/app/schedule/page.tsx")).not.toContain('name="confirm" value="yes"');
+  });
 });

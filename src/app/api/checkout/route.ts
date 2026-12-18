@@ -8,6 +8,7 @@ import { checkoutOffer } from "@/lib/billing/checkout-offer";
 import { PriceConfigError } from "@/lib/billing/price";
 import { confirmedShieldmatePair } from "@/lib/billing/shieldmate-pair";
 import { getStripe, isStripeCheckoutUrl, safeBillingMessage } from "@/lib/billing/stripe";
+import { safeNextPath } from "@/lib/auth-next";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -21,7 +22,10 @@ export async function POST(request: Request) {
   if (!supabase) return back("unavailable");
   const { data: auth } = await supabase.auth.getUser();
   const user = auth.user;
-  if (!user) return NextResponse.redirect(new URL("/sign-in", origin), 303);
+  if (!user) {
+    const next = encodeURIComponent(safeNextPath("/profile"));
+    return NextResponse.redirect(new URL(`/sign-in?next=${next}`, origin), 303);
+  }
 
   const stripe = getStripe();
   if (!stripe) return back("unavailable");
