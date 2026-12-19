@@ -36,7 +36,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "barracks",
     show: "This is the Barracks, the yard you walk into first. Your week, your squad, the next muster, and whatever the Company posted, all on this board. On a first visit we even laid out three cards, because I like a recruit who knows where to put their feet.",
     why: "If something is due this week, it shows up here. You shouldn't have to hunt through the hall for the next thing that needs you.",
-    how: "Tap Barracks on the bottom bar, or the Company mark at the top. New and signed in, with no character yet? Start with Fill Out Recruitment Papers. After that: File your check-in, or Record work. Train is on the bottom bar when you want the workout rooms. And look for Tell us about you. That desk is easy to miss, and I'll take you there next. Some notices, missions, and book notes only appear once there's something to show. An empty board isn't broken.",
+    how: "The bottom bar is Barracks, Train, Missions, Goals, and Character. Tap Barracks, or the Company mark at the top. New and signed in, with no character yet? Start with Fill Out Recruitment Papers. After that, tap Train to record a workout, or open Friday check-in from the Train tabs. And look for Tell us about you. That desk is easy to miss, and I'll take you there next. Some notices, missions, and book notes only appear once there's something to show. An empty board isn't broken.",
   },
   {
     id: "recruitment",
@@ -63,7 +63,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "wayfinding",
     show: "Two little tools in the corner: the Menu, and the question mark. The Menu is how you reach the rooms that aren't on the bottom bar. The ? turns on Explain words, company speech, translated. And if something in the hall bothers you, you can talk back. I like a system that allows that.",
     why: "You shouldn't need to already speak our language, or to memorize where every door is.",
-    how: "Tap the Menu at the top right. You'll see Play, Train, Company, and Profile. Tap ? to turn Explain words on. Outlined words open a plain meaning, or open the Codex from the banner. For a note, tap Feedback, or Send feedback in the Menu. Write the note, leave out phone numbers and addresses, and send it. Staff can read it.",
+    how: "The bottom bar is Barracks, Train, Missions, Goals, and Character. Tap Train when you want to record a workout. Tap the Menu at the top right for the other rooms. You'll see Play, Train, Company, and Profile. Codex is under Company. Tap ? to turn Explain words on. Outlined words open a plain meaning, or open the Codex from the banner. For a note, tap Feedback, or Send feedback in the Menu. Write the note, leave out phone numbers and addresses, and send it. Staff can read it.",
   },
   {
     id: "character",
@@ -90,7 +90,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "progress",
     show: "Progress is where your growth lives. What's ready to assign, what you can raise, and under Record of changes, the honest history of the work you did. We kept this clean on purpose. Nothing here spends itself while you're not looking.",
     why: "You can see what your week actually did for your character. A DM or trainer confirms the change before it locks. You choose every increase.",
-    how: "On Character, open the Progress tab. Growth ready shows what workouts, sleep and food, mind, people, and attendance have earned. When an increase is ready, tap Raise and pick the ability. Record of changes lists each entry underneath. Target scores and your personal notes are on this tab too.",
+    how: "On Character, open the Progress tab. Growth ready shows what workouts, sleep and food, mind, people, and attendance have earned. Record those workouts from Train on the bottom bar. When an increase is ready, tap Raise and pick the ability. Record of changes lists each entry underneath. Target scores and your personal notes are on this tab too.",
   },
   {
     id: "goals",
@@ -99,16 +99,16 @@ export const TOUR_STOPS: TourStop[] = [
     target: "goals",
     show: "Goals are the work of the Company. Sleep, meals, a mental aim, a social one, written down, with a shape, not just a hope. Plain on purpose. Fancy boards get ignored.",
     why: "A written goal is easier to keep, and it's what feeds that part of your character's growth. A vague \"I studied\" gives us nothing I can use.",
-    how: "Goals is on the bottom bar, or Open goals from the Barracks. Choose your Constitution habit, then Log this week. Add a mental goal or a Charisma goal, answer each part so the goal says what you will do, how you will know, and the day it is due, and mark it Done when you meet it. Longer goals show up here later, when you're ready for them.",
+    how: "Goals is on the bottom bar, or Open goals from the Barracks. Workouts this week lists the work you already recorded in Train. Friday check-in uses that same count, so you do not enter it twice. Choose your Constitution habit. If that habit is Do the cardio, a cardio log in Train marks the week. Sleep and meal prep still use Log this week. Add a mental goal or a Charisma goal, answer each part so the goal says what you will do, how you will know, and the day it is due, and mark it Done when you meet it. Longer goals show up here later, when you're ready for them.",
   },
   {
     id: "work",
     title: "Work",
     route: "/work",
     target: "work",
-    show: "The work room. You tell us what you did, in plain words, a lift, a run, a stretch, or one of the Company's drills. Your coach seals that Growth at Saturday's table. I like a room that trusts ordinary speech.",
-    why: "The kind of work decides which ability that growth can raise. You don't have to know the numbers. Your coach and the staff handle that part.",
-    how: "Train is on the bottom bar, and it opens Work. Or tap Record work from the Barracks. The tabs along the top switch to Journal, Check-in, and Library. Write what you did, choose the kind: Lifting and strength, Mobility and sports, or Cardio and conditioning. Set the date, tap Record work. Or open Company drills, pick your equipment, and Record this drill. Recent logs show Waiting or Confirmed. If no drills are listed, they haven't been posted for you yet.",
+    show: "Tap Train on the bottom bar. Work opens first. Write what you did, choose the kind, set the date, and tap Record work. Your coach seals that Growth at Saturday's table.",
+    why: "The kind of work decides which ability that growth can raise. The log also counts on Goals and Friday check-in, so you do not enter it twice.",
+    how: "Tap Train. Work is the first tab. In What you did, write the lift, run, or stretch. Choose Lifting and strength, Mobility and sports, or Cardio and conditioning. Set the date. Tap Record work. After it saves, the note shows this week's workout count. Goals lists that count, and Friday check-in uses it. If your Constitution goal is Do the cardio, a cardio log marks that goal for the week. Journal, Check-in, and Library sit on the tabs along the top. Or open Company drills, pick your equipment, and Record this drill. Recent logs show Waiting or Confirmed.",
   },
   {
     id: "journal",
@@ -117,7 +117,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "journal",
     show: "The Journal is workout programming from a coach, not a blank page. Your coach posts the approved list. You build the workout, then record what you actually did. This is one I'm proud of. It keeps the plan honest.",
     why: "You're not inventing a plan from nothing, and you're not stuck with a plan you can't run.",
-    how: "Train is on the bottom bar. Tap Journal along the top. Choose a List, name the workout, and tap or drag exercises from Approved into Your workout. Set targets, Save workout, then Record Work. Let my squad see my lifts stays off unless you turn it on. If you see no lists yet, your coach hasn't posted them. The room isn't broken.",
+    how: "Tap Train on the bottom bar. Tap Journal along the top. Choose a List, name the workout, and tap or drag exercises from Approved into Your workout. Set targets, Save workout, then Record Work. That session counts with this week's workouts on Goals and on Friday check-in. Let my squad see my lifts stays off unless you turn it on. If you see no lists yet, your coach hasn't posted them. The room isn't broken.",
   },
   {
     id: "library",
@@ -126,7 +126,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "library",
     show: "The Library holds the Company's drills, each written three ways: gym, lighter, and home. We wanted you to have a version you can actually do, wherever you are.",
     why: "If you're not in the full gym, you still have a drill that counts. You pick the version that matches the room you're in.",
-    how: "Train is on the bottom bar. Tap Library along the top. Browse the cards. To log that you did one, take it to Work and record the drill there. If the Library is empty, the drills haven't been posted yet.",
+    how: "Tap Train on the bottom bar. Tap Library along the top. Browse the cards. To log that you did one, tap Work along the top and record the drill there. If the Library is empty, the drills haven't been posted yet.",
   },
   {
     id: "check-in",
@@ -135,7 +135,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "check-in",
     show: "Friday check-in. About a minute. It asks about the goals you have set.",
     why: "Nobody grades you. It helps your coach support your goals.",
-    how: "One minute on Friday. Train is on the bottom bar. Tap Check-in along the top. File it by 11:59 PM. The table uses I'm here, which is not this desk.",
+    how: "One minute on Friday. Tap Train on the bottom bar, then Check-in along the top. The workouts you already recorded this week fill the session count. Answer the goals you have set. File it by 11:59 PM. The table uses I'm here, which is not this desk.",
   },
   {
     id: "schedule",
@@ -215,7 +215,7 @@ export const TOUR_STOPS: TourStop[] = [
     route: "/",
     target: null,
     lines: [
-      "That's the hall. You won't need every room today. Start with your papers, your time, don't skip About you, and this week's check-in. Look low on your character page for Shieldmate if you came with a friend. The rest will still be here.",
+      "That's the hall. You won't need every room today. Start with your papers, your time, don't skip About you, tap Train to record a workout, and file this week's check-in. Look low on your character page for Shieldmate if you came with a friend. The rest will still be here.",
       "If a word looks like company speech, tap the ?. If something's off, send feedback. I'll be around. Go on. Make me look like I briefed you properly.",
       "Build Your Legend. Become the Hero.",
     ],

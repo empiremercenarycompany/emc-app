@@ -154,9 +154,20 @@ describe("tour copy locks", () => {
     expect(byId.schedule?.show).toContain("A gap marked Off-week still lets you record work.");
     expect(byId.wayfinding?.how).toContain("Staff can read it.");
     expect(byId.progress?.why).toContain("A DM or trainer confirms the change before it locks.");
-    expect(byId.work?.how).toContain("Train is on the bottom bar");
+    expect(byId.barracks?.how).toContain("The bottom bar is Barracks, Train, Missions, Goals, and Character.");
+    expect(byId.wayfinding?.how).toContain("Tap Train when you want to record a workout.");
+    expect(byId.work?.show).toContain("Tap Train on the bottom bar. Work opens first.");
+    expect(byId.work?.show).toContain("tap Record work.");
+    expect(byId.work?.how).toContain("Tap Train. Work is the first tab.");
+    expect(byId.work?.why).toContain("you do not enter it twice.");
+    expect(byId.goals?.how).toContain("Workouts this week lists the work you already recorded in Train.");
+    expect(byId["check-in"]?.how).toContain("The workouts you already recorded this week fill the session count.");
+    expect(byId.journal?.how).toContain("Tap Train on the bottom bar. Tap Journal along the top.");
+    expect(byId.library?.how).toContain("Tap Train on the bottom bar. Tap Library along the top.");
     expect(byId.codex?.how).toContain("Open the Menu, then Company, then Codex.");
     expect(byId.codex?.how).not.toContain("Codex is on the bottom bar");
+    expect(spoken).not.toContain("Menu, then Train, then Work");
+    expect(spoken).not.toContain("Codex is on the bottom bar");
   });
 
   it("does not carry em dashes, pride outside the two lines, or locked-out words", () => {

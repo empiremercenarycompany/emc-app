@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actionClient, asImpact, dbError } from "@/lib/action-client";
+import { withWorkoutGoalProgress } from "@/lib/workout-goal-progress";
 import type { ActionResult } from "@/lib/types";
 
 export async function saveExercise(formData: FormData): Promise<ActionResult> {
@@ -79,7 +80,14 @@ export async function logLifting(payload: {
   revalidatePath("/character");
   revalidatePath("/");
   revalidatePath("/squad");
-  return { impact: asImpact(data) };
+  revalidatePath("/goals");
+  revalidatePath("/work");
+  revalidatePath("/check-in");
+  const impact = await withWorkoutGoalProgress(supabase, asImpact(data), {
+    type: "strength",
+    bankPool: "physical",
+  });
+  return { impact };
 }
 
 export async function flagExercise(formData: FormData): Promise<ActionResult> {

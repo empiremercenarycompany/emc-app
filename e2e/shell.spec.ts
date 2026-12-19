@@ -340,6 +340,9 @@ test("goals stays closed until a player opens a sheet", async ({ page }) => {
   await page.goto("/goals");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Goals" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Workouts this week" })).toBeVisible();
+  await expect(page.getByText("No workouts logged this week yet.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Train" })).toHaveAttribute("href", "/work");
 });
 
 test("feedback opens from the button and from the menu", async ({ page }) => {

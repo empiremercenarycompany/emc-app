@@ -3279,14 +3279,14 @@ html[data-theme="dark"] .hall-row {
   left: 0.75rem;
   right: 0.75rem;
   bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px));
-  max-height: min(46dvh, 24rem);
+  max-height: min(58dvh, 30rem);
 }
 
 .tour-card[data-dock="top"] {
   left: 0.75rem;
   right: 0.75rem;
   top: 4.75rem;
-  max-height: min(46dvh, 24rem);
+  max-height: min(58dvh, 30rem);
 }
 
 .tour-card[data-dock="center"] {

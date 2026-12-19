@@ -152,6 +152,10 @@ export type Impact = {
     current_value?: number;
     target_value?: number | null;
   } | null;
+  /** Workouts logged in the current company week, after a Train log. */
+  week_workouts?: number;
+  /** Player line that the week's Goals and Friday check-in picked up the log. */
+  goal_note?: string;
 };
 
 export type ActionResult =
