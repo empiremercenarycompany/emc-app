@@ -50,6 +50,7 @@ const PLAYER_COPY = [
   "src/components/journal-builder.tsx",
   "src/components/sign-in-form.tsx",
   "src/components/nav.tsx",
+  "src/components/train-nav.tsx",
   "src/components/character-sheet.tsx",
   "src/components/npc-form.tsx",
   "src/components/dice-roller.tsx",

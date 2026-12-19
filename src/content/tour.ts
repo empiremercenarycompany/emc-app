@@ -36,7 +36,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "barracks",
     show: "This is the Barracks, the yard you walk into first. Your week, your squad, the next muster, and whatever the Company posted, all on this board. On a first visit we even laid out three cards, because I like a recruit who knows where to put their feet.",
     why: "If something is due this week, it shows up here. You shouldn't have to hunt through the hall for the next thing that needs you.",
-    how: "Tap Barracks on the bottom bar, or the Company mark at the top. New and signed in, with no character yet? Start with Fill Out Recruitment Papers. After that: File your check-in, or Record work. And look for Tell us about you. That desk is easy to miss, and I'll take you there next. Some notices, missions, and book notes only appear once there's something to show. An empty board isn't broken.",
+    how: "Tap Barracks on the bottom bar, or the Company mark at the top. New and signed in, with no character yet? Start with Fill Out Recruitment Papers. After that: File your check-in, or Record work. Train is on the bottom bar when you want the workout rooms. And look for Tell us about you. That desk is easy to miss, and I'll take you there next. Some notices, missions, and book notes only appear once there's something to show. An empty board isn't broken.",
   },
   {
     id: "recruitment",
@@ -108,7 +108,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "work",
     show: "The work room. You tell us what you did, in plain words, a lift, a run, a stretch, or one of the Company's drills. Your coach seals that Growth at Saturday's table. I like a room that trusts ordinary speech.",
     why: "The kind of work decides which ability that growth can raise. You don't have to know the numbers. Your coach and the staff handle that part.",
-    how: "Menu, then Train, then Work, or Record work from the Barracks. Write what you did, choose the kind: Lifting and strength, Mobility and sports, or Cardio and conditioning. Set the date, tap Record work. Or open Company drills, pick your equipment, and Record this drill. Recent logs show Waiting or Confirmed. If no drills are listed, they haven't been posted for you yet.",
+    how: "Train is on the bottom bar, and it opens Work. Or tap Record work from the Barracks. The tabs along the top switch to Journal, Check-in, and Library. Write what you did, choose the kind: Lifting and strength, Mobility and sports, or Cardio and conditioning. Set the date, tap Record work. Or open Company drills, pick your equipment, and Record this drill. Recent logs show Waiting or Confirmed. If no drills are listed, they haven't been posted for you yet.",
   },
   {
     id: "journal",
@@ -117,7 +117,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "journal",
     show: "The Journal is workout programming from a coach, not a blank page. Your coach posts the approved list. You build the workout, then record what you actually did. This is one I'm proud of. It keeps the plan honest.",
     why: "You're not inventing a plan from nothing, and you're not stuck with a plan you can't run.",
-    how: "Menu, then Train, then Journal. Choose a List, name the workout, and tap or drag exercises from Approved into Your workout. Set targets, Save workout, then Record Work. Let my squad see my lifts stays off unless you turn it on. If you see no lists yet, your coach hasn't posted them. The room isn't broken.",
+    how: "Train is on the bottom bar. Tap Journal along the top. Choose a List, name the workout, and tap or drag exercises from Approved into Your workout. Set targets, Save workout, then Record Work. Let my squad see my lifts stays off unless you turn it on. If you see no lists yet, your coach hasn't posted them. The room isn't broken.",
   },
   {
     id: "library",
@@ -126,7 +126,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "library",
     show: "The Library holds the Company's drills, each written three ways: gym, lighter, and home. We wanted you to have a version you can actually do, wherever you are.",
     why: "If you're not in the full gym, you still have a drill that counts. You pick the version that matches the room you're in.",
-    how: "Menu, then Company, then Library. Browse the cards. To log that you did one, take it to Work and record the drill there. If the Library is empty, the drills haven't been posted yet.",
+    how: "Train is on the bottom bar. Tap Library along the top. Browse the cards. To log that you did one, take it to Work and record the drill there. If the Library is empty, the drills haven't been posted yet.",
   },
   {
     id: "check-in",
@@ -135,7 +135,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "check-in",
     show: "Friday check-in. About a minute. It asks about the goals you have set.",
     why: "Nobody grades you. It helps your coach support your goals.",
-    how: "One minute on Friday. Menu, then Train, then Friday check-in. File it by 11:59 PM. The table uses I'm here, which is not this desk.",
+    how: "One minute on Friday. Train is on the bottom bar. Tap Check-in along the top. File it by 11:59 PM. The table uses I'm here, which is not this desk.",
   },
   {
     id: "schedule",
@@ -180,7 +180,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "codex",
     show: "The Codex is every word in the app, explained in plain language. The game, the gym, and how the Company works. The ? in the header is the same help, wherever you are. Nobody here has to pretend they know what a saving throw is.",
     why: "A new recruit should be able to tap a word and get a meaning, not a lecture.",
-    how: "Codex is on the bottom bar. Search, try HP or set, or start with the New here? entries: Your six abilities, How a week works, and Gym words, no judgment. Help & FAQ in the Menu opens this same book. The FAQ page is still waiting on answers, so use the glossary and the ? for now.",
+    how: "Open the Menu, then Company, then Codex. Search, try HP or set, or start with the New here? entries: Your six abilities, How a week works, and Gym words, no judgment. Help & FAQ in the Menu opens this same book. The FAQ page is still waiting on answers, so use the glossary and the ? for now.",
   },
   {
     id: "dice",

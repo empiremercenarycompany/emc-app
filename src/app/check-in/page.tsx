@@ -10,6 +10,7 @@ import { CLEARANCE_LADDER, clearanceRank, PILLAR_INTERVAL, PILLAR_NAME } from "@
 import { parseDate } from "@/lib/rules/dates";
 import { isStaff } from "@/lib/types";
 import { SirathNewRows } from "@/components/sirath/new-rows";
+import { TrainNav } from "@/components/train-nav";
 import { loadSirathView } from "@/lib/sirath/load";
 
 export default async function CheckInPage({
@@ -62,7 +63,7 @@ export default async function CheckInPage({
   const rank = clearanceRank(companyWeek);
 
   return (
-    <Page hero tour="check-in" mark={false} title={CHECKIN_TITLE} lede={CHECKIN_WEEKDAY_LEDE}>
+    <Page hero tour="check-in" mark={false} title={CHECKIN_TITLE} lede={CHECKIN_WEEKDAY_LEDE} leading={<TrainNav />}>
       <SirathNewRows view={sirath} as={params.as} />
       <p className="span-all text-center">Nobody grades you. It helps your coach support your goals.</p>
       {setup ? <Notice>{setup}</Notice> : null}

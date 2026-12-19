@@ -3,6 +3,7 @@ import { Choice } from "@/components/choice";
 import { SignInPrompt } from "@/components/sign-in-prompt";
 import { ResultForm } from "@/components/result-form";
 import { JournalBuilder, type MenuExercise } from "@/components/journal-builder";
+import { TrainNav } from "@/components/train-nav";
 import { Notice, Page, Panel } from "@/components/ui";
 import { assignTemplate, flagExercise, saveExercise, savePool, saveTemplate } from "@/lib/actions/journal";
 import { loadViewer, setupMessage } from "@/lib/company";
@@ -120,7 +121,7 @@ export default async function JournalPage() {
       : [];
 
   return (
-    <Page inWorld tour="journal" title="Journal" lede="Approved exercises only. Drag or tap to build the list, then record the session.">
+    <Page inWorld tour="journal" title="Journal" lede="Approved exercises only. Drag or tap to build the list, then record the session." leading={<TrainNav />}>
       {setup ? <Notice>{setup}</Notice> : null}
       <Panel title="Also on paper">
         <p>Sleep and cardio are this week&apos;s Constitution goal.</p>

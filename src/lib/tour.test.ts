@@ -154,6 +154,9 @@ describe("tour copy locks", () => {
     expect(byId.schedule?.show).toContain("A gap marked Off-week still lets you record work.");
     expect(byId.wayfinding?.how).toContain("Staff can read it.");
     expect(byId.progress?.why).toContain("A DM or trainer confirms the change before it locks.");
+    expect(byId.work?.how).toContain("Train is on the bottom bar");
+    expect(byId.codex?.how).toContain("Open the Menu, then Company, then Codex.");
+    expect(byId.codex?.how).not.toContain("Codex is on the bottom bar");
   });
 
   it("does not carry em dashes, pride outside the two lines, or locked-out words", () => {
