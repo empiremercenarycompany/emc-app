@@ -7,9 +7,11 @@ import { createClient } from "@/lib/supabase/server";
 import { companyWeekNumber } from "@/lib/rules/calendar";
 import { CHECKIN_TITLE, CHECKIN_WEEKDAY_LEDE } from "@/lib/rules/checkin-week";
 import { CLEARANCE_LADDER, clearanceRank, PILLAR_INTERVAL, PILLAR_NAME } from "@/lib/rules/clearance";
-import { parseDate } from "@/lib/rules/dates";
+import { currentWeekEnd, currentWeekStart, parseDate } from "@/lib/rules/dates";
+import { weekWorkoutCount } from "@/lib/rules/week-workouts";
 import { isStaff } from "@/lib/types";
 import { SirathNewRows } from "@/components/sirath/new-rows";
+import { TrainNav } from "@/components/train-nav";
 import { loadSirathView } from "@/lib/sirath/load";
 
 export default async function CheckInPage({
@@ -55,6 +57,20 @@ export default async function CheckInPage({
       category: goal.category as CheckinGoal["category"],
       title: String(goal.title),
     }));
+  const weekStart = currentWeekStart(viewer.today);
+  const weekEnd = currentWeekEnd(viewer.today);
+  const weekLogs =
+    supabase && viewer.character
+      ? (
+          await supabase
+            .from("workout_logs")
+            .select("date")
+            .eq("character_id", viewer.character.id)
+            .gte("date", weekStart)
+            .lte("date", weekEnd)
+        ).data
+      : [];
+  const loggedWorkouts = viewer.character ? weekWorkoutCount(weekLogs ?? [], viewer.today) : undefined;
   const companyWeek =
     viewer.today && viewer.config?.cohort_start
       ? companyWeekNumber(parseDate(viewer.today), parseDate(viewer.config.cohort_start))
@@ -62,7 +78,7 @@ export default async function CheckInPage({
   const rank = clearanceRank(companyWeek);
 
   return (
-    <Page hero tour="check-in" mark={false} title={CHECKIN_TITLE} lede={CHECKIN_WEEKDAY_LEDE}>
+    <Page hero tour="check-in" mark={false} title={CHECKIN_TITLE} lede={CHECKIN_WEEKDAY_LEDE} leading={<TrainNav />}>
       <SirathNewRows view={sirath} as={params.as} />
       <p className="span-all text-center">Nobody grades you. It helps your coach support your goals.</p>
       {setup ? <Notice>{setup}</Notice> : null}
@@ -73,7 +89,12 @@ export default async function CheckInPage({
       {viewer.userId && viewer.character ? (
         <Panel title="This week">
           <p className="text-mute">Squad {squadName ?? "No squad yet"}.</p>
-          <CheckInForm today={viewer.today ?? "2027-01-04"} staff={isStaff(viewer.role)} goals={checkinGoals} />
+          <CheckInForm
+            today={viewer.today ?? "2027-01-04"}
+            staff={isStaff(viewer.role)}
+            goals={checkinGoals}
+            loggedWorkouts={loggedWorkouts}
+          />
         </Panel>
       ) : null}
       <Panel title="Clearance">

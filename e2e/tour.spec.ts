@@ -54,6 +54,18 @@ test("a signed-out visit does not auto-start, and skip then replay works from th
   await expect(page.getByRole("button", { name: "Take the tour" })).toBeVisible();
 });
 
+test("the Work stop tells a recruit to tap Train and Record work", async ({ page }) => {
+  await page.goto("/");
+  await openTour(page);
+  await advanceTo(page, "Work");
+  const dialog = page.getByRole("dialog");
+  await expect(page).toHaveURL(/\/work$/, { timeout: 15_000 });
+  await expect(dialog.getByText("Tap Train on the bottom bar. Work opens first.")).toBeVisible();
+  await expect(dialog.getByText("Write what you did, choose the kind, set the date, and tap Record work.")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Train" })).toBeVisible();
+  await expect(page.locator("nav.tab-bar").getByRole("link", { name: "Train" })).toHaveAttribute("aria-current", "page");
+});
+
 test("larger text keeps the card on a phone screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { GrowthSlots } from "@/components/growth-slots";
 import { ResultForm } from "@/components/result-form";
 import { SignInPrompt } from "@/components/sign-in-prompt";
+import { TrainNav } from "@/components/train-nav";
 import { Notice, Page, Panel } from "@/components/ui";
 import { WorkKindFields } from "@/components/work-kind";
 import { logWorkout } from "@/lib/actions/activity";
@@ -49,7 +50,7 @@ export default async function WorkPage() {
       : [];
 
   return (
-      <Page tour="work" title="Work" lede="Record what you did. Your coach seals Growth at Saturday's table.">
+    <Page tour="work" title="Work" lede="Record what you did. Your coach seals Growth at Saturday's table." leading={<TrainNav />}>
       {setup ? <Notice>{setup}</Notice> : null}
       {viewer.character ? (
         <GrowthSlots

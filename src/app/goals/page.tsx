@@ -11,7 +11,8 @@ import {
   CON_GOAL_SCORE_MIN_DEFAULT,
 } from "@/lib/rules/constitution-goal";
 import { cmartRequired, parseCmartAnswers, visibleCmartDescription } from "@/lib/rules/cmart";
-import { currentWeekStart } from "@/lib/rules/dates";
+import { currentWeekEnd, currentWeekStart } from "@/lib/rules/dates";
+import { logsInCompanyWeek, type WeekWorkoutLog } from "@/lib/rules/week-workouts";
 import { isLogApprover } from "@/lib/types";
 
 const CATEGORIES = [
@@ -89,6 +90,20 @@ export default async function GoalsPage() {
   const buffs = (buffRows ?? [...GOAL_REWARD_BUFF_SEED]).map((row) => ({ id: row.id, name: row.name }));
   const rows = (goals ?? []) as GoalRow[];
   const weekStart = currentWeekStart(viewer.today);
+  const weekEnd = currentWeekEnd(viewer.today);
+  const weekLogs =
+    supabase && viewer.character
+      ? (
+          await supabase
+            .from("workout_logs")
+            .select("date, exercise, type")
+            .eq("character_id", viewer.character.id)
+            .gte("date", weekStart)
+            .lte("date", weekEnd)
+            .order("date", { ascending: false })
+        ).data
+      : [];
+  const workoutsThisWeek = logsInCompanyWeek((weekLogs ?? []) as WeekWorkoutLog[], viewer.today);
   const conWeek =
     supabase && viewer.character?.constitution_goal_id
       ? (
@@ -199,6 +214,7 @@ export default async function GoalsPage() {
         rewards={rewardViews}
         canRecord={isLogApprover(viewer.role)}
         buffs={buffs}
+        workoutsThisWeek={workoutsThisWeek}
       />
     </Page>
   );

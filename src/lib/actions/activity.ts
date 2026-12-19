@@ -14,6 +14,7 @@ import {
   readCmartAnswers,
 } from "@/lib/rules/cmart";
 import { duplicateGoalTitle } from "@/lib/rules/goal-title";
+import { withWorkoutGoalProgress } from "@/lib/workout-goal-progress";
 import type { ActionResult } from "@/lib/types";
 
 function touch() {
@@ -25,6 +26,7 @@ function touch() {
   revalidatePath("/squad");
   revalidatePath("/journal");
   revalidatePath("/trainer");
+  revalidatePath("/check-in");
 }
 
 export async function logWorkout(formData: FormData): Promise<ActionResult> {
@@ -60,7 +62,12 @@ export async function logWorkout(formData: FormData): Promise<ActionResult> {
   const message = dbError(rpcError);
   if (message) return { error: message };
   touch();
-  return { impact: asImpact(data) };
+  const impact = await withWorkoutGoalProgress(supabase, asImpact(data), {
+    type: payload.type ?? null,
+    bankPool: payload.bank_pool ?? null,
+    libraryWorkoutId: payload.library_workout_id ?? null,
+  });
+  return { impact };
 }
 
 export async function logGoal(formData: FormData): Promise<ActionResult> {

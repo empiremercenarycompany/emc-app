@@ -3,6 +3,7 @@ import { Choice } from "@/components/choice";
 import { EmptyState } from "@/components/empty-state";
 import { SignInPrompt } from "@/components/sign-in-prompt";
 import { ResultForm } from "@/components/result-form";
+import { TrainNav } from "@/components/train-nav";
 import { Notice, Page, Panel } from "@/components/ui";
 import { saveDrill, setPublished } from "@/lib/actions/library";
 import { loadViewer, setupMessage } from "@/lib/company";
@@ -27,7 +28,7 @@ export default async function LibraryPage() {
   const editor = isLibraryEditor(viewer.role);
 
   return (
-    <Page tour="library" title="Library" lede="Company workouts. Each one has a gym version, a lighter version, and a home version.">
+    <Page tour="library" title="Library" lede="Company workouts. Each one has a gym version, a lighter version, and a home version." leading={<TrainNav />}>
       {setup ? <Notice>{setup}</Notice> : null}
       {!viewer.userId ? <SignInPrompt /> : null}
       {(drills ?? [])

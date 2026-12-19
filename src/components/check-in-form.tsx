@@ -6,6 +6,7 @@ import { submitCheckin } from "@/lib/actions/campaign";
 import { Choice } from "@/components/choice";
 import { CHECKIN_WEEKEND_CLOSED, checkinIsClosed, checkinWeekToFile } from "@/lib/rules/checkin-week";
 import { workoutsForMark } from "@/lib/rules/checkin";
+import { checkinWorkoutLine, loggedCheckinMark } from "@/lib/rules/week-workouts";
 import type { ActionResult } from "@/lib/types";
 
 export type CheckinGoal = {
@@ -32,14 +33,19 @@ export function CheckInForm({
   today,
   staff = false,
   goals = [],
+  loggedWorkouts,
 }: {
   today: string;
   staff?: boolean;
   goals?: CheckinGoal[];
+  /** Workouts already recorded this week. Prefills the session card. */
+  loggedWorkouts?: number;
 }) {
   const closed = checkinIsClosed(today, staff);
   const week = checkinWeekToFile(today);
-  const [workouts, setWorkouts] = useState<Mark | null>(null);
+  const [workouts, setWorkouts] = useState<Mark | null>(
+    loggedWorkouts == null ? null : loggedCheckinMark(loggedWorkouts),
+  );
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [state, formAction, pending] = useActionState(
     async (_previous: ActionResult | null, formData: FormData) => submitCheckin(formData),
@@ -63,6 +69,7 @@ export function CheckInForm({
       <input type="hidden" name="week_start" value={week} />
       <fieldset className="paper">
         <legend className="sheet-name">Workouts</legend>
+        {loggedWorkouts != null ? <p>{checkinWorkoutLine(loggedWorkouts)}</p> : null}
         <p>How many sessions did you get in this week?</p>
         <div className="choice-grid three" role="radiogroup" aria-label="Workouts">
           {WORKOUTS.map((option) => (
