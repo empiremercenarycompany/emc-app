@@ -26,6 +26,7 @@ import { duplicateGoalTitle } from "@/lib/rules/goal-title";
 import { GHOST_CLICK_MS, sheetOpenBlocked } from "@/lib/rules/sheet-guard";
 import { GOAL_COACH_LINE } from "@/lib/rules/first-goal";
 import { GOAL_REWARD_READY } from "@/lib/rules/level-four";
+import { workoutCountLine, type WeekWorkoutLog } from "@/lib/rules/week-workouts";
 import type { ActionResult } from "@/lib/types";
 
 export type GoalView = {
@@ -156,6 +157,7 @@ export function GoalsBoard({
   rewards,
   canRecord,
   buffs,
+  workoutsThisWeek = [],
 }: {
   signedIn: boolean;
   hasCharacter: boolean;
@@ -169,6 +171,7 @@ export function GoalsBoard({
   rewards: RewardView[];
   canRecord: boolean;
   buffs: { id: string; name: string }[];
+  workoutsThisWeek?: WeekWorkoutLog[];
 }) {
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -239,6 +242,30 @@ export function GoalsBoard({
           <p>Finish a step, then see your DM for your reward.</p>
         </article>
       ) : null}
+      <article className="goal-card span-all">
+        <h2>Workouts this week</h2>
+        <p>{workoutCountLine(workoutsThisWeek.length)}</p>
+        <p>Train records the work. Friday check-in uses this count, so you do not enter it twice.</p>
+        {workoutsThisWeek.length > 0 ? (
+          <ul>
+            {workoutsThisWeek.map((log, index) => (
+              <li key={`${log.date}-${log.exercise ?? log.type ?? index}`}>
+                {String(log.date).slice(0, 10)} · {log.exercise ?? log.type ?? "Workout"}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {conChoice === "cardio" ? (
+          <p>
+            {workoutsThisWeek.some((log) => String(log.type ?? "").toLowerCase() === "cardio" || String(log.type ?? "").toLowerCase() === "conditioning" || String(log.type ?? "").toLowerCase() === "con")
+              ? "Do the cardio counts from the cardio you already logged."
+              : "Do the cardio marks itself when you record cardio in Train."}
+          </p>
+        ) : null}
+        <p>
+          <Link href="/work">Open Train</Link>
+        </p>
+      </article>
       <article className="goal-card span-all">
         <h2>
           <Term id="con">Constitution</Term>

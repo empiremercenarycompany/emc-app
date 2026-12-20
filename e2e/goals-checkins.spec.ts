@@ -21,6 +21,13 @@ test("check-in shows the player's goal and no score", async ({ page }) => {
   await expect(page.getByText(/mark \d/)).toHaveCount(0);
 });
 
+test("check-in fills the workout count from logs already recorded", async ({ page }) => {
+  await page.goto("/preview/check-in?day=2027-01-04&logged=3");
+  await expect(page.getByText("3 workouts logged this week. Friday check-in uses this count.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "3 or more sessions" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "0 to 1 sessions" })).toHaveAttribute("aria-pressed", "false");
+});
+
 test("weekend check-in is closed", async ({ page }) => {
   await page.goto("/preview/check-in?day=2027-01-02");
   await expect(page.getByTestId("checkin-closed")).toContainText("closed Friday at 11:59 PM");

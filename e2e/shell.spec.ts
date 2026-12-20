@@ -250,6 +250,31 @@ test("an NPC note can be submitted for review", async ({ page }) => {
   await expect(page.getByText("Pending: your DM will review this")).toBeVisible();
 });
 
+test("the bottom bar keeps five tabs and Train opens Work", async ({ page }) => {
+  await page.goto("/");
+  const bar = page.locator("nav.tab-bar");
+  await expect(bar.getByRole("link", { name: "Barracks" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Train" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Missions" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Goals" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Character" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Codex" })).toHaveCount(0);
+  await bar.getByRole("link", { name: "Train" }).click();
+  await expect(page).toHaveURL(/\/work$/);
+  await expect(bar.getByRole("link", { name: "Train" })).toHaveAttribute("aria-current", "page");
+  const train = page.getByRole("navigation", { name: "Train" });
+  await expect(train.getByRole("link", { name: "Work" })).toHaveAttribute("aria-current", "page");
+  await train.getByRole("link", { name: "Journal" }).click();
+  await expect(page).toHaveURL(/\/journal$/);
+  await expect(bar.getByRole("link", { name: "Train" })).toHaveAttribute("aria-current", "page");
+  await train.getByRole("link", { name: "Check-in" }).click();
+  await expect(page).toHaveURL(/\/check-in$/);
+  await expect(bar.getByRole("link", { name: "Train" })).toHaveAttribute("aria-current", "page");
+  await train.getByRole("link", { name: "Library" }).click();
+  await expect(page).toHaveURL(/\/library$/);
+  await expect(bar.getByRole("link", { name: "Train" })).toHaveAttribute("aria-current", "page");
+});
+
 test("the menu opens an overlay and does not 404", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
@@ -263,7 +288,9 @@ test("the menu opens an overlay and does not 404", async ({ page }) => {
   await expect(overlay.getByRole("link", { name: "Table Muster" })).toHaveCount(0);
   await expect(overlay.getByRole("link", { name: "Trainer" })).toHaveCount(0);
   await expect(overlay.getByRole("link", { name: "Notes" })).toHaveCount(0);
+  await expect(overlay.getByRole("link", { name: "Codex", exact: true })).toHaveAttribute("href", "/codex");
   await expect(overlay.getByRole("link", { name: "Help & FAQ" })).toHaveAttribute("href", "/codex#faq");
+  await expect(overlay.getByRole("link", { name: "Library" })).toHaveAttribute("href", "/library");
   const background = await overlay.evaluate((element) => getComputedStyle(element).backgroundColor);
   expect(background).toBe("rgb(233, 220, 192)");
   await page.goto("/menu");
@@ -313,6 +340,9 @@ test("goals stays closed until a player opens a sheet", async ({ page }) => {
   await page.goto("/goals");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Goals" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Workouts this week" })).toBeVisible();
+  await expect(page.getByText("No workouts logged this week yet.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Train" })).toHaveAttribute("href", "/work");
 });
 
 test("feedback opens from the button and from the menu", async ({ page }) => {

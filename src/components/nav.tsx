@@ -9,15 +9,8 @@ import { MASTER_LOGO } from "@/components/logo-slot";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { TourReplay } from "@/components/tour";
 import { signOut } from "@/lib/actions/staff";
+import { isPrimaryTabActive, PRIMARY_TABS, type PrimaryTabIcon } from "@/lib/nav";
 import { isDmOrAdmin, isLogApprover, isStaff, type AppRole } from "@/lib/types";
-
-const PRIMARY = [
-  { href: "/", label: "Barracks", icon: "barracks" },
-  { href: "/missions", label: "Missions", icon: "missions" },
-  { href: "/goals", label: "Goals", icon: "goals" },
-  { href: "/character", label: "Character", icon: "character" },
-  { href: "/codex", label: "Codex", icon: "codex" },
-] as const;
 
 type Item = { href: string; label: string };
 
@@ -43,6 +36,7 @@ function menuGroups(role: AppRole | null, sirathNew = 0): { title: string; items
         { href: "/work", label: "Work" },
         { href: "/journal", label: "Journal" },
         { href: "/check-in", label: "Friday check-in" },
+        { href: "/library", label: "Library" },
       ],
     },
     {
@@ -52,7 +46,7 @@ function menuGroups(role: AppRole | null, sirathNew = 0): { title: string; items
         { href: "/heroes", label: "Hall of Heroes" },
         { href: "/documents", label: "Notice" },
         { href: "/sirath", label: sirathNew > 0 ? `The Sirath (${sirathNew} new)` : "The Sirath" },
-        { href: "/library", label: "Library" },
+        { href: "/codex", label: "Codex" },
         { href: "/about", label: "About" },
         { href: "/codex#faq", label: "Help & FAQ" },
       ],
@@ -191,13 +185,14 @@ export function SiteNav({
       ) : null}
       <nav className="tab-bar fixed inset-x-0 bottom-0 z-10 border-t border-[rgba(210,176,122,0.3)] bg-char">
         <div className="mx-auto grid max-w-lg grid-cols-5">
-          {PRIMARY.map((item) => {
-            const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          {PRIMARY_TABS.map((item) => {
+            const active = isPrimaryTabActive(item.href, pathname);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 prefetch
+                aria-current={active ? "page" : undefined}
                 className={`tab-link flex min-h-11 flex-col items-center justify-center px-1 py-2 text-center ${active ? "text-parchment" : "text-mute"}`}
               >
                 <TabBody icon={item.icon} label={item.label} active={active} />
@@ -215,7 +210,7 @@ function TabBody({
   label,
   active,
 }: {
-  icon: "barracks" | "missions" | "goals" | "character" | "codex";
+  icon: PrimaryTabIcon;
   label: string;
   active: boolean;
 }) {

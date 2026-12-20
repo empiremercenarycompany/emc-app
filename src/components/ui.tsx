@@ -109,6 +109,7 @@ export function ImpactCard({ impact }: { impact: Impact }) {
           {impact.objective_progress.target_value != null ? ` / ${impact.objective_progress.target_value}` : ""}
         </p>
       ) : null}
+      {impact.goal_note ? <p>{impact.goal_note}</p> : null}
     </div>
   );
 }

@@ -1174,6 +1174,36 @@ p.cmart-name {
   border-radius: 9px;
 }
 
+.train-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin-bottom: 0.75rem;
+  padding: 0.2rem;
+  border-radius: 12px;
+  border: 1px solid rgba(210, 176, 122, 0.3);
+  background: #120f0c;
+}
+
+.train-tabs a {
+  display: flex;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0.1rem;
+  color: #b9ac96;
+  font-size: 0.8125rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.train-tabs a.is-on {
+  background: var(--color-parchment);
+  color: var(--color-ink);
+  border-radius: 9px;
+}
+
 .sheet-doc {
   display: flex;
   flex-direction: column;
@@ -2430,16 +2460,18 @@ html[data-theme="dark"] .hero-band::before {
   background: var(--hero-scrim), url("/art/header-band-placeholder.jpg") center / cover no-repeat;
 }
 
-html[data-theme="dark"] .segmented {
+html[data-theme="dark"] .segmented,
+html[data-theme="dark"] .train-tabs {
   background: var(--field);
   border-color: var(--line);
 }
 
-html[data-theme="dark"] .segmented button {
+html[data-theme="dark"] .segmented button,
+html[data-theme="dark"] .train-tabs a {
   color: var(--ink-dim);
 }
 
-html[data-theme="dark"] :is(.segmented button.is-on, .choice-grid button[aria-pressed="true"], .filter-chip[aria-pressed="true"]) {
+html[data-theme="dark"] :is(.segmented button.is-on, .train-tabs a.is-on, .choice-grid button[aria-pressed="true"], .filter-chip[aria-pressed="true"]) {
   background: var(--ink);
   color: var(--page);
   border-color: var(--accent);
@@ -2823,16 +2855,18 @@ html[data-theme="light"] .hero-band::before {
   background: var(--hero-scrim), url("/art/header-band-placeholder.jpg") center / cover no-repeat;
 }
 
-html[data-theme="light"] .segmented {
+html[data-theme="light"] .segmented,
+html[data-theme="light"] .train-tabs {
   background: var(--field);
   border-color: var(--line);
 }
 
-html[data-theme="light"] .segmented button {
+html[data-theme="light"] .segmented button,
+html[data-theme="light"] .train-tabs a {
   color: var(--ink-dim);
 }
 
-html[data-theme="light"] :is(.segmented button.is-on, .choice-grid button[aria-pressed="true"], .filter-chip[aria-pressed="true"]) {
+html[data-theme="light"] :is(.segmented button.is-on, .train-tabs a.is-on, .choice-grid button[aria-pressed="true"], .filter-chip[aria-pressed="true"]) {
   background: var(--ink);
   color: var(--page);
   border-color: var(--accent);
@@ -2998,7 +3032,8 @@ html[data-theme="light"] .app-header .header-tools button.icon-round[aria-presse
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-html[data-theme="light"] .segmented button.is-on[role="tab"] {
+html[data-theme="light"] .segmented button.is-on[role="tab"],
+html[data-theme="light"] .train-tabs a.is-on {
   background: var(--ink);
   color: var(--page);
   border-color: var(--accent);
@@ -3244,14 +3279,14 @@ html[data-theme="dark"] .hall-row {
   left: 0.75rem;
   right: 0.75rem;
   bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px));
-  max-height: min(46dvh, 24rem);
+  max-height: min(58dvh, 30rem);
 }
 
 .tour-card[data-dock="top"] {
   left: 0.75rem;
   right: 0.75rem;
   top: 4.75rem;
-  max-height: min(46dvh, 24rem);
+  max-height: min(58dvh, 30rem);
 }
 
 .tour-card[data-dock="center"] {

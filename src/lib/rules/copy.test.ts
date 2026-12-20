@@ -50,6 +50,7 @@ const PLAYER_COPY = [
   "src/components/journal-builder.tsx",
   "src/components/sign-in-form.tsx",
   "src/components/nav.tsx",
+  "src/components/train-nav.tsx",
   "src/components/character-sheet.tsx",
   "src/components/npc-form.tsx",
   "src/components/dice-roller.tsx",
@@ -77,6 +78,7 @@ const PLAYER_COPY = [
   "src/content/bad-day.ts",
   "src/lib/notify/friday-nudge.ts",
   "src/lib/rules/first-cohort.ts",
+  "src/lib/rules/week-workouts.ts",
 ];
 
 describe("player-facing copy", () => {
