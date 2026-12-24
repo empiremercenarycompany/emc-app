@@ -2,9 +2,11 @@ import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { currentWeekEnd, currentWeekStart } from "@/lib/rules/dates";
 import {
-  formatProgressPost,
+  formatMonthlyChallengeTotal,
+  formatSquadWorkoutReport,
   plainDiscordLabel,
   type DiscordChallengeLine,
+  type DiscordSquadChallengeGroup,
 } from "@/lib/rules/discord";
 import { weekWorkoutCount } from "@/lib/rules/week-workouts";
 import { createClientWithAccessToken } from "@/lib/supabase/server";
@@ -13,6 +15,13 @@ import { createClientWithAccessToken } from "@/lib/supabase/server";
 export const DISCORD_PROGRESS_TIMEOUT_MS = 4000;
 
 const DISCORD_API = "https://discord.com/api/v10/channels";
+
+/** Known squad aliases so CCC / RBM still match the full training-log slugs. */
+const SQUAD_ALIAS_GROUPS = [
+  ["ccc", "cold-cut", "cold-cut-crew"],
+  ["rbm", "red-bull", "red-bull-monster"],
+  ["mid-saturday"],
+] as const;
 
 export type DiscordProgressEvent =
   | { kind: "workout"; type?: string | null; libraryWorkoutId?: string | null }
@@ -23,6 +32,22 @@ export type DiscordProgressEvent =
 export type DiscordProgressConfig = {
   token: string;
   channelId: string;
+};
+
+export type DiscordProgressRouting = {
+  token: string;
+  monthlyChannelId: string | null;
+  squadChannels: Record<string, string>;
+};
+
+export type DiscordProgressSnapshot = {
+  characterName: string;
+  squadName: string | null;
+  logged: string;
+  weekWorkouts: number;
+  squadChallenges: DiscordChallengeLine[];
+  squadChallengeGroups: DiscordSquadChallengeGroup[];
+  companyChallenges: DiscordChallengeLine[];
 };
 
 type ChallengeRow = {
@@ -39,6 +64,11 @@ type MissionRow = {
   objectives?: ChallengeRow[] | null;
 };
 
+type SquadRow = {
+  id?: string | null;
+  name?: string | null;
+};
+
 function logProgress(status: "sent" | "failed" | "skipped", code?: string | number | null) {
   const line = JSON.stringify(code == null ? { status } : { status, code });
   if (status === "sent") console.info(line);
@@ -50,15 +80,121 @@ export function discordProgressEnabled(env: Record<string, string | undefined> =
   return env.DISCORD_PROGRESS_ENABLED === "true";
 }
 
-/** Flag, bot token, and channel must all be present. Missing any one is a no-op. */
+/** Lowercase slug used to match squad names against DISCORD_SQUAD_CHANNELS_JSON keys. */
+export function normalizeSquadKey(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function squadSpaced(value: string): string {
+  return normalizeSquadKey(value).replace(/-/g, " ");
+}
+
+function expandSquadKeys(name: string): Set<string> {
+  const slug = normalizeSquadKey(name);
+  const keys = new Set<string>();
+  if (slug) keys.add(slug);
+  for (const group of SQUAD_ALIAS_GROUPS) {
+    const hit = group.some((alias) => slug === alias || squadSpaced(slug).includes(squadSpaced(alias)));
+    if (hit) {
+      for (const alias of group) keys.add(alias);
+    }
+  }
+  return keys;
+}
+
+/**
+ * Parse DISCORD_SQUAD_CHANNELS_JSON. Invalid JSON or a non-object is treated as
+ * empty so a bad env value cannot throw or post to the wrong channel.
+ */
+export function parseSquadChannelsJson(raw: string | undefined): Record<string, string> {
+  if (!raw?.trim()) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const channels: Record<string, string> = {};
+    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+      const channelId = typeof value === "number" && Number.isFinite(value) ? String(value) : typeof value === "string" ? value.trim() : "";
+      if (key.trim() && channelId) channels[key] = channelId;
+    }
+    return channels;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Match a squad name to a training-log channel. Case-insensitive on slug/name,
+ * with substring matches such as "cold cut", "mid saturday", "red bull" / "rbm".
+ */
+export function resolveSquadChannelId(
+  squadName: string | null | undefined,
+  squadChannels: Record<string, string>,
+): string | null {
+  if (!squadName?.trim()) return null;
+  const entries = Object.entries(squadChannels);
+  if (entries.length === 0) return null;
+
+  const squadKeys = expandSquadKeys(squadName);
+  const squadPhrases = [...squadKeys].map(squadSpaced).filter(Boolean);
+
+  for (const [rawKey, channelId] of entries) {
+    const keySlug = normalizeSquadKey(rawKey);
+    if (keySlug && squadKeys.has(keySlug)) return channelId;
+  }
+
+  let best: { length: number; channelId: string } | null = null;
+  for (const [rawKey, channelId] of entries) {
+    const keyPhrase = squadSpaced(rawKey);
+    if (!keyPhrase) continue;
+    const keyAliases = expandSquadKeys(rawKey);
+    const keyPhrases = [...keyAliases].map(squadSpaced).filter(Boolean);
+    const hit = squadPhrases.some((squadPhrase) =>
+      keyPhrases.some((phrase) => squadPhrase === phrase || squadPhrase.includes(phrase)),
+    );
+    if (hit && (!best || keyPhrase.length > best.length)) {
+      best = { length: keyPhrase.length, channelId };
+    }
+  }
+  return best?.channelId ?? null;
+}
+
+function monthlyChannelIdFromEnv(env: Record<string, string | undefined>): string | null {
+  const monthly = env.DISCORD_MONTHLY_CHALLENGE_CHANNEL_ID?.trim() ?? "";
+  if (monthly) return monthly;
+  const legacy = env.DISCORD_PROGRESS_CHANNEL_ID?.trim() ?? "";
+  return legacy || null;
+}
+
+/**
+ * Flag and bot token must be present. Squad channels and the monthly channel
+ * can be configured independently; missing both is a no-op.
+ */
+export function discordProgressRouting(
+  env: Record<string, string | undefined> = process.env,
+): DiscordProgressRouting | null {
+  if (!discordProgressEnabled(env)) return null;
+  const token = env.DISCORD_BOT_TOKEN?.trim() ?? "";
+  if (!token) return null;
+  const monthlyChannelId = monthlyChannelIdFromEnv(env);
+  const squadChannels = parseSquadChannelsJson(env.DISCORD_SQUAD_CHANNELS_JSON);
+  if (!monthlyChannelId && Object.keys(squadChannels).length === 0) return null;
+  return { token, monthlyChannelId, squadChannels };
+}
+
+/**
+ * Back-compat helper: monthly channel only. Prefer discordProgressRouting.
+ * Flag, bot token, and a monthly/legacy channel must all be present.
+ */
 export function discordProgressConfig(
   env: Record<string, string | undefined> = process.env,
 ): DiscordProgressConfig | null {
-  if (!discordProgressEnabled(env)) return null;
-  const token = env.DISCORD_BOT_TOKEN?.trim() ?? "";
-  const channelId = env.DISCORD_PROGRESS_CHANNEL_ID?.trim() ?? "";
-  if (!token || !channelId) return null;
-  return { token, channelId };
+  const routing = discordProgressRouting(env);
+  if (!routing?.monthlyChannelId) return null;
+  return { token: routing.token, channelId: routing.monthlyChannelId };
 }
 
 export function discordProgressPayload(content: string): {
@@ -110,16 +246,20 @@ function loggedSummary(
   return "Logged a workout";
 }
 
+function isSquadWorkoutEvent(event: DiscordProgressEvent): boolean {
+  return event.kind === "workout" || event.kind === "lifting" || event.kind === "checkin";
+}
+
 /**
  * Reads only what the signed-in member's client can already see.
  * Character name comes from `characters.name`. Workout notes, emails, and
  * profile names are never selected.
  */
-export async function loadDiscordProgressPost(
+export async function loadDiscordProgressSnapshot(
   supabase: SupabaseClient,
   userId: string,
   event: DiscordProgressEvent,
-): Promise<string | null> {
+): Promise<DiscordProgressSnapshot | null> {
   const { data: character } = await supabase
     .from("characters")
     .select("id, name, squad_id, guild_id")
@@ -128,10 +268,21 @@ export async function loadDiscordProgressPost(
   const characterName = typeof character?.name === "string" ? character.name.trim() : "";
   if (!character?.id || !characterName) return null;
 
+  const squadNameById = new Map<string, string>();
+  const { data: squadRows } = await supabase.from("squads").select("id, name");
+  for (const squad of (squadRows ?? []) as SquadRow[]) {
+    if (typeof squad.id === "string" && typeof squad.name === "string" && squad.name.trim()) {
+      squadNameById.set(squad.id, squad.name.trim());
+    }
+  }
+
   let squadName: string | null = null;
   if (character.squad_id) {
-    const { data: squad } = await supabase.from("squads").select("name").eq("id", character.squad_id).maybeSingle();
-    squadName = typeof squad?.name === "string" && squad.name.trim() ? squad.name.trim() : null;
+    squadName = squadNameById.get(character.squad_id) ?? null;
+    if (!squadName) {
+      const { data: squad } = await supabase.from("squads").select("name").eq("id", character.squad_id).maybeSingle();
+      squadName = typeof squad?.name === "string" && squad.name.trim() ? squad.name.trim() : null;
+    }
   }
 
   const { data: todayValue } = await supabase.rpc("company_today");
@@ -167,6 +318,7 @@ export async function loadDiscordProgressPost(
   }
 
   const squadChallenges: DiscordChallengeLine[] = [];
+  const squadChallengeGroups: DiscordSquadChallengeGroup[] = [];
   const companyChallenges: DiscordChallengeLine[] = [];
   if (character.guild_id) {
     const { data: missions } = await supabase
@@ -174,21 +326,48 @@ export async function loadDiscordProgressPost(
       .select("id, title, squad_id, status, objectives(id, title, current_value, target_value, unit)")
       .eq("guild_id", character.guild_id)
       .eq("status", "active");
+    const groups = new Map<string, DiscordSquadChallengeGroup>();
     for (const mission of (missions ?? []) as MissionRow[]) {
       if (mission.status && mission.status !== "active") continue;
       const lines = challengeLines(mission);
-      if (mission.squad_id == null) companyChallenges.push(...lines);
-      else if (character.squad_id && mission.squad_id === character.squad_id) squadChallenges.push(...lines);
+      if (mission.squad_id == null) {
+        companyChallenges.push(...lines);
+        continue;
+      }
+      const groupName = squadNameById.get(mission.squad_id) ?? "Squad";
+      const existing = groups.get(mission.squad_id);
+      if (existing) existing.challenges.push(...lines);
+      else groups.set(mission.squad_id, { squadName: groupName, challenges: [...lines] });
+      if (character.squad_id && mission.squad_id === character.squad_id) squadChallenges.push(...lines);
     }
+    squadChallengeGroups.push(...groups.values());
   }
 
-  return formatProgressPost({
+  return {
     characterName,
     squadName,
     logged: loggedSummary(event, { libraryTitle, objectiveTitle }),
     weekWorkouts,
     squadChallenges,
+    squadChallengeGroups,
     companyChallenges,
+  };
+}
+
+/** Combined post kept for callers that still want the original single-channel copy. */
+export async function loadDiscordProgressPost(
+  supabase: SupabaseClient,
+  userId: string,
+  event: DiscordProgressEvent,
+): Promise<string | null> {
+  const snapshot = await loadDiscordProgressSnapshot(supabase, userId, event);
+  if (!snapshot) return null;
+  return formatMonthlyChallengeTotal({
+    characterName: snapshot.characterName,
+    squadName: snapshot.squadName,
+    logged: snapshot.logged,
+    squadChallengeGroups: snapshot.squadChallengeGroups,
+    companyChallenges: snapshot.companyChallenges,
   });
 }
 
@@ -230,14 +409,53 @@ export async function notifyDiscordProgress(
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
   try {
-    const config = discordProgressConfig(env);
-    if (!config) return;
-    const content = await loadDiscordProgressPost(supabase, userId, event);
-    if (!content) {
+    const routing = discordProgressRouting(env);
+    if (!routing) return;
+    const snapshot = await loadDiscordProgressSnapshot(supabase, userId, event);
+    if (!snapshot) {
       logProgress("skipped", "no_character");
       return;
     }
-    await postDiscordProgress(content, config, fetchImpl);
+
+    const posts: Promise<void>[] = [];
+
+    if (isSquadWorkoutEvent(event)) {
+      const squadChannelId = resolveSquadChannelId(snapshot.squadName, routing.squadChannels);
+      if (squadChannelId) {
+        posts.push(
+          postDiscordProgress(
+            formatSquadWorkoutReport({
+              characterName: snapshot.characterName,
+              logged: snapshot.logged,
+              weekWorkouts: snapshot.weekWorkouts,
+              squadChallenges: snapshot.squadChallenges,
+            }),
+            { token: routing.token, channelId: squadChannelId },
+            fetchImpl,
+          ),
+        );
+      } else {
+        logProgress("skipped", snapshot.squadName ? "no_squad_channel" : "no_squad");
+      }
+    }
+
+    if (routing.monthlyChannelId) {
+      posts.push(
+        postDiscordProgress(
+          formatMonthlyChallengeTotal({
+            characterName: snapshot.characterName,
+            squadName: snapshot.squadName,
+            logged: snapshot.logged,
+            squadChallengeGroups: snapshot.squadChallengeGroups,
+            companyChallenges: snapshot.companyChallenges,
+          }),
+          { token: routing.token, channelId: routing.monthlyChannelId },
+          fetchImpl,
+        ),
+      );
+    }
+
+    await Promise.all(posts);
   } catch {
     logProgress("failed", "notify");
   }
@@ -253,7 +471,7 @@ export async function scheduleDiscordProgress(
   event: DiscordProgressEvent,
 ): Promise<void> {
   try {
-    if (!discordProgressConfig()) return;
+    if (!discordProgressRouting()) return;
     const { data: auth } = await supabase.auth.getUser();
     const userId = auth.user?.id;
     if (!userId) return;
