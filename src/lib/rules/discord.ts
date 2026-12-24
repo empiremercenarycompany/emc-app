@@ -43,6 +43,26 @@ export type DiscordProgressPost = {
   companyChallenges: DiscordChallengeLine[];
 };
 
+export type DiscordSquadWorkoutReport = {
+  characterName: string;
+  logged: string;
+  weekWorkouts: number;
+  squadChallenges: DiscordChallengeLine[];
+};
+
+export type DiscordSquadChallengeGroup = {
+  squadName: string;
+  challenges: DiscordChallengeLine[];
+};
+
+export type DiscordMonthlyChallengeTotal = {
+  characterName: string;
+  squadName: string | null;
+  logged: string;
+  squadChallengeGroups: DiscordSquadChallengeGroup[];
+  companyChallenges: DiscordChallengeLine[];
+};
+
 const DISCORD_CONTENT_LIMIT = 1900;
 
 /** Collapse player-controlled labels so a Discord post stays one scannable line. */
@@ -84,7 +104,58 @@ export function formatProgressPost(input: DiscordProgressPost): string {
     for (const challenge of input.companyChallenges) lines.push(formatChallengeProgress(challenge));
   }
 
-  const text = lines.join("\n");
+  return clipDiscordContent(lines.join("\n"));
+}
+
+function clipDiscordContent(text: string): string {
   if (text.length <= DISCORD_CONTENT_LIMIT) return text;
   return `${text.slice(0, DISCORD_CONTENT_LIMIT - 3)}...`;
+}
+
+/**
+ * Squad training-log copy. Character name only — never a real name, email,
+ * or free-text workout note. Company monthly totals stay off this post.
+ */
+export function formatSquadWorkoutReport(input: DiscordSquadWorkoutReport): string {
+  const name = plainDiscordLabel(input.characterName, "A mercenary");
+  const lines = [
+    name,
+    plainDiscordLabel(input.logged, "Logged progress"),
+    formatWeekWorkoutProgress(input.weekWorkouts),
+  ];
+  if (input.squadChallenges.length > 0) {
+    lines.push("", "Squad challenge");
+    for (const challenge of input.squadChallenges) lines.push(formatChallengeProgress(challenge));
+  }
+  return clipDiscordContent(lines.join("\n"));
+}
+
+/**
+ * Monthly challenge channel copy: running totals plus who just contributed.
+ * Callers pass `characters.name` only.
+ */
+export function formatMonthlyChallengeTotal(input: DiscordMonthlyChallengeTotal): string {
+  const name = plainDiscordLabel(input.characterName, "A mercenary");
+  const squad = input.squadName ? plainDiscordLabel(input.squadName, "") : "";
+  const contributor = squad ? `${name} · ${squad}` : name;
+  const lines = ["Monthly challenge totals"];
+
+  const squadGroups = input.squadChallengeGroups.filter((group) => group.challenges.length > 0);
+  if (squadGroups.length > 0) {
+    lines.push("", "Squad challenges");
+    for (const group of squadGroups) {
+      const squadLabel = plainDiscordLabel(group.squadName, "Squad");
+      for (const challenge of group.challenges) {
+        lines.push(`${squadLabel} · ${formatChallengeProgress(challenge)}`);
+      }
+    }
+  }
+  if (input.companyChallenges.length > 0) {
+    lines.push("", "Company monthly challenges");
+    for (const challenge of input.companyChallenges) lines.push(formatChallengeProgress(challenge));
+  }
+
+  lines.push("", `${contributor} just contributed`);
+  lines.push(plainDiscordLabel(input.logged, "Logged progress"));
+  return clipDiscordContent(lines.join("\n"));
 }

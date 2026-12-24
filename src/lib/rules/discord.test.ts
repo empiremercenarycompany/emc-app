@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatProgressPost, formatWeekWorkoutProgress } from "./discord";
+import {
+  formatMonthlyChallengeTotal,
+  formatProgressPost,
+  formatSquadWorkoutReport,
+  formatWeekWorkoutProgress,
+} from "./discord";
 
 describe("discord progress copy", () => {
   it("uses the character name and keeps the weekly line short", () => {
@@ -19,5 +24,32 @@ describe("discord progress copy", () => {
     expect(text).toContain("Company challenges");
     expect(text).toContain("Supply run: 4 / 10 crates");
     expect(text).not.toContain("Squad challenges");
+  });
+
+  it("keeps squad workout reports and monthly totals free of PII", () => {
+    const squad = formatSquadWorkoutReport({
+      characterName: "Mira Greenmantle",
+      logged: "Logged a strength workout",
+      weekWorkouts: 3,
+      squadChallenges: [{ title: "Hold the gate", current: 12, target: 40, unit: "reps" }],
+    });
+    const monthly = formatMonthlyChallengeTotal({
+      characterName: "Mira Greenmantle",
+      squadName: "Cold Cut Crew",
+      logged: "Added 2 to Hold the gate",
+      squadChallengeGroups: [
+        { squadName: "Cold Cut Crew", challenges: [{ title: "Hold the gate", current: 12, target: 40, unit: "reps" }] },
+      ],
+      companyChallenges: [{ title: "Supply run", current: 4, target: 10, unit: "crates" }],
+    });
+    expect(squad).toContain("Mira Greenmantle");
+    expect(squad).toContain("Hold the gate: 12 / 40 reps");
+    expect(monthly).toContain("Mira Greenmantle · Cold Cut Crew just contributed");
+    expect(monthly).toContain("Supply run: 4 / 10 crates");
+    for (const text of [squad, monthly]) {
+      expect(text).not.toContain("jane.doe@example.test");
+      expect(text).not.toContain("Jane Doe");
+      expect(text).not.toContain("felt awful after the third set");
+    }
   });
 });
