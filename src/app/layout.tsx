@@ -38,6 +38,7 @@ export const metadata: Metadata = {
     statusBarStyle: "black",
     startupImage: "/icons/apple-splash.png",
   },
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
