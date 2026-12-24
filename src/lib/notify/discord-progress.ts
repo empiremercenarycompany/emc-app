@@ -2,10 +2,16 @@ import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { currentWeekEnd, currentWeekStart } from "@/lib/rules/dates";
 import {
+  detectCrossedMilestone,
+  formatMilestoneCelebration,
   formatMonthlyChallengeTotal,
+  formatMonthlyScoreboardEmbed,
   formatSquadWorkoutReport,
+  MONTHLY_SCOREBOARD_TITLE,
   plainDiscordLabel,
+  renderProgressBar,
   type DiscordChallengeLine,
+  type DiscordScoreboardEmbed,
   type DiscordSquadChallengeGroup,
 } from "@/lib/rules/discord";
 import { weekWorkoutCount } from "@/lib/rules/week-workouts";
@@ -24,10 +30,18 @@ const SQUAD_ALIAS_GROUPS = [
 ] as const;
 
 export type DiscordProgressEvent =
-  | { kind: "workout"; type?: string | null; libraryWorkoutId?: string | null }
+  | {
+      kind: "workout";
+      type?: string | null;
+      libraryWorkoutId?: string | null;
+      objectiveId?: string | null;
+      delta?: number | null;
+    }
   | { kind: "lifting" }
   | { kind: "objective"; objectiveId: string; amount: number }
   | { kind: "checkin" };
+
+export { detectCrossedMilestone, renderProgressBar, MONTHLY_SCOREBOARD_TITLE };
 
 export type DiscordProgressConfig = {
   token: string;
@@ -51,10 +65,17 @@ export type DiscordProgressSnapshot = {
 };
 
 type ChallengeRow = {
+  id?: string | null;
   title?: string | null;
   current_value?: number | null;
   target_value?: number | null;
   unit?: string | null;
+};
+
+type DiscordPinnedMessage = {
+  id?: string | null;
+  author?: { bot?: boolean | null } | null;
+  embeds?: { title?: string | null }[] | null;
 };
 
 type MissionRow = {
@@ -204,6 +225,62 @@ export function discordProgressPayload(content: string): {
   return { content, allowed_mentions: { parse: [] } };
 }
 
+export function discordScoreboardPayload(embed: DiscordScoreboardEmbed): {
+  embeds: DiscordScoreboardEmbed[];
+  allowed_mentions: { parse: [] };
+} {
+  return { embeds: [embed], allowed_mentions: { parse: [] } };
+}
+
+function discordAuthHeaders(token: string): Record<string, string> {
+  return {
+    Authorization: `Bot ${token}`,
+    "Content-Type": "application/json",
+  };
+}
+
+function isTimeoutError(error: unknown): boolean {
+  return (
+    (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) ||
+    (typeof error === "object" && error !== null && "name" in error && (error as { name: string }).name === "TimeoutError")
+  );
+}
+
+async function discordRequest(
+  url: string,
+  init: RequestInit,
+  fetchImpl: typeof fetch,
+): Promise<Response | null> {
+  try {
+    return await fetchImpl(url, {
+      ...init,
+      signal: AbortSignal.timeout(DISCORD_PROGRESS_TIMEOUT_MS),
+    });
+  } catch (error) {
+    logProgress("failed", isTimeoutError(error) ? "timeout" : "network");
+    return null;
+  }
+}
+
+function pinnedMessages(payload: unknown): DiscordPinnedMessage[] {
+  if (Array.isArray(payload)) return payload as DiscordPinnedMessage[];
+  if (payload && typeof payload === "object" && Array.isArray((payload as { items?: unknown }).items)) {
+    return ((payload as { items: { message?: DiscordPinnedMessage }[] }).items ?? []).map(
+      (item) => item.message ?? (item as DiscordPinnedMessage),
+    );
+  }
+  return [];
+}
+
+export function findPinnedScoreboardId(payload: unknown): string | null {
+  for (const message of pinnedMessages(payload)) {
+    if (message.author?.bot !== true) continue;
+    const titleMatch = (message.embeds ?? []).some((embed) => embed?.title === MONTHLY_SCOREBOARD_TITLE);
+    if (titleMatch && typeof message.id === "string" && message.id) return message.id;
+  }
+  return null;
+}
+
 function asNumber(value: unknown): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -222,6 +299,7 @@ function challengeLines(mission: MissionRow): DiscordChallengeLine[] {
     ];
   }
   return objectives.map((objective) => ({
+    id: typeof objective.id === "string" ? objective.id : undefined,
     title: String(objective.title ?? mission.title ?? "Challenge"),
     current: asNumber(objective.current_value),
     target: objective.target_value == null ? null : asNumber(objective.target_value),
@@ -233,17 +311,39 @@ function loggedSummary(
   event: DiscordProgressEvent,
   extras: { libraryTitle?: string | null; objectiveTitle?: string | null },
 ): string {
-  if (event.kind === "lifting") return "Logged a lifting session";
-  if (event.kind === "checkin") return "Filed the weekly check-in";
+  if (event.kind === "lifting") return "logged a lifting session";
+  if (event.kind === "checkin") return "filed a weekly check-in";
   if (event.kind === "objective") {
     const amount = Number.isFinite(event.amount) ? Math.max(1, Math.trunc(event.amount)) : 1;
     const title = extras.objectiveTitle ? plainDiscordLabel(extras.objectiveTitle, "a challenge") : "a challenge";
-    return `Added ${amount} to ${title}`;
+    return `added +${amount} to ${title}`;
   }
-  if (extras.libraryTitle) return `Logged ${plainDiscordLabel(extras.libraryTitle, "a drill")}`;
+  if (extras.libraryTitle) return `logged ${plainDiscordLabel(extras.libraryTitle, "a drill")}`;
   const type = event.type?.trim();
-  if (type) return `Logged a ${plainDiscordLabel(type, "workout")} workout`;
-  return "Logged a workout";
+  if (type) return `logged a ${plainDiscordLabel(type, "workout")} workout`;
+  return "logged a workout";
+}
+
+function objectiveProgressDelta(event: DiscordProgressEvent): { objectiveId: string; delta: number } | null {
+  if (event.kind === "objective") {
+    const delta = Number.isFinite(event.amount) ? Math.trunc(event.amount) : 0;
+    if (!event.objectiveId || delta <= 0) return null;
+    return { objectiveId: event.objectiveId, delta };
+  }
+  if (event.kind === "workout" && event.objectiveId) {
+    const delta = event.delta == null ? 1 : Number.isFinite(event.delta) ? Math.trunc(event.delta) : 0;
+    if (delta <= 0) return null;
+    return { objectiveId: event.objectiveId, delta };
+  }
+  return null;
+}
+
+function findChallengeById(snapshot: DiscordProgressSnapshot, objectiveId: string): DiscordChallengeLine | null {
+  const lines = [
+    ...snapshot.companyChallenges,
+    ...snapshot.squadChallengeGroups.flatMap((group) => group.challenges),
+  ];
+  return lines.find((line) => line.id === objectiveId) ?? null;
 }
 
 function isSquadWorkoutEvent(event: DiscordProgressEvent): boolean {
@@ -308,11 +408,13 @@ export async function loadDiscordProgressSnapshot(
   }
 
   let objectiveTitle: string | null = null;
-  if (event.kind === "objective" && event.objectiveId) {
+  const progressObjectiveId =
+    event.kind === "objective" ? event.objectiveId : event.kind === "workout" ? event.objectiveId : null;
+  if (progressObjectiveId) {
     const { data: objective } = await supabase
       .from("objectives")
       .select("title")
-      .eq("id", event.objectiveId)
+      .eq("id", progressObjectiveId)
       .maybeSingle();
     objectiveTitle = typeof objective?.title === "string" ? objective.title : null;
   }
@@ -377,27 +479,123 @@ export async function postDiscordProgress(
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
   const payload = discordProgressPayload(content);
-  try {
-    const response = await fetchImpl(`${DISCORD_API}/${encodeURIComponent(config.channelId)}/messages`, {
+  const response = await discordRequest(
+    `${DISCORD_API}/${encodeURIComponent(config.channelId)}/messages`,
+    {
       method: "POST",
-      headers: {
-        Authorization: `Bot ${config.token}`,
-        "Content-Type": "application/json",
-      },
+      headers: discordAuthHeaders(config.token),
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(DISCORD_PROGRESS_TIMEOUT_MS),
-    });
-    if (!response.ok) {
-      logProgress("failed", response.status);
+    },
+    fetchImpl,
+  );
+  if (!response) return;
+  if (!response.ok) {
+    logProgress("failed", response.status);
+    return;
+  }
+  logProgress("sent");
+}
+
+async function pinDiscordMessage(
+  config: DiscordProgressConfig,
+  messageId: string,
+  fetchImpl: typeof fetch,
+): Promise<void> {
+  const response = await discordRequest(
+    `${DISCORD_API}/${encodeURIComponent(config.channelId)}/pins/${encodeURIComponent(messageId)}`,
+    {
+      method: "PUT",
+      headers: discordAuthHeaders(config.token),
+    },
+    fetchImpl,
+  );
+  if (!response) return;
+  if (!response.ok) {
+    logProgress("failed", response.status);
+  }
+}
+
+/**
+ * Edit the pinned bot scoreboard in place. First run posts a new embed and
+ * pins it. Pin failures are swallowed so the post still succeeds.
+ */
+export async function upsertMonthlyScoreboard(
+  embed: DiscordScoreboardEmbed,
+  config: DiscordProgressConfig,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  const channelPath = `${DISCORD_API}/${encodeURIComponent(config.channelId)}`;
+  const pinsResponse = await discordRequest(
+    `${channelPath}/pins`,
+    { method: "GET", headers: discordAuthHeaders(config.token) },
+    fetchImpl,
+  );
+  if (!pinsResponse) return;
+  if (!pinsResponse.ok) {
+    logProgress("failed", pinsResponse.status);
+    return;
+  }
+
+  let pinsPayload: unknown = [];
+  try {
+    pinsPayload = await pinsResponse.json();
+  } catch {
+    pinsPayload = [];
+  }
+
+  const payload = discordScoreboardPayload(embed);
+  const existingId = findPinnedScoreboardId(pinsPayload);
+  if (existingId) {
+    const patchResponse = await discordRequest(
+      `${channelPath}/messages/${encodeURIComponent(existingId)}`,
+      {
+        method: "PATCH",
+        headers: discordAuthHeaders(config.token),
+        body: JSON.stringify(payload),
+      },
+      fetchImpl,
+    );
+    if (!patchResponse) return;
+    if (!patchResponse.ok) {
+      logProgress("failed", patchResponse.status);
       return;
     }
     logProgress("sent");
-  } catch (error) {
-    const timedOut =
-      (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) ||
-      (typeof error === "object" && error !== null && "name" in error && (error as { name: string }).name === "TimeoutError");
-    logProgress("failed", timedOut ? "timeout" : "network");
+    return;
   }
+
+  const postResponse = await discordRequest(
+    `${channelPath}/messages`,
+    {
+      method: "POST",
+      headers: discordAuthHeaders(config.token),
+      body: JSON.stringify(payload),
+    },
+    fetchImpl,
+  );
+  if (!postResponse) return;
+  if (!postResponse.ok) {
+    logProgress("failed", postResponse.status);
+    return;
+  }
+
+  let messageId: string | null = null;
+  try {
+    const created = (await postResponse.json()) as { id?: unknown };
+    messageId = typeof created?.id === "string" ? created.id : null;
+  } catch {
+    messageId = null;
+  }
+  logProgress("sent");
+  if (messageId) await pinDiscordMessage(config, messageId, fetchImpl);
+}
+
+async function postMilestoneCelebration(
+  content: string,
+  config: DiscordProgressConfig,
+  fetchImpl: typeof fetch,
+): Promise<void> {
+  await postDiscordProgress(content, config, fetchImpl);
 }
 
 /** Load the member's progress and post it. Never throws. */
@@ -440,19 +638,43 @@ export async function notifyDiscordProgress(
     }
 
     if (routing.monthlyChannelId) {
+      const monthlyConfig = { token: routing.token, channelId: routing.monthlyChannelId };
       posts.push(
-        postDiscordProgress(
-          formatMonthlyChallengeTotal({
+        upsertMonthlyScoreboard(
+          formatMonthlyScoreboardEmbed({
             characterName: snapshot.characterName,
             squadName: snapshot.squadName,
             logged: snapshot.logged,
             squadChallengeGroups: snapshot.squadChallengeGroups,
             companyChallenges: snapshot.companyChallenges,
           }),
-          { token: routing.token, channelId: routing.monthlyChannelId },
+          monthlyConfig,
           fetchImpl,
         ),
       );
+
+      const progress = objectiveProgressDelta(event);
+      if (progress) {
+        const challenge = findChallengeById(snapshot, progress.objectiveId);
+        const milestone = challenge
+          ? detectCrossedMilestone(challenge.current, challenge.target, progress.delta)
+          : null;
+        if (challenge && milestone) {
+          posts.push(
+            postMilestoneCelebration(
+              formatMilestoneCelebration({
+                title: challenge.title,
+                current: challenge.current,
+                target: challenge.target,
+                unit: challenge.unit,
+                milestone,
+              }),
+              monthlyConfig,
+              fetchImpl,
+            ),
+          );
+        }
+      }
     }
 
     await Promise.all(posts);
