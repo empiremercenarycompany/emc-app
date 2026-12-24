@@ -45,6 +45,7 @@ function menuGroups(role: AppRole | null, sirathNew = 0): { title: string; items
         { href: "/squad", label: "Squad" },
         { href: "/heroes", label: "Hall of Heroes" },
         { href: "/documents", label: "Notice" },
+        { href: "/gazette", label: "Gazette" },
         { href: "/sirath", label: sirathNew > 0 ? `The Sirath (${sirathNew} new)` : "The Sirath" },
         { href: "/codex", label: "Codex" },
         { href: "/about", label: "About" },

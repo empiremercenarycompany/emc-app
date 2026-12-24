@@ -27,6 +27,15 @@ import { SirathProto } from "@/components/sirath/proto";
 import { sirathDevChrome } from "@/lib/sirath/fixture";
 import { loadSirathView } from "@/lib/sirath/load";
 import { loadSirathSource } from "@/lib/sirath/source";
+import {
+  GAZETTE_FIRST_ISSUE_NOTICE,
+  GAZETTE_FRAMING,
+  GAZETTE_NAME,
+  formatGazetteDate,
+  gazetteIssuePath,
+  getLatestPublishedIssue,
+  getUpcomingIssue,
+} from "@/lib/gazette/issues";
 
 export default async function BarracksPage({
   searchParams,
@@ -197,6 +206,8 @@ export default async function BarracksPage({
     : null;
   const nextStep = (statGoals ?? []).find((goal) => goal.parent_id && !goal.completed_at)?.title ?? null;
   const scoreMin = viewer.config?.con_goal_score_min ?? CON_GOAL_SCORE_MIN_DEFAULT;
+  const gazetteLatest = getLatestPublishedIssue();
+  const gazetteUpcoming = getUpcomingIssue();
   const conStatus =
     viewer.character && conOption
       ? constitutionStatusLine({
@@ -399,6 +410,29 @@ export default async function BarracksPage({
           )}
         </Panel>
       ) : null}
+      <Panel title={GAZETTE_NAME} paper wide>
+        <p>{GAZETTE_FRAMING}.</p>
+        {gazetteLatest ? (
+          <>
+            <p className="eyebrow">Latest Sunday issue</p>
+            <h2>{gazetteLatest.title}</h2>
+            <p className="text-mute">{formatGazetteDate(gazetteLatest.publishedDate)}</p>
+            <Link className="button" href={gazetteIssuePath(gazetteLatest)}>
+              Read Issue {gazetteLatest.issueNumber}
+            </Link>
+          </>
+        ) : (
+          <p>{GAZETTE_FIRST_ISSUE_NOTICE}.</p>
+        )}
+        {gazetteLatest && gazetteUpcoming ? (
+          <p className="text-mute">
+            Next issue: Issue {gazetteUpcoming.issueNumber}, {formatGazetteDate(gazetteUpcoming.publishedDate)}.
+          </p>
+        ) : null}
+        <Link className="button" href="/gazette">
+          Open the Gazette
+        </Link>
+      </Panel>
       <Panel title="From the Company" paper wide>
         <p>
           <Link href="/documents">Signed notice</Link>
