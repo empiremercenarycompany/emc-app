@@ -1,0 +1,223 @@
+/* Greenmantle Gazette. Forest and gold stay on this paper, not in the app chrome. */
+
+.gazette-home,
+.gazette-sheet,
+.gazette-archive,
+.gazette-masthead {
+  width: 100%;
+}
+
+.gazette-sheet,
+.gazette-archive {
+  background-color: #f4f1e8;
+  color: #211b15;
+  border: 1px solid rgba(27, 58, 42, 0.35);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  padding: 0 0 1.25rem;
+}
+
+.gazette-masthead {
+  margin: 0;
+}
+
+.gazette-banner {
+  background: #1b3a2a;
+  border-bottom: 3px solid #c4a35a;
+}
+
+.gazette-banner img,
+.gazette-crest {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gazette-kicker,
+.gazette-framing,
+.gazette-issue-line,
+.gazette-credits dt,
+.gazette-archive-status,
+.gazette-archive-issue {
+  font-family: "EB Garamond", Georgia, serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gazette-kicker,
+.gazette-framing {
+  margin: 1rem 1.1rem 0;
+  color: #6b4f27;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.gazette-name,
+.gazette-headline,
+.gazette-archive h2,
+.gazette-section h3 {
+  font-family: "EB Garamond", Georgia, serif;
+  font-weight: 600;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  text-transform: none;
+  color: #1b3a2a;
+  text-align: center;
+}
+
+.gazette-name {
+  margin: 0.35rem 1.1rem 0;
+  font-size: clamp(2rem, 7vw, 2.8rem);
+}
+
+.gazette-issue-line,
+.gazette-deck {
+  margin: 0.4rem 1.1rem 0;
+  text-align: center;
+  color: #4a4036;
+  font-family: "EB Garamond", Georgia, serif;
+  font-style: italic;
+}
+
+.gazette-credits {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 1rem 1.1rem 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(196, 163, 90, 0.7);
+}
+
+.gazette-credits div {
+  text-align: center;
+}
+
+.gazette-credits dt {
+  margin: 0;
+  color: #6b4f27;
+  font-size: 0.75rem;
+}
+
+.gazette-credits dd {
+  margin: 0.2rem 0 0;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 1.05rem;
+  color: #211b15;
+}
+
+.gazette-notice {
+  margin: 1rem 1.1rem 0;
+  padding: 0.75rem;
+  border: 1px solid #c4a35a;
+  background: #fbf9f3;
+  color: #211b15;
+  text-align: center;
+  font-family: "EB Garamond", Georgia, serif;
+}
+
+.gazette-headline {
+  margin: 1rem 1.1rem 0;
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+}
+
+.gazette-section {
+  margin: 1rem 1.1rem 0;
+}
+
+.gazette-section p,
+.gazette-archive p,
+.gazette-sheet p {
+  color: #211b15;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+.gazette-archive {
+  margin-top: 1rem;
+  padding: 1rem 1.1rem 1.25rem;
+}
+
+.gazette-archive h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.gazette-archive ol {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.gazette-archive a {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem;
+  border: 1px solid rgba(27, 58, 42, 0.28);
+  background: #fbf9f3;
+  color: #211b15;
+  text-decoration: none;
+}
+
+.gazette-archive-date,
+.gazette-archive-title {
+  font-family: "EB Garamond", Georgia, serif;
+}
+
+.gazette-archive-status {
+  color: #6b4f27;
+  font-size: 0.75rem;
+}
+
+html[data-theme="dark"] .gazette-sheet,
+html[data-theme="dark"] .gazette-archive,
+html[data-theme="light"] .gazette-sheet,
+html[data-theme="light"] .gazette-archive {
+  background-color: #f4f1e8;
+  color: #211b15;
+}
+
+html[data-theme="dark"] .in-world .gazette-sheet :is(h1, h2, h3),
+html[data-theme="dark"] .in-world .gazette-archive :is(h1, h2, h3),
+html[data-theme="dark"] .in-world .gazette-masthead :is(h1, h2, h3),
+html[data-theme="light"] .in-world .gazette-sheet :is(h1, h2, h3),
+html[data-theme="light"] .in-world .gazette-archive :is(h1, h2, h3),
+html[data-theme="light"] .in-world .gazette-masthead :is(h1, h2, h3),
+html[data-theme="dark"] .gazette-sheet :is(h1, h2, h3),
+html[data-theme="dark"] .gazette-archive :is(h1, h2, h3),
+html[data-theme="dark"] .gazette-masthead :is(h1, h2, h3),
+html[data-theme="light"] .gazette-sheet :is(h1, h2, h3),
+html[data-theme="light"] .gazette-archive :is(h1, h2, h3),
+html[data-theme="light"] .gazette-masthead :is(h1, h2, h3),
+html[data-theme="dark"] .gazette-name,
+html[data-theme="dark"] .gazette-headline,
+html[data-theme="light"] .gazette-name,
+html[data-theme="light"] .gazette-headline {
+  color: #1b3a2a;
+  font-family: "EB Garamond", Georgia, serif;
+  text-transform: none;
+}
+
+html[data-theme="dark"] .gazette-sheet p,
+html[data-theme="dark"] .gazette-archive p,
+html[data-theme="dark"] .gazette-archive a,
+html[data-theme="dark"] .gazette-credits dd,
+html[data-theme="light"] .gazette-sheet p,
+html[data-theme="light"] .gazette-archive p,
+html[data-theme="light"] .gazette-archive a,
+html[data-theme="light"] .gazette-credits dd {
+  color: #211b15;
+}
+
+@media (max-width: 640px) {
+  .gazette-credits {
+    grid-template-columns: 1fr;
+  }
+
+  .gazette-name {
+    font-size: 2rem;
+  }
+}
