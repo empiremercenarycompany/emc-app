@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actionClient, asImpact, dbError } from "@/lib/action-client";
+import { scheduleDiscordProgress } from "@/lib/notify/discord-progress";
 import { withWorkoutGoalProgress } from "@/lib/workout-goal-progress";
 import type { ActionResult } from "@/lib/types";
 
@@ -76,6 +77,7 @@ export async function logLifting(payload: {
   });
   const message = dbError(rpcError);
   if (message) return { error: message };
+  await scheduleDiscordProgress(supabase, { kind: "lifting" });
   revalidatePath("/journal");
   revalidatePath("/character");
   revalidatePath("/");

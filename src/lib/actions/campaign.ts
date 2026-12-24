@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actionClient, dbError } from "@/lib/action-client";
+import { scheduleDiscordProgress } from "@/lib/notify/discord-progress";
 import { weeksShowedUpLabel } from "@/lib/rules/showed-up";
 import { checkinWeekToFile } from "@/lib/rules/checkin-week";
 import type { ActionResult } from "@/lib/types";
@@ -36,6 +37,7 @@ export async function submitCheckin(formData: FormData): Promise<ActionResult> {
   });
   const message = dbError(rpcError);
   if (message) return { error: message };
+  await scheduleDiscordProgress(supabase, { kind: "checkin" });
   const { data: character } = await supabase.from("characters").select("id").eq("user_id", user.id).maybeSingle();
   const [statusResult, weeksResult] = await Promise.all([
     supabase.rpc("squad_checkin_status"),
