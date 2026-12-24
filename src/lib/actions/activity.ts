@@ -14,6 +14,7 @@ import {
   readCmartAnswers,
 } from "@/lib/rules/cmart";
 import { duplicateGoalTitle } from "@/lib/rules/goal-title";
+import { scheduleDiscordProgress } from "@/lib/notify/discord-progress";
 import { withWorkoutGoalProgress } from "@/lib/workout-goal-progress";
 import type { ActionResult } from "@/lib/types";
 
@@ -61,6 +62,11 @@ export async function logWorkout(formData: FormData): Promise<ActionResult> {
   });
   const message = dbError(rpcError);
   if (message) return { error: message };
+  await scheduleDiscordProgress(supabase, {
+    kind: "workout",
+    type: payload.type ?? null,
+    libraryWorkoutId: payload.library_workout_id ?? null,
+  });
   touch();
   const impact = await withWorkoutGoalProgress(supabase, asImpact(data), {
     type: payload.type ?? null,
@@ -429,6 +435,11 @@ export async function logObjective(formData: FormData): Promise<ActionResult> {
   });
   const message = dbError(rpcError);
   if (message) return { error: message };
+  await scheduleDiscordProgress(supabase, {
+    kind: "objective",
+    objectiveId: String(formData.get("objective_id") ?? ""),
+    amount: Number(formData.get("amount") ?? 1),
+  });
   revalidatePath("/squad");
   revalidatePath("/missions");
   return { impact: asImpact({ objective_progress: data, status: "none", points_delta: 0 }) };
