@@ -115,15 +115,34 @@ export function weaponById(id: string | null | undefined): WeaponDef | null {
   return BY_ID.get(id) ?? null;
 }
 
+function normalizeWeaponName(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function weaponTokens(name: string): string {
+  return normalizeWeaponName(name).split(" ").filter(Boolean).sort().join(" ");
+}
+
 export function weaponFromName(name: string): WeaponDef | null {
-  const text = name.trim().toLowerCase();
+  const text = normalizeWeaponName(name);
   if (!text) return null;
-  const exact = WEAPONS.find((row) => row.name.toLowerCase() === text || row.aliases.includes(text));
+  const tokens = weaponTokens(name);
+  const exact = WEAPONS.find((row) => {
+    const names = [row.name, ...row.aliases];
+    return names.some((label) => normalizeWeaponName(label) === text || weaponTokens(label) === tokens);
+  });
   if (exact) return exact;
   const sorted = [...WEAPONS].sort((a, b) => b.name.length - a.name.length);
   return (
-    sorted.find((row) => text.includes(row.name.toLowerCase()) || row.aliases.some((alias) => alias.length > 2 && text.includes(alias))) ??
-    null
+    sorted.find((row) => {
+      const names = [row.name, ...row.aliases].map(normalizeWeaponName);
+      return names.some((label) => label.length > 2 && (text.includes(label) || tokens.includes(weaponTokens(label))));
+    }) ?? null
   );
 }
 

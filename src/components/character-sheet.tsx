@@ -14,7 +14,7 @@ import { SHEET_SKILLS, armorClass, proficiencyBonus, walkingSpeed } from "@/lib/
 import { buildCombatSheet, skillModifier, type CombatInput } from "@/lib/rules/sheet-math";
 import type { PlayState } from "@/lib/rules/play-state";
 import { saveTableCard } from "@/lib/actions/character";
-import { GearCombat, OverviewCombat, StoryCombat } from "@/components/sheet-combat";
+import { GearCombat, OverviewCombat, QuickActions, StoryCombat } from "@/components/sheet-combat";
 import { Portrait } from "@/components/portrait";
 import { ABILITIES, type AbilityName } from "@/lib/rules/starting-array";
 
@@ -108,6 +108,7 @@ export function CharacterSheet({
     setTab(initialTab);
   }
   const [roll, setRoll] = useState<string | null>(null);
+  const [critMin, setCritMin] = useState(0);
   const [draft, setDraft] = useState<PlayState | null>(null);
   const math = combat ? buildCombatSheet({ ...combat, play: draft ?? combat.play }) : null;
   const dex = abilityModifier(scores.dexterity);
@@ -136,7 +137,8 @@ export function CharacterSheet({
     event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   }
 
-  function offer(expression: string) {
+  function offer(expression: string, nextCrit = 0) {
+    setCritMin(nextCrit);
     setRoll(expression);
   }
 
@@ -164,6 +166,7 @@ export function CharacterSheet({
 
   const overview = (
     <article className="paper sheet-doc">
+      {math ? <QuickActions math={math} onPlay={setDraft} /> : null}
       <div className="sheet-id">
         <div className="portrait-frame">
           <Portrait src={portraitSrc} />
@@ -335,7 +338,7 @@ export function CharacterSheet({
     <div className="flex flex-col gap-3 sheet-doc">
       <article className="paper">
         {math ? (
-          <GearCombat math={math} onPlay={setDraft} onRoll={offer} />
+          <GearCombat math={math} onPlay={setDraft} onRoll={(expression) => offer(expression, math.critMin)} />
         ) : (recordedAttacks ?? []).length > 0 ? (
           <ul className="weapon-list">
             {recordedAttacks!.map((attack) => {
@@ -449,7 +452,7 @@ export function CharacterSheet({
       {roll ? (
         <section className="card">
           <h2>Roll</h2>
-          <DiceRoller initialExpression={roll} />
+          <DiceRoller initialExpression={roll} critMin={critMin} />
         </section>
       ) : null}
     </div>

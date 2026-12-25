@@ -12,10 +12,12 @@ export function DiceRoller({
   checks = [],
   canSave = false,
   initialExpression = "1d20",
+  critMin = 0,
 }: {
   checks?: { label: string; expression: string }[];
   canSave?: boolean;
   initialExpression?: string;
+  critMin?: number;
 }) {
   const start = useMemo(() => parseDice(initialExpression), [initialExpression]);
   const [die, setDie] = useState(start?.sides ?? 20);
@@ -108,6 +110,9 @@ export function DiceRoller({
             {roll.mode} · kept {roll.kept.join(", ")}
             {roll.modifier ? ` ${roll.modifier > 0 ? "+" : ""}${roll.modifier}` : ""}
           </p>
+          {critMin >= 19 && parseDice(roll.expression)?.sides === 20 && roll.kept.some((face) => face >= critMin) ? (
+            <p className="sheet-alert">Critical hit. {critMin <= 19 ? "19 or 20 counts." : "A 20 counts."}</p>
+          ) : null}
           {roll.otherRolls ? <p className="text-mute">Other roll {roll.otherRolls.join(", ")}</p> : null}
           {canSave ? (
             <form

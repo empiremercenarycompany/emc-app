@@ -36,7 +36,7 @@ export type ClassDef = {
   caster: CasterKind | null;
   spellAbility: AbilityName | null;
   features: ClassFeature[];
-  subclass: SubclassDef;
+  subclasses: SubclassDef[];
 };
 
 const ASI = "Add 2 to one ability, or 1 each to two abilities, or take a feat you qualify for. Your scores on this sheet are the record.";
@@ -76,14 +76,28 @@ export const CLASSES: ClassDef[] = [
       row(5, "Extra Attack", "You attack twice, instead of once, when you take the Attack action."),
       row(5, "Fast Movement", "Your Speed increases by 10 feet while you are not wearing heavy armor."),
     ],
-    subclass: {
-      id: "berserker",
-      name: "Path of the Berserker",
-      aliases: ["berserker", "path of the berserker"],
-      features: [
-        row(3, "Frenzy", "If you use Reckless Attack while raging, the first creature you hit that turn with a Strength attack takes extra damage equal to your Rage bonus."),
-      ],
-    },
+    subclasses: [
+      {
+        id: "berserker",
+        name: "Path of the Berserker",
+        aliases: ["berserker", "path of the berserker"],
+        features: [
+          row(3, "Frenzy", "If you use Reckless Attack while raging, the first creature you hit that turn with a Strength attack takes extra damage equal to your Rage bonus."),
+        ],
+      },
+      {
+        id: "lightning_vessel",
+        name: "Path of the Lightning Vessel",
+        aliases: ["lightning vessel", "path of the lightning vessel", "vessel"],
+        features: [
+          row(3, "Galvanic Heart", "You have resistance to lightning damage. If you already have lightning resistance, such as from Armor of Lightning Resistance, you can reduce incoming lightning damage further by rolling a number of d6s equal to your Rage Damage bonus (2d6 at level 3). Apply that reduction after resistance."),
+          row(3, "Unbound Storm", "While you are raging, you can use a bonus action to unleash Electrified Chains, Fulgurant Strike, or Lightning Step. Vessel Save DC equals 8 plus your proficiency bonus plus your Constitution modifier. See D&D Beyond sheet for Vessel Damage dice."),
+          row(3, "Electrified Chains", "Bonus action while raging. Wrap your weapon in lightning chains. The next creature you hit this turn takes Vessel Damage and is ensnared until the start of your next turn. If it tries to move more than 10 feet, it makes a Strength (Athletics) check against your Vessel Save DC. On a failure it takes Vessel Damage again and its Speed becomes 0 until the start of your next turn. See D&D Beyond sheet for Vessel Damage dice."),
+          row(3, "Fulgurant Strike", "When you hit a creature with a melee weapon, you can take a bonus action while raging to call lightning through the weapon. The target takes Vessel Damage, and each other creature in a 5-foot Emanation from the target makes a Dexterity save against your Vessel Save DC or takes the same damage. You have advantage on that save. See D&D Beyond sheet for Vessel Damage dice."),
+          row(3, "Lightning Step", "Bonus action while raging. Move up to half your Speed. If you end that move within 5 feet of a creature, one creature of your choice there takes Vessel Damage. See D&D Beyond sheet for Vessel Damage dice."),
+        ],
+      },
+    ],
   },
   {
     id: "fighter",
@@ -106,15 +120,17 @@ export const CLASSES: ClassDef[] = [
       row(5, "Extra Attack", "You attack twice, instead of once, when you take the Attack action."),
       row(5, "Tactical Shift", "When you use Second Wind, you can also move up to half your Speed without provoking opportunity attacks."),
     ],
-    subclass: {
-      id: "champion",
-      name: "Champion",
-      aliases: ["champion"],
-      features: [
-        row(3, "Improved Critical", "Your weapon attacks and unarmed strikes score a critical hit on a 19 or 20."),
-        row(3, "Remarkable Athlete", "You have advantage on Initiative rolls and on Strength (Athletics) checks. Right after you score a critical hit, you can move up to half your Speed without provoking opportunity attacks."),
-      ],
-    },
+    subclasses: [
+      {
+        id: "champion",
+        name: "Champion",
+        aliases: ["champion"],
+        features: [
+          row(3, "Improved Critical", "Your weapon attacks and unarmed strikes score a critical hit on a 19 or 20."),
+          row(3, "Remarkable Athlete", "You have advantage on Initiative rolls and on Strength (Athletics) checks. Right after you score a critical hit, you can move up to half your Speed without provoking opportunity attacks."),
+        ],
+      },
+    ],
   },
   {
     id: "monk",
@@ -130,22 +146,37 @@ export const CLASSES: ClassDef[] = [
     features: [
       row(1, "Martial Arts", "While you are unarmored and not using a shield, you can use Dexterity for unarmed strikes and monk weapons, and your unarmed strike uses a d6. After you take the Attack action, you can make one unarmed strike as a bonus action."),
       row(1, "Unarmored Defense", "While you wear no armor and use no shield, your AC is 10 plus your Dexterity modifier plus your Wisdom modifier."),
-      row(2, "Monk's Focus", "You have Focus Points equal to your monk level. You regain them all on a short or long rest. Spend 1 point on Flurry of Blows (two unarmed strikes as a bonus action), Patient Defense (Dodge as a bonus action), or Step of the Wind (Disengage and Dash as a bonus action, and your jump distance doubles)."),
+      row(2, "Monk's Focus", "You have Focus Points equal to your monk level. You regain them all on a short or long rest. Focus Save DC equals 8 plus your Wisdom modifier plus your proficiency bonus."),
+      row(2, "Flurry of Blows", "Spend 1 Focus Point to make two unarmed strikes as a bonus action."),
+      row(2, "Patient Defense", "Take the Disengage action as a bonus action. Alternatively, spend 1 Focus Point to take both the Disengage and Dodge actions as a bonus action."),
+      row(2, "Step of the Wind", "Take the Dash action as a bonus action. Alternatively, spend 1 Focus Point to take both the Disengage and Dash actions as a bonus action, and your jump distance doubles for the turn."),
       row(2, "Unarmored Movement", "While you are unarmored and not using a shield, your Speed increases by 10 feet."),
-      row(3, "Deflect Attacks", "When an attack would deal bludgeoning, piercing, or slashing damage, you can reduce it by 1d10 plus your Dexterity modifier plus your monk level. If you reduce it to 0, you can spend 1 Focus Point to redirect the blow."),
+      row(2, "Uncanny Metabolism", "When you roll Initiative, you can regain all expended Focus Points. When you do, roll your Martial Arts die and regain hit points equal to your monk level plus the number rolled. Once you use this feature, you cannot use it again until you finish a long rest."),
+      row(3, "Deflect Attacks", "When an attack hits you and deals bludgeoning, piercing, or slashing damage, you can take a reaction to reduce the damage by 1d10 plus your Dexterity modifier plus your monk level. If you reduce it to 0, you can spend 1 Focus Point to redirect the blow. The target makes a Dexterity save against your Focus Save DC or takes two rolls of your Martial Arts die plus your Dexterity modifier."),
       row(4, "Ability Score Improvement", ASI),
       row(4, "Slow Fall", "You can reduce falling damage by five times your monk level."),
       row(5, "Extra Attack", "You attack twice, instead of once, when you take the Attack action."),
       row(5, "Stunning Strike", "Once a turn, when you hit with a monk weapon or unarmed strike, you can spend 1 Focus Point. The target makes a Constitution save (DC 8 plus your Wisdom modifier plus your proficiency bonus) or is stunned until the start of your next turn."),
     ],
-    subclass: {
-      id: "open_hand",
-      name: "Warrior of the Open Hand",
-      aliases: ["open hand", "warrior of the open hand", "way of the open hand"],
-      features: [
-        row(3, "Open Hand Technique", "When you hit with Flurry of Blows, you can add one effect: the target cannot take opportunity attacks until the start of your next turn, or it makes a Dexterity save or falls prone, or it makes a Strength save or is pushed 15 feet."),
-      ],
-    },
+    subclasses: [
+      {
+        id: "open_hand",
+        name: "Warrior of the Open Hand",
+        aliases: ["open hand", "warrior of the open hand", "way of the open hand"],
+        features: [
+          row(3, "Open Hand Technique", "When you hit with Flurry of Blows, you can add one effect: the target cannot take opportunity attacks until the start of your next turn, or it makes a Dexterity save or falls prone, or it makes a Strength save or is pushed 15 feet."),
+        ],
+      },
+      {
+        id: "mystic_brews",
+        name: "Warrior of Mystic Brews",
+        aliases: ["mystic brews", "warrior of mystic brews", "drunken master", "way of the drunken master"],
+        features: [
+          row(3, "Bonus Proficiencies", "You gain proficiency with Brewer's Supplies and one skill of your choice, such as Culture."),
+          row(3, "Drunken Technique", "When you spend a Focus Point on Patient Defense, your Speed increases by 10 feet until the end of your turn, and you can make one unarmed strike as part of that bonus action."),
+        ],
+      },
+    ],
   },
   {
     id: "paladin",
@@ -169,14 +200,16 @@ export const CLASSES: ClassDef[] = [
       row(5, "Extra Attack", "You attack twice, instead of once, when you take the Attack action."),
       row(5, "Faithful Steed", "You always have Find Steed prepared. You can cast it once without a spell slot, and you regain that on a long rest."),
     ],
-    subclass: {
-      id: "devotion",
-      name: "Oath of Devotion",
-      aliases: ["devotion", "oath of devotion"],
-      features: [
-        row(3, "Sacred Weapon", "Channel Divinity, bonus action. For 10 minutes one weapon you hold adds your Charisma modifier to its attack rolls (minimum +1) and sheds bright light."),
-      ],
-    },
+    subclasses: [
+      {
+        id: "devotion",
+        name: "Oath of Devotion",
+        aliases: ["devotion", "oath of devotion"],
+        features: [
+          row(3, "Sacred Weapon", "Channel Divinity, bonus action. For 10 minutes one weapon you hold adds your Charisma modifier to its attack rolls (minimum +1) and sheds bright light."),
+        ],
+      },
+    ],
   },
   {
     id: "ranger",
@@ -198,15 +231,17 @@ export const CLASSES: ClassDef[] = [
       row(4, "Ability Score Improvement", ASI),
       row(5, "Extra Attack", "You attack twice, instead of once, when you take the Attack action."),
     ],
-    subclass: {
-      id: "hunter",
-      name: "Hunter",
-      aliases: ["hunter"],
-      features: [
-        row(3, "Hunter's Lore", "While a creature is marked by your Hunter's Mark, you know whether it has immunity, resistance, or vulnerability to any damage."),
-        row(3, "Hunter's Prey", "Once on each of your turns when you hit a creature with a weapon, you can deal an extra 1d8 damage if that creature is missing any hit points."),
-      ],
-    },
+    subclasses: [
+      {
+        id: "hunter",
+        name: "Hunter",
+        aliases: ["hunter"],
+        features: [
+          row(3, "Hunter's Lore", "While a creature is marked by your Hunter's Mark, you know whether it has immunity, resistance, or vulnerability to any damage."),
+          row(3, "Hunter's Prey", "Once on each of your turns when you hit a creature with a weapon, you can deal an extra 1d8 damage if that creature is missing any hit points."),
+        ],
+      },
+    ],
   },
   {
     id: "rogue",
@@ -229,15 +264,26 @@ export const CLASSES: ClassDef[] = [
       row(5, "Cunning Strike", "When you deal Sneak Attack damage, you can forgo one of the dice to add an effect, such as a poison save or knocking the target prone."),
       row(5, "Uncanny Dodge", "When an attacker you can see hits you, you can use your reaction to halve the damage."),
     ],
-    subclass: {
-      id: "thief",
-      name: "Thief",
-      aliases: ["thief"],
-      features: [
-        row(3, "Fast Hands", "As a bonus action you can make a Sleight of Hand check, use an object, or take the Magic action to use a magic item that takes an action."),
-        row(3, "Second-Story Work", "You gain a climb speed equal to your Speed. When you jump, the distance increases by a number of feet equal to your Dexterity modifier."),
-      ],
-    },
+    subclasses: [
+      {
+        id: "thief",
+        name: "Thief",
+        aliases: ["thief"],
+        features: [
+          row(3, "Fast Hands", "As a bonus action you can make a Sleight of Hand check, use an object, or take the Magic action to use a magic item that takes an action."),
+          row(3, "Second-Story Work", "You gain a climb speed equal to your Speed. When you jump, the distance increases by a number of feet equal to your Dexterity modifier."),
+        ],
+      },
+      {
+        id: "phantom",
+        name: "Phantom",
+        aliases: ["phantom"],
+        features: [
+          row(3, "Whispers of the Dead", "After a short or long rest, choose one skill or tool proficiency you lack and gain it. You lose that proficiency when you use this feature again to choose a different one."),
+          row(3, "Wails from the Grave", "Immediately after you deal Sneak Attack damage, you can target a second creature you can see within 30 feet of the first. Roll half your Sneak Attack dice, rounded up (1d6 at level 3). That creature takes necrotic damage equal to the roll. Uses equal your Dexterity modifier (minimum 1). You regain all uses on a long rest."),
+        ],
+      },
+    ],
   },
   {
     id: "druid",
@@ -259,15 +305,17 @@ export const CLASSES: ClassDef[] = [
       row(4, "Ability Score Improvement", ASI),
       row(5, "Wild Resurgence", "Once a turn you can spend a spell slot to regain a use of Wild Shape, or spend a use of Wild Shape to regain a spell slot of a level no higher than your Wisdom modifier."),
     ],
-    subclass: {
-      id: "land",
-      name: "Circle of the Land",
-      aliases: ["land", "circle of the land"],
-      features: [
-        row(3, "Circle of the Land", "Choose arid, polar, temperate, or tropical land. That land's circle spells are always prepared and do not count against the number you can prepare."),
-        row(3, "Land's Aid", "As a magic action you can spend a use of Wild Shape. Each creature of your choice within 10 feet makes a Constitution save or takes 2d6 necrotic damage, and one creature you can see within 10 feet regains 2d6 hit points."),
-      ],
-    },
+    subclasses: [
+      {
+        id: "land",
+        name: "Circle of the Land",
+        aliases: ["land", "circle of the land"],
+        features: [
+          row(3, "Circle of the Land", "Choose arid, polar, temperate, or tropical land. That land's circle spells are always prepared and do not count against the number you can prepare."),
+          row(3, "Land's Aid", "As a magic action you can spend a use of Wild Shape. Each creature of your choice within 10 feet makes a Constitution save or takes 2d6 necrotic damage, and one creature you can see within 10 feet regains 2d6 hit points."),
+        ],
+      },
+    ],
   },
 ];
 
@@ -296,8 +344,10 @@ export function classFeaturesAt(def: ClassDef, level: number): ClassFeature[] {
 export function subclassByName(def: ClassDef, name: string | null | undefined): SubclassDef | null {
   const key = (name ?? "").trim().toLowerCase();
   if (!key) return null;
-  if (def.subclass.id === key || def.subclass.name.toLowerCase() === key) return def.subclass;
-  if (def.subclass.aliases.some((alias) => alias === key || key.includes(alias))) return def.subclass;
+  for (const subclass of def.subclasses) {
+    if (subclass.id === key || subclass.name.toLowerCase() === key) return subclass;
+    if (subclass.aliases.some((alias) => alias === key || key.includes(alias))) return subclass;
+  }
   return null;
 }
 
