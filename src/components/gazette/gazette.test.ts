@@ -1,15 +1,14 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { GazetteHome, GazetteIssueReader } from "./reader";
 import {
-  GAZETTE_FIRST_ISSUE_NOTICE,
   GAZETTE_FRAMING,
   GAZETTE_NAME,
-  GAZETTE_UNNAMED_CREDIT,
   getGazetteArchive,
+  getGazetteIssue,
   getLatestPublishedIssue,
   getUpcomingIssue,
 } from "@/lib/gazette/issues";
@@ -21,44 +20,49 @@ function read(relative: string): string {
 }
 
 describe("gazette pages", () => {
-  it("renders the Greenmantle Gazette masthead, Sunday schedule, and upcoming Issue 1", () => {
+  it("renders the published Issue 1 masthead, credits, and New Year copy", () => {
+    const latest = getLatestPublishedIssue();
     const html = renderToStaticMarkup(
       createElement(GazetteHome, {
-        latest: getLatestPublishedIssue(),
+        latest,
         upcoming: getUpcomingIssue(),
         archive: getGazetteArchive(),
-        bannerSrc: null,
+        bannerSrc: "/images/gazette-banner.jpg",
       }),
     );
     expect(html).toContain(GAZETTE_NAME);
     expect(html).toContain(GAZETTE_FRAMING);
-    expect(html).toContain(GAZETTE_FIRST_ISSUE_NOTICE);
     expect(html).toContain("Sunday, December 27, 2026");
-    expect(html).toContain("Issue 1");
-    expect(html).toContain("Upcoming");
-    expect(html).toContain(`Editor`);
-    expect(html).toContain(`Correspondent`);
-    expect(html).toContain(GAZETTE_UNNAMED_CREDIT);
+    expect(html).toContain("Citadel Affair Settled as Order Draws Down in Bleakspire");
+    expect(html).toContain("Issue No. 1 (New Year&#x27;s Edition)");
+    expect(html).toContain("Vaelen Orr");
+    expect(html).toContain("Tamsin Reed");
+    expect(html).toContain("Chief Liaison of Bleakspire");
+    expect(html).toContain("Published");
     expect(html).toContain("Sunday archive");
     expect(html).toContain('data-testid="gazette-banner"');
-    expect(html).toContain("GREENMANTLE GAZETTE");
-    expect(html).not.toContain("/images/gazette-banner.png");
+    expect(html).toContain('src="/images/gazette-banner.jpg"');
+    expect(html).not.toContain("[To be named]");
+    expect(html).not.toContain("Upcoming");
+    expect(html).not.toContain("\u2014");
   });
 
-  it("uses a custom banner image when one is present", () => {
-    const issue = getUpcomingIssue();
+  it("uses the Issue 1 banner image on the issue reader", () => {
+    const issue = getGazetteIssue("issue-1");
     expect(issue).not.toBeNull();
     const html = renderToStaticMarkup(
       createElement(GazetteIssueReader, {
         issue: issue!,
-        bannerSrc: "/images/gazette-banner.png",
+        bannerSrc: "/images/gazette-banner.jpg",
       }),
     );
-    expect(html).toContain('src="/images/gazette-banner.png"');
-    expect(html).toContain(GAZETTE_FIRST_ISSUE_NOTICE);
+    expect(html).toContain('src="/images/gazette-banner.jpg"');
+    expect(html).toContain("Vaelen Orr");
+    expect(html).toContain("Tamsin Reed");
+    expect(html).toContain("A Note from the Editor");
   });
 
-  it("wires /gazette into the app and keeps invented names out of the copy", () => {
+  it("wires /gazette into the app and keeps the published copy free of em dashes", () => {
     const home = read("src/app/gazette/page.tsx");
     const issue = read("src/app/gazette/[slug]/page.tsx");
     const nav = read("src/components/nav.tsx");
@@ -70,8 +74,8 @@ describe("gazette pages", () => {
     expect(nav).toContain('label: "Gazette"');
     expect(barracks).toContain('href="/gazette"');
     expect(barracks).toContain("GAZETTE_NAME");
+    expect(existsSync(path.join(ROOT, "public/images/gazette-banner.jpg"))).toBe(true);
     for (const text of files) {
-      expect(text).not.toMatch(/Saffron/i);
       expect(text).not.toMatch(/\bToten\b/i);
       expect(text).not.toContain("\u2014");
       expect(text).not.toMatch(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
