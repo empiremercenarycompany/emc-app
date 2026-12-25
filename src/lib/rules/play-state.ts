@@ -35,6 +35,8 @@ export type PlayState = {
   fighterKit: "a" | "b" | "c" | null;
   soldierKit: "a" | "b" | null;
   dead: boolean;
+  /** Phantom: skill or tool chosen after the last rest. */
+  whispersPick: string | null;
 };
 
 export const EMPTY_PLAY: PlayState = {
@@ -66,6 +68,7 @@ export const EMPTY_PLAY: PlayState = {
   fighterKit: null,
   soldierKit: null,
   dead: false,
+  whispersPick: null,
 };
 
 function whole(value: unknown, min: number, max: number): number | null {
@@ -134,6 +137,7 @@ export function normalizePlay(value: unknown): PlayState {
     fighterKit,
     soldierKit,
     dead: raw.dead === true || exhaustion >= 6 || deathFailures >= 3,
+    whispersPick: typeof raw.whispersPick === "string" && raw.whispersPick.trim() ? raw.whispersPick.trim().slice(0, 80) : null,
   };
 }
 

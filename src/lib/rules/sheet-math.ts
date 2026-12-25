@@ -6,7 +6,7 @@
 import { abilityModifier, formatModifier } from "./modifiers";
 import { GAMING_SETS, TOOL_LABELS, backgroundById, featLabel } from "./backgrounds";
 import { armorById, armorClassParts, type ArmorDef } from "./armor";
-import { classByName, classFeaturesAt, expertiseSlots, masteryAt, monkDie, sneakAttackDice, speedBonus, subclassByName, subclassFeaturesAt, type ClassDef } from "./classes";
+import { classByName, classFeaturesAt, expertiseSlots, masteryAt, monkDie, rageDamage, sneakAttackDice, speedBonus, subclassByName, subclassFeaturesAt, type ClassDef } from "./classes";
 import { CONDITIONS, EXHAUSTION_TEXT, FIGHTING_STYLES, INSPIRATION_TEXT, featRule, isFightingStyle } from "./feat-rules";
 import { classMaxHp, hitDieLabel, townsfolkHp } from "./hit-points";
 import { isToughFeat } from "./pending-names";
@@ -18,6 +18,8 @@ import { WEAPONS, magicBonusFromName, weaponById, weaponFromName, weaponProperti
 import { skillLabel } from "./skill-names";
 import { carrySize, carryingCapacity } from "./carry";
 import { featureCounters, type FeatureCounter } from "./feature-uses";
+import { hasLightningArmor, traitLines } from "./custom-traits";
+import { buildQuickActions, focusSaveDc, lightningArmorFromTraits, vesselSaveDc, type QuickActionGroup } from "./quick-actions";
 
 const SAVE_LABEL: Record<AbilityName, string> = {
   strength: "Strength",
@@ -47,6 +49,9 @@ export type CombatInput = {
   skillIds: string[];
   recordedAttacks: string[] | null;
   recordedSpells: string[] | null;
+  recordedFeatures?: string[] | null;
+  subclassFeatures?: string | null;
+  subclassSpells?: string | null;
   recordedAc: number | null;
   recordedSpeed: number | null;
   initiativeExtra: number;
@@ -75,6 +80,7 @@ export type AttackRow = {
   damageRoll: string | null;
   weaponId: string | null;
   properties: string | null;
+  critMin: number;
 };
 
 export type CombatSheet = {
@@ -135,6 +141,16 @@ export type CombatSheet = {
   hitDieSides: number;
   conMod: number;
   backgroundId: string | null;
+  classId: string | null;
+  subclassId: string | null;
+  quickActions: QuickActionGroup[];
+  raging: boolean;
+  critMin: number;
+  focusSaveDc: number | null;
+  vesselSaveDc: number | null;
+  lightningResist: boolean;
+  lightningNote: string | null;
+  championBadges: boolean;
 };
 
 export function sheetIdentity(input: {
@@ -249,6 +265,18 @@ export function buildCombatSheet(input: CombatInput): CombatSheet {
     return { id: ability, label: SAVE_LABEL[ability], modifier, proficient };
   });
 
+  const subclass = def ? subclassByName(def, input.subclassName) : null;
+  const champion = Boolean(subclass?.id === "champion" && level >= 3);
+  const critMin = champion ? 19 : 20;
+  const traits = traitLines({
+    recordedFeatures: input.recordedFeatures,
+    subclassFeatures: input.subclassFeatures,
+    subclassSpells: input.subclassSpells,
+    gear: play.gear,
+    recordedSpells: input.recordedSpells,
+  });
+  const lightningArmor = hasLightningArmor(traits) || lightningArmorFromTraits(play.gear);
+
   const attacks = buildAttacks({
     def,
     level,
@@ -262,9 +290,8 @@ export function buildCombatSheet(input: CombatInput): CombatSheet {
     style,
     shield,
     spellMod: def?.spellAbility ? abilityModifier(scores[def.spellAbility]) : wisMod,
+    critMin,
   });
-
-  const subclass = def ? subclassByName(def, input.subclassName) : null;
   const features = [
     ...(def && level >= 1 ? classFeaturesAt(def, level).map((feature) => ({ ...feature, source: def.name })) : []),
     ...(def && level >= 3
@@ -338,13 +365,51 @@ export function buildCombatSheet(input: CombatInput): CombatSheet {
     classWarning: missingClassWarning({ className: input.className, inducted: input.inducted || level >= 3, level: input.level }),
     remarkableAthlete: remarkable,
     carryDetail: carryingCapacity(scores.strength, carrySize(input.species, (input.species ?? "").toLowerCase() === "goliath")).detail,
-    counters: featureCounters(def?.id ?? null, level, play.featureUses),
+    counters: featureCounters(def?.id ?? null, level, play.featureUses, {
+      subclassId: subclass?.id ?? null,
+      proficiency,
+      dexMod,
+      species: input.species,
+      speciesOption: input.speciesOption,
+      feats,
+      traits,
+    }),
     dead: play.dead,
     masteryOpen: Boolean(def && level >= 1 && masteryAt(def, level) > 0 && play.masteryIds.length === 0),
     styleOpen: Boolean(def && level >= 1 && (def.id === "fighter" || (def.id === "paladin" && level >= 2) || (def.id === "ranger" && level >= 2)) && !style),
     hitDieSides: def?.hitDie ?? 0,
     conMod,
     backgroundId: input.backgroundId,
+    classId: def?.id ?? null,
+    subclassId: subclass?.id ?? null,
+    raging: (play.featureUses.raging ?? 0) > 0,
+    critMin,
+    focusSaveDc: def?.id === "monk" && level >= 2 ? focusSaveDc(proficiency, wisMod) : null,
+    vesselSaveDc: subclass?.id === "lightning_vessel" && level >= 3 ? vesselSaveDc(proficiency, conMod) : null,
+    lightningResist: subclass?.id === "lightning_vessel" && level >= 3,
+    lightningNote:
+      subclass?.id === "lightning_vessel" && level >= 3
+        ? lightningArmor
+          ? `Lightning resistance. Armor of Lightning Resistance and Galvanic Heart: reduce incoming lightning by ${rageDamage(level)}d6 after resistance.`
+          : "Lightning resistance from Galvanic Heart."
+        : null,
+    championBadges: champion,
+    quickActions: buildQuickActions({
+      classId: def?.id ?? null,
+      subclassId: subclass?.id ?? null,
+      level,
+      proficiency,
+      dexMod,
+      wisMod,
+      conMod,
+      raging: (play.featureUses.raging ?? 0) > 0,
+      whispersPick: play.whispersPick,
+      recordedSpells: input.recordedSpells,
+      traits,
+      species: input.species,
+      speciesOption: input.speciesOption,
+      lightningArmor,
+    }),
   };
 }
 
@@ -541,12 +606,14 @@ function buildAttacks(input: {
   style: string | null;
   shield: boolean;
   spellMod: number;
+  critMin: number;
 }): AttackRow[] {
   const recorded = (input.recorded ?? []).map((name) => name.trim()).filter(Boolean);
   const fromRecorded = recorded
     .map((name) => {
       if (/wild shape/i.test(name)) return { weapon: null as WeaponDef | null, name, magic: 0, special: "wild" };
       if (/shillelagh/i.test(name)) return { weapon: weaponById("quarterstaff"), name, magic: magicBonusFromName(name), special: "shillelagh" };
+      if (/flurry of blows/i.test(name)) return { weapon: weaponById("unarmed"), name, magic: 0, special: "flurry" };
       return { weapon: weaponFromName(name), name, magic: magicBonusFromName(name), special: "" };
     });
   const chosen = input.play.weaponIds.length > 0 ? input.play.weaponIds : [];
@@ -573,6 +640,7 @@ function attackRow(input: {
   style: string | null;
   shield: boolean;
   spellMod: number;
+  critMin: number;
   row: { weapon: WeaponDef | null; name: string; magic: number; special: string };
   mastery: Set<string>;
   index: number;
@@ -592,6 +660,7 @@ function attackRow(input: {
       damageRoll: null,
       weaponId: null,
       properties: null,
+      critMin: input.critMin,
     };
   }
   if (!row.weapon) {
@@ -608,6 +677,7 @@ function attackRow(input: {
       damageRoll: null,
       weaponId: null,
       properties: null,
+      critMin: input.critMin,
     };
   }
   const weapon = row.weapon;
@@ -630,6 +700,8 @@ function attackRow(input: {
     trained ? "" : "Not proficient. Proficiency bonus is left off.",
     input.def?.id === "rogue" && (weapon.finesse || weapon.ranged) ? `Sneak Attack +${sneakAttackDice(input.level)}d6 once a turn when it applies.` : "",
     weapon.versatile ? `Two hands: ${weapon.versatile}.` : "",
+    row.special === "flurry" ? "Two unarmed strikes as a bonus action. Spend 1 Focus Point." : "",
+    input.critMin <= 19 ? "Critical hit on 19 or 20." : "",
   ].filter(Boolean);
   return {
     key: `${weapon.id}-${input.index}`,
@@ -644,6 +716,7 @@ function attackRow(input: {
     damageRoll: dice.includes("d") ? formatDamage(dice, weapon.id === "blowgun" ? 0 : damageMod).split(" ")[0] ?? null : null,
     weaponId: weapon.id,
     properties: weaponProperties(weapon) || null,
+    critMin: input.critMin,
   };
 }
 

@@ -1437,6 +1437,10 @@ button.weapon-row {
     order: 3;
   }
 
+  .quick-actions {
+    order: 0;
+  }
+
   .sheet-vitals {
     order: 1;
   }
@@ -1467,6 +1471,22 @@ button.weapon-row {
   letter-spacing: 0.03em;
   font-size: 1.2rem;
   margin: 0.4rem 0 0;
+}
+
+.quick-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.7rem 0.75rem;
+  border: 2px solid var(--color-bronze);
+  border-radius: 12px;
+}
+
+.quick-group h4 {
+  margin: 0.2rem 0 0.35rem;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .crest-grid {

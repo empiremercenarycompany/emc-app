@@ -4,7 +4,7 @@ import { useState } from "react";
 import { GAMING_SETS, TOOL_LABELS } from "@/lib/rules/backgrounds";
 import { FIGHTING_STYLES } from "@/lib/rules/feat-rules";
 import { FIGHTER_KITS, packageById, soldierKits } from "@/lib/rules/equipment-kits";
-import { rechargeCounters, refundUse, spendUse } from "@/lib/rules/feature-uses";
+import { rechargeCounters, refundUse, restorePool, spendUse } from "@/lib/rules/feature-uses";
 import { formatModifier } from "@/lib/rules/modifiers";
 import { FIGHTER_SKILL_IDS, STANDARD_LANGUAGES, takeTwo } from "@/lib/rules/origin-picks";
 import type { PlayState } from "@/lib/rules/play-state";
@@ -41,6 +41,18 @@ export function OverviewCombat({
   const current = play.currentHp ?? math.currentHp;
   return (
     <>
+      {math.championBadges ? (
+        <p className="sheet-note">
+          <span className="trained-pill">Crit 19-20</span> Improved Critical. Remarkable Athlete: advantage on Initiative and Athletics.
+        </p>
+      ) : null}
+      {math.lightningResist ? (
+        <p className="sheet-note">
+          <span className="trained-pill">Lightning resistance</span> {math.lightningNote}
+        </p>
+      ) : null}
+      {math.focusSaveDc != null ? <p className="sheet-note">Focus Save DC {math.focusSaveDc}.</p> : null}
+      {math.vesselSaveDc != null ? <p className="sheet-note">Vessel Save DC {math.vesselSaveDc}.</p> : null}
       {math.dead ? (
         <p className="sheet-alert" role="alert">
           Dead.{play.exhaustion >= 6 ? " Exhaustion level 6." : ""}{play.deathFailures >= 3 ? " Three death save failures." : ""} A rest does not bring you back.
@@ -282,12 +294,107 @@ function RestPanel({
   );
 }
 
+export function QuickActions({ math, onPlay }: { math: CombatSheet; onPlay: (play: PlayState) => void }) {
+  if (math.quickActions.length === 0) return null;
+  const play = math.play;
+  return (
+    <section className="quick-actions" aria-label="Quick Actions">
+      <h3 className="sheet-abilities-title">Quick Actions</h3>
+      {math.quickActions.map((group) => (
+        <div key={group.id} className="quick-group">
+          <h4>{group.label}</h4>
+          <ul className="feature-list">
+            {group.items.map((item) => (
+              <li key={item.id}>
+                <p>
+                  {item.name}
+                  {item.badge ? <span className="trained-pill">{item.badge}</span> : null}
+                </p>
+                <p className="sheet-note">{item.text}</p>
+                {item.id === "rage" ? (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      if (math.raging) {
+                        onPlay(patchPlay(play, { featureUses: { ...play.featureUses, raging: 0 } }));
+                        return;
+                      }
+                      const next = spendUse(play.featureUses, math.counters, "rage");
+                      if (next) onPlay(patchPlay(play, { featureUses: { ...next, raging: 1 } }));
+                    }}
+                  >
+                    {math.raging ? "End Rage" : "Enter Rage"}
+                  </button>
+                ) : null}
+                {item.id === "flurry" || item.id === "patient_defense" || item.id === "step_of_the_wind" ? (
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={(math.counters.find((row) => row.id === "focus_points")?.remaining ?? 0) < 1}
+                    onClick={() => {
+                      const next = spendUse(play.featureUses, math.counters, "focus_points");
+                      if (next) onPlay(patchPlay(play, { featureUses: next }));
+                    }}
+                  >
+                    Spend 1 Focus
+                  </button>
+                ) : null}
+                {item.id === "deflect_attacks" ? (
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={(math.counters.find((row) => row.id === "focus_points")?.remaining ?? 0) < 1}
+                    onClick={() => {
+                      const next = spendUse(play.featureUses, math.counters, "focus_points");
+                      if (next) onPlay(patchPlay(play, { featureUses: next }));
+                    }}
+                  >
+                    Redirect, spend 1 Focus
+                  </button>
+                ) : null}
+                {item.id === "whispers" ? (
+                  <label>
+                    This rest
+                    <input
+                      aria-label="Whispers of the Dead pick"
+                      value={play.whispersPick ?? ""}
+                      onChange={(event) => onPlay(patchPlay(play, { whispersPick: event.target.value || null }))}
+                    />
+                  </label>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function FeatureCounters({ math, onPlay }: { math: CombatSheet; onPlay: (play: PlayState) => void }) {
-  if (math.counters.length === 0) return null;
+  if (math.counters.length === 0 && math.subclassId !== "phantom") return null;
   const play = math.play;
   return (
     <div>
       <h3 className="sheet-abilities-title">Feature uses</h3>
+      {math.classId === "barbarian" ? (
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={math.raging}
+            onChange={() => {
+              if (math.raging) {
+                onPlay(patchPlay(play, { featureUses: { ...play.featureUses, raging: 0 } }));
+                return;
+              }
+              const next = spendUse(play.featureUses, math.counters, "rage");
+              if (next) onPlay(patchPlay(play, { featureUses: { ...next, raging: 1 } }));
+            }}
+          />
+          Raging
+        </label>
+      ) : null}
       <ul className="feature-list">
         {math.counters.map((row) => (
           <li key={row.id}>
@@ -303,11 +410,68 @@ function FeatureCounters({ math, onPlay }: { math: CombatSheet; onPlay: (play: P
                 disabled={row.remaining < 1}
                 onClick={() => {
                   const next = spendUse(play.featureUses, math.counters, row.id);
-                  if (next) onPlay(patchPlay(play, { featureUses: next }));
+                  if (!next) return;
+                  if (row.id === "uncanny_metabolism") {
+                    onPlay(patchPlay(play, { featureUses: restorePool(next, math.counters, "focus_points") }));
+                    return;
+                  }
+                  if (row.id === "rage") {
+                    onPlay(patchPlay(play, { featureUses: { ...next, raging: 1 } }));
+                    return;
+                  }
+                  onPlay(patchPlay(play, { featureUses: next }));
                 }}
               >
                 Use {row.name}
               </button>
+              {row.id === "focus_points" ? (
+                <>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={row.remaining < 1}
+                    onClick={() => {
+                      const next = spendUse(play.featureUses, math.counters, "focus_points");
+                      if (next) onPlay(patchPlay(play, { featureUses: next }));
+                    }}
+                  >
+                    Flurry of Blows
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={row.remaining < 1}
+                    onClick={() => {
+                      const next = spendUse(play.featureUses, math.counters, "focus_points");
+                      if (next) onPlay(patchPlay(play, { featureUses: next }));
+                    }}
+                  >
+                    Focused Patient Defense
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={row.remaining < 1}
+                    onClick={() => {
+                      const next = spendUse(play.featureUses, math.counters, "focus_points");
+                      if (next) onPlay(patchPlay(play, { featureUses: next }));
+                    }}
+                  >
+                    Focused Step of the Wind
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={row.remaining < 1}
+                    onClick={() => {
+                      const next = spendUse(play.featureUses, math.counters, "focus_points");
+                      if (next) onPlay(patchPlay(play, { featureUses: next }));
+                    }}
+                  >
+                    Deflect Redirect
+                  </button>
+                </>
+              ) : null}
               {row.spends ? (
                 <button
                   type="button"
@@ -363,7 +527,10 @@ export function GearCombat({
         {math.attacks.map((attack) => (
           <li key={attack.key}>
             <button className="weapon-row" type="button" onClick={() => onRoll(attack.attackRoll)}>
-              <span>{attack.name}</span>
+              <span>
+                {attack.name}
+                {attack.critMin <= 19 ? <span className="trained-pill">Crit 19-20</span> : null}
+              </span>
               <span>{formatModifier(attack.toHit)}</span>
               <span>
                 {attack.damage} {attack.type}
