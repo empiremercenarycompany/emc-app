@@ -365,9 +365,11 @@ export default async function BarracksPage({
           ) : (
             <ul className="squad-row">
               {(mates ?? []).map((mate) => (
-                <li key={mate.id} className="squad-avatar" title={mate.name}>
-                  <Portrait src={squadPortraits.get(mate.id) ?? null} />
-                  <span>{mate.name}</span>
+                <li key={mate.id} className="squad-mate">
+                  <span className="squad-avatar">
+                    <Portrait src={squadPortraits.get(mate.id) ?? null} />
+                  </span>
+                  <span className="squad-name">{mate.name}</span>
                 </li>
               ))}
             </ul>
