@@ -47,7 +47,7 @@ export default async function WorkPage() {
   ]);
 
   return (
-    <Page tour="work" title="Work" lede="Record what you did. Your coach seals Growth at Saturday's table." leading={<TrainNav />}>
+    <Page tour="work" title="Train" lede="Work is the first Train tab. Record what you did. Your coach seals Growth at Saturday's table." leading={<TrainNav />}>
       {setup ? <Notice>{setup}</Notice> : null}
       {viewer.character ? (
         <GrowthSlots
@@ -104,7 +104,7 @@ export default async function WorkPage() {
           <details className="border border-steel p-4">
             <summary className="tap-target">Company drills</summary>
             {(drills ?? []).length === 0 ? (
-              <p className="text-mute">No published {tier} drill matches you.</p>
+              <p className="text-mute">No published drill matches you.</p>
             ) : (
               (drills ?? []).map((drill) => (
                 <ResultForm key={drill.id} action={logWorkout} submit="Record this drill">

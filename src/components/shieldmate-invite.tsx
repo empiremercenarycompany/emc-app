@@ -30,6 +30,7 @@ export function ShieldmateInvite({
   const link = code ? `/shieldmate?code=${code}` : "";
 
   return (
+    <div data-tour="shieldmate">
     <Panel title="Shieldmate">
       {code && expiresAt && status ? <p>{shieldmateCountdown(days, status)}</p> : <p>Share an invite code. Your friend has 14 days to join.</p>}
       {code ? (
@@ -57,5 +58,6 @@ export function ShieldmateInvite({
       {accepted && "error" in accepted ? <p role="alert">{accepted.error}</p> : null}
       {accepted && "ok" in accepted ? <p>Shieldmate joined.</p> : null}
     </Panel>
+    </div>
   );
 }

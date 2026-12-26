@@ -82,6 +82,8 @@ const PLAYER_COPY = [
   "src/app/goals/first/page.tsx",
   "src/components/first-goal-flow.tsx",
   "src/components/first-week-card.tsx",
+  "src/components/saturday-card.tsx",
+  "src/app/not-found.tsx",
   "src/components/growth-slots.tsx",
   "src/components/check-in-form.tsx",
   "src/content/tour.ts",

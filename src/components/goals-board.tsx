@@ -293,12 +293,11 @@ export function GoalsBoard({
         <h2>Intelligence and Wisdom</h2>
         <p>
           A mental goal grows Intelligence or Wisdom. Intelligence covers skill, study, writing, and clear thinking.
-          Wisdom covers mindfulness, presence, and steady judgment. Answer each part of <Term id="cmart">CMART</Term>,
-          and it counts.
+          Wisdom covers mindfulness, presence, and steady judgment. Write the goal in one line. Details are optional.
         </p>
         {weekly.filter((goal) => goal.category === "intelligence" || goal.category === "wisdom").length === 0 ? (
           <EmptyState title="No mental goal yet">
-            <p>What you will do, how you will know, whether you can finish it, why it matters, and the day it is due.</p>
+            <p>Write what you will do. Add details if you want.</p>
           </EmptyState>
         ) : null}
         {hasCharacter ? (

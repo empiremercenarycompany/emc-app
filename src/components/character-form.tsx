@@ -165,6 +165,38 @@ export function CharacterForm({
     setStep((current) => Math.min(4, current + 1) as Step);
   }
 
+  function pickStarterRecruit() {
+    if (!name.trim()) setName("Recruit");
+    chooseBackground("farmer");
+    const human = shownSpecies.find((row) => row.id === "human") ?? shownSpecies[0];
+    if (human) {
+      setSpeciesId(human.id);
+      const feat = humanFeatChoices(backgroundById("farmer")?.feat ?? background.feat)[0] ?? "";
+      setHumanFeat(feat);
+      setSpeciesOption("");
+      const farmer = backgroundById("farmer") ?? background;
+      const next = creationChoices({
+        backgroundId: farmer.id,
+        speciesId: human.id,
+        toolId: farmer.tools[0],
+        featPicks: [],
+        humanFeat: feat,
+      }).find((row) => row.key === "species");
+      setSpeciesPick(next?.options[0]?.token ?? "");
+      const extra = creationChoices({
+        backgroundId: farmer.id,
+        speciesId: human.id,
+        toolId: farmer.tools[0],
+        featPicks: [],
+        humanFeat: feat,
+      }).find((row) => row.key === "humanFeat");
+      setHumanFeatPicks(extra ? extra.options.slice(0, extra.count).map((option) => option.token) : []);
+    }
+    setMode("plus1");
+    setProblem(null);
+    setStep(4);
+  }
+
   function pickForMe() {
     if (step === 0) {
       if (!name.trim()) setName("Recruit");
@@ -552,6 +584,11 @@ export function CharacterForm({
       ) : null}
 
       {problem ? <p role="alert">{problem}</p> : null}
+      {step < 4 ? (
+        <button type="button" className="secondary" onClick={pickStarterRecruit}>
+          Pick a starter recruit for me (change anytime)
+        </button>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         {step > 0 ? (
           <button type="button" className="secondary" onClick={() => { setProblem(null); setStep((current) => Math.max(0, current - 1) as Step); }}>

@@ -227,7 +227,12 @@ export function CharacterSheet({
               <span className="stat-sub">Passive Perception. {math.passiveDetail}</span>
             </div>
           </div>
-          <OverviewCombat math={math} species={combat?.species ?? null} onPlay={writePlay} />
+          <OverviewCombat
+            math={math}
+            species={combat?.species ?? null}
+            onPlay={writePlay}
+            tuckCombat={!combat?.inducted || level <= 1}
+          />
           {conditionLabel && conditionTermId(conditionLabel) ? (
             <p>
               <Term id={conditionTermId(conditionLabel) ?? "initiative"} className="condition-chip">

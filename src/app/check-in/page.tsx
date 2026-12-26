@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { companyWeekNumber } from "@/lib/rules/calendar";
 import { CHECKIN_TITLE, CHECKIN_WEEKDAY_LEDE } from "@/lib/rules/checkin-week";
 import { CLEARANCE_LADDER, clearanceRank, PILLAR_INTERVAL, PILLAR_NAME } from "@/lib/rules/clearance";
-import { currentWeekEnd, currentWeekStart, parseDate } from "@/lib/rules/dates";
+import { COMPANY_ZONE, calendarDate, currentWeekEnd, currentWeekStart, formatDate, parseDate } from "@/lib/rules/dates";
 import { weekWorkoutCount } from "@/lib/rules/week-workouts";
 import { isStaff } from "@/lib/types";
 import { SirathNewRows } from "@/components/sirath/new-rows";
@@ -76,7 +76,6 @@ export default async function CheckInPage({
   return (
     <Page hero tour="check-in" mark={false} title={CHECKIN_TITLE} lede={CHECKIN_WEEKDAY_LEDE} leading={<TrainNav />}>
       <SirathNewRows view={sirath} as={params.as} />
-      <p className="span-all text-center">Nobody grades you. It helps your coach support your goals.</p>
       {setup ? <Notice>{setup}</Notice> : null}
       {viewer.beginner ? (
         <Notice>Tap the card that matches your week. You do not need to know the dice.</Notice>
@@ -86,7 +85,7 @@ export default async function CheckInPage({
         <Panel title="This week">
           <p className="text-mute">Squad {squadName ?? "No squad yet"}.</p>
           <CheckInForm
-            today={viewer.today ?? "2027-01-04"}
+            today={viewer.today ?? formatDate(calendarDate(new Date(), COMPANY_ZONE))}
             staff={isStaff(viewer.role)}
             goals={checkinGoals}
             loggedWorkouts={loggedWorkouts}

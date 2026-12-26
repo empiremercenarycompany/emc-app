@@ -35,7 +35,7 @@ export function paceTarget(week: number): number {
  */
 export function weeklyCapNotice(signedIn: boolean): string | null {
   if (!signedIn) return null;
-  return `Each week, ${WEEKLY_CAP} can count, and ${PER_POOL_WEEKLY_CAP} from one kind of work. From week ${CATCHUP_START_WEEK}, someone behind pace can count ${CATCHUP_WEEKLY_CAP}, and ${CATCHUP_PER_POOL_CAP} from one kind. A session you attend counts as ${SESSION_FREE_POINTS} outside that.`;
+  return `Each week, ${WEEKLY_CAP} can count, and ${PER_POOL_WEEKLY_CAP} from one kind of work. From week ${CATCHUP_START_WEEK}, someone catching up can count ${CATCHUP_WEEKLY_CAP}, and ${CATCHUP_PER_POOL_CAP} from one kind. A session you attend counts as ${SESSION_FREE_POINTS} outside that.`;
 }
 
 export function allowanceFor(week: number | null, earned: number): {

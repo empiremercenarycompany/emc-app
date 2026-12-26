@@ -9,7 +9,6 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { TourReplay } from "@/components/tour";
 import { Notice, Page, Panel } from "@/components/ui";
 import { saveDisplayName } from "@/lib/actions/character";
-import { saveIntake } from "@/lib/actions/intake";
 import { signOut } from "@/lib/actions/staff";
 import { billingFlags } from "@/lib/billing/flags";
 import { billingQueryNotice } from "@/lib/billing/notices";
@@ -156,21 +155,7 @@ export default async function ProfilePage({
               <p>
                 <Link href="/intake">Enlist details</Link>
               </p>
-              <p className="text-mute">The Company keeps this preference. This app does not send mail.</p>
-              <ResultForm action={saveIntake} submit="Save reminders">
-                <input type="hidden" name="dnd" value={viewer.intake.dnd} />
-                <input type="hidden" name="gym" value={viewer.intake.gym} />
-                <input type="hidden" name="timeslot" value={viewer.intake.teenWaitlist ? "" : (viewer.intake.timeslotId ?? "")} />
-                {viewer.intake.ageBand ? <input type="hidden" name="age" value={viewer.intake.ageBand} /> : null}
-                {viewer.intake.goals.map((goal) => (
-                  <input key={goal} type="hidden" name="goal" value={goal} />
-                ))}
-                <label className="choice">
-                  <input type="checkbox" name="reminders" value="on" defaultChecked={viewer.intake.reminders} />
-                  <span className="choice-mark" aria-hidden="true" />
-                  <span className="choice-label">Session reminders</span>
-                </label>
-              </ResultForm>
+              <p>Session reminders are a coach-only note. Email reminders are off. This app does not send mail.</p>
             </Panel>
           ) : (
             <Panel title="About you">

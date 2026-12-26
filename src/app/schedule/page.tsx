@@ -82,6 +82,10 @@ export default async function SchedulePage() {
     supabase && viewer.guildId && isStaff(viewer.role)
       ? (await supabase.from("characters").select("id, name, user_id, class, level").eq("guild_id", viewer.guildId).is("archived_at", null)).data
       : [];
+  const accounts =
+    supabase && viewer.role === "dm"
+      ? (await supabase.from("profiles").select("id, display_name").order("display_name")).data
+      : [];
   const classes =
     supabase && viewer.role === "dm"
       ? (await supabase.from("induction_classes").select("id, name, enabled").order("name")).data
@@ -357,7 +361,15 @@ export default async function SchedulePage() {
               <option value="damage_plus_two">+2 damage on one attack</option>
               <option value="advantage_one_check">Advantage on one check</option>
             </select>
-            <input name="session_id" placeholder="Session id, if it lasts the session" />
+            <select name="session_id" defaultValue="">
+              <option value="">No session</option>
+              {(tables ?? []).map((session) => (
+                <option key={session.id} value={session.id}>
+                  {session.title}
+                  {session.session_date ? ` · ${String(session.session_date).slice(0, 10)}` : ""}
+                </option>
+              ))}
+            </select>
             <textarea name="note" placeholder="Note" />
           </ResultForm>
           <p className="text-sm text-mute">A buff expires after one use or at the end of the session. It does not raise an ability.</p>
@@ -430,7 +442,16 @@ export default async function SchedulePage() {
           </ResultForm>
           <p className="text-sm text-mute">Write the name and what it does. Leave it blank until you decide. Homebrew names are allowed. Do not paste book text.</p>
           <ResultForm action={setAppRole} submit="Set role">
-            <input name="user_id" required placeholder="User id" />
+            <select name="user_id" required defaultValue="">
+              <option value="" disabled>
+                Account
+              </option>
+              {(accounts ?? []).map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.display_name?.trim() || "Account"}
+                </option>
+              ))}
+            </select>
             <select name="role" defaultValue="player">
               <option value="player">Player</option>
               <option value="dm">DM</option>

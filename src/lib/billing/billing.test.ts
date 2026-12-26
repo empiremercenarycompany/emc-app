@@ -919,7 +919,7 @@ describe("membership copy and portal", () => {
   });
 
   it("explains a missing Customer Portal configuration", async () => {
-    expect(billingQueryNotice("portal-config")).toContain("Customer Portal configuration");
+    expect(billingQueryNotice("portal-config")).toContain("billing portal is not open yet");
     expect(billingQueryNotice("success")).toContain("Payment received");
     expect(billingQueryNotice("nope")).toBeNull();
     const reason = portalFailureReason(

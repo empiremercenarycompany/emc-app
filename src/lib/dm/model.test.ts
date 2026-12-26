@@ -84,6 +84,10 @@ describe("dm table rows", () => {
           grantedSkills: [],
           recordedSkills: [],
           proficiencyRows: [],
+          currentHp: null,
+          inspiration: false,
+          squadId: null,
+          present: true,
         },
       ],
       [{ character_id: "1", kind: "skill", option_id: "insight" }],
@@ -184,6 +188,8 @@ describe("dm table rows", () => {
       "background_skills",
       "granted_skills",
       "sheet",
+      "play",
+      "squad_id",
       "archived_at",
     ]);
     const files = [

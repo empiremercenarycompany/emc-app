@@ -77,11 +77,11 @@ export const TOUR_STOPS: TourStop[] = [
   {
     id: "shieldmate",
     title: "Shieldmate",
-    route: "/character",
+    route: "/profile",
     target: "shieldmate",
-    show: "One more thing on this page, and it hides low, under the sheet, a checkbox most people miss. Shieldmate. If you came in with a friend, this is how you walk in together. Same session time, same squad, and one thing you grew up doing: a game, an instrument, a trade, or a language. They have fourteen days to enlist. Don't leave this room without looking for it.",
+    show: "One more thing on Profile, and it hides low, a checkbox most people miss. Shieldmate. If you came in with a friend, this is how you walk in together. Same session time, same squad, and one thing you grew up doing: a game, an instrument, a trade, or a language. They have fourteen days to enlist. Don't leave this room without looking for it.",
     why: "You shouldn't have to be the new face alone if you already arrived as a pair.",
-    how: "On Character, look below the sheet. Tick Signing up with a friend. Enter their character or name, pick the kind and the proficiency, write what you used to do together, and send the request. Ask them to choose the same session time. You can withdraw a pending request if you need to.",
+    how: "Open Menu, then Profile. Look for Shieldmate. Tick Signing up with a friend. Enter their character or name, pick the kind and the proficiency, write what you used to do together, and send the request. Ask them to choose the same session time. You can withdraw a pending request if you need to.",
   },
   {
     id: "progress",
@@ -215,9 +215,9 @@ export const TOUR_STOPS: TourStop[] = [
     route: "/",
     target: null,
     lines: [
-      "That's the hall. You won't need every room today. Start with your papers, your time, don't skip About you, tap Train to record a workout, and file this week's check-in. Look low on your character page for Shieldmate if you came with a friend. The rest will still be here.",
+      "That's the hall. You won't need every room today. Start with your papers, your time, don't skip About you, tap Train to record a workout, and file this week's check-in. Look on Profile for Shieldmate if you came with a friend. The rest will still be here.",
       "If a word looks like company speech, tap the ?. If something's off, send feedback. I'll be around. Go on. Make me look like I briefed you properly.",
-      "Build Your Legend. Become the Hero.",
+      "Go forth and conquer.",
     ],
   },
 ];

@@ -5,12 +5,18 @@ import { saveStaffNote } from "@/lib/actions/campaign";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
 import { isStaff } from "@/lib/types";
+import { formatCompanyInstant } from "@/lib/rules/dates";
 
-export default async function NotesPage() {
+export default async function NotesPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ squad?: string }>;
+}) {
   const viewer = await loadViewer();
   if (!viewer.userId) redirect("/sign-in");
   if (!isStaff(viewer.role)) redirect("/");
   const setup = setupMessage(viewer);
+  const params = searchParams ? await searchParams : {};
   const supabase = await createClient();
   const staff = isStaff(viewer.role);
   const notes =
@@ -35,6 +41,11 @@ export default async function NotesPage() {
     supabase && staff && viewer.guildId
       ? (await supabase.from("squads").select("id, name").eq("guild_id", viewer.guildId)).data
       : [];
+  const squadFilter = typeof params.squad === "string" ? params.squad : "";
+  const sessionName = new Map((sessions ?? []).map((session) => [session.id, session.title]));
+  const personName = new Map((people ?? []).map((person) => [person.id, person.name]));
+  const squadName = new Map((squads ?? []).map((squad) => [squad.id, squad.name]));
+  const visibleNotes = (notes ?? []).filter((note) => !squadFilter || note.squad_id === squadFilter);
 
   return (
     <Page title="Notes" lede="Players do not see these notes. They stay with staff.">
@@ -72,12 +83,37 @@ export default async function NotesPage() {
             <p className="text-sm text-mute">Pick a session, a player, or a squad. At least one.</p>
           </Panel>
           <Panel title="Book">
-            {(notes ?? []).length === 0 ? <p className="text-mute">No notes yet.</p> : null}
+            <form method="get" action="/notes" className="flex flex-col gap-2">
+              <label>
+                Squad
+                <select name="squad" defaultValue={squadFilter}>
+                  <option value="">All squads</option>
+                  {(squads ?? []).map((squad) => (
+                    <option key={squad.id} value={squad.id}>
+                      {squad.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button className="secondary" type="submit">
+                Filter
+              </button>
+            </form>
+            {visibleNotes.length === 0 ? <p className="text-mute">No notes yet.</p> : null}
             <ul className="flex flex-col gap-2">
-              {(notes ?? []).map((note) => (
+              {visibleNotes.map((note) => (
                 <li key={note.id}>
                   <p>{note.body}</p>
-                  <p className="text-mute">{String(note.created_at).slice(0, 10)}</p>
+                  <p className="text-mute">{formatCompanyInstant(String(note.created_at))}</p>
+                  <p className="text-mute">
+                    {[
+                      note.session_id ? sessionName.get(note.session_id) ?? "Session" : null,
+                      note.character_id ? personName.get(note.character_id) ?? "Recruit" : null,
+                      note.squad_id ? squadName.get(note.squad_id) ?? "Squad" : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "Unlinked"}
+                  </p>
                 </li>
               ))}
             </ul>

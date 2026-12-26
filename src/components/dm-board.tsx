@@ -1,4 +1,7 @@
+import Link from "next/link";
 import { ResultForm } from "@/components/result-form";
+import { correctAttendance } from "@/lib/actions/campaign";
+import { saveRecruitTablePatch } from "@/lib/actions/dm";
 import type { DmTable } from "@/lib/dm/load";
 import type { ActionResult } from "@/lib/types";
 
@@ -43,6 +46,38 @@ export function DmBoard({
         )}
       </div>
 
+      <details className="dm-panel" open>
+        <summary>
+          <span className="dm-label">Pre-Mission Huddle</span>
+          <span className="dm-chev" aria-hidden="true">
+            ▾
+          </span>
+        </summary>
+        <div className="dm-body">
+          <p>
+            <Link href="/muster">Muster</Link>
+            {" · "}
+            <Link href="/notes">Notes</Link>
+          </p>
+          <p className="dm-k">Last session notes</p>
+          {table.huddle.lastNotes.length === 0 ? <p className="dm-empty">No recent notes.</p> : null}
+          <ul className="dm-stack">
+            {table.huddle.lastNotes.map((note) => (
+              <li key={note.id} className="dm-card">
+                <p>{note.body}</p>
+                {note.createdAt ? <p className="dm-k">{note.createdAt}</p> : null}
+              </li>
+            ))}
+          </ul>
+          <p className="dm-k">Shout-outs</p>
+          {table.huddle.shoutOuts.length === 0 ? <p className="dm-empty">None waiting.</p> : <p>{table.huddle.shoutOuts.join(", ")}</p>}
+          <p className="dm-k">Active challenges</p>
+          {table.huddle.challenges.length === 0 ? <p className="dm-empty">None posted.</p> : <p>{table.huddle.challenges.join(", ")}</p>}
+          <p className="dm-k">Today&apos;s missions</p>
+          {table.huddle.missions.length === 0 ? <p className="dm-empty">None posted.</p> : <p>{table.huddle.missions.join(", ")}</p>}
+        </div>
+      </details>
+
       <details className="dm-panel dm-players" open>
         <summary>
           <span className="dm-label">Players</span>
@@ -51,7 +86,7 @@ export function DmBoard({
           </span>
         </summary>
         <div className="dm-body">
-          <p className="dm-empty">Character names checked in or counted at muster.</p>
+          <p className="dm-empty">Checked-in recruits, plus expected squadmates who are not here yet.</p>
           {table.rosterFailed ? (
             <p className="dm-empty">The roster could not be loaded.</p>
           ) : table.attendees.length === 0 ? (
@@ -62,8 +97,32 @@ export function DmBoard({
                 <li key={person.id} className="dm-card">
                   <p className="dm-name">{person.name}</p>
                   <p className="dm-sub">
-                    {person.classLabel} · Level {person.level}
+                    {person.classLabel} · Level {person.level} · {person.present ? "Present" : "Absent"}
+                    {person.currentHp != null ? ` · HP ${person.currentHp}` : ""}
+                    {person.inspiration ? " · Heroic Inspiration" : ""}
                   </p>
+                  <p>
+                    <Link href={`/character?recruit=${person.id}`}>Open sheet</Link>
+                  </p>
+                  {table.sessionId ? (
+                    <ResultForm action={correctAttendance} submit={person.present ? "Mark absent" : "Mark present"} secondary>
+                      <input type="hidden" name="session_id" value={table.sessionId} />
+                      <input type="hidden" name="character_id" value={person.id} />
+                      <input type="hidden" name="present" value={person.present ? "false" : "true"} />
+                      <input type="hidden" name="loot_share" value="true" />
+                    </ResultForm>
+                  ) : null}
+                  <ResultForm action={saveRecruitTablePatch} submit="Save HP" secondary>
+                    <input type="hidden" name="character_id" value={person.id} />
+                    <label>
+                      HP
+                      <input name="current_hp" inputMode="numeric" defaultValue={person.currentHp ?? ""} />
+                    </label>
+                  </ResultForm>
+                  <ResultForm action={saveRecruitTablePatch} submit={person.inspiration ? "Clear Heroic Inspiration" : "Give Heroic Inspiration"} secondary>
+                    <input type="hidden" name="character_id" value={person.id} />
+                    <input type="hidden" name="inspiration" value={person.inspiration ? "false" : "true"} />
+                  </ResultForm>
                 </li>
               ))}
             </ul>
@@ -165,7 +224,7 @@ export function DmBoard({
               {table.notes.map((note) => (
                 <li key={note.id} className="dm-card">
                   <p>{note.body}</p>
-                  {note.createdAt ? <p className="dm-k">{note.createdAt.slice(0, 10)}</p> : null}
+                  {note.createdAt ? <p className="dm-k">{note.createdAt}</p> : null}
                 </li>
               ))}
             </ul>

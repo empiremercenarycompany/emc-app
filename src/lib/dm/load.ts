@@ -12,8 +12,11 @@ import {
   sortSessionsForPicker,
   relationMissing,
   rowsOf,
+  expectedAbsentees,
+  classLabel,
   type NpcDraft,
 } from "@/lib/dm/model";
+import { formatCompanyInstant } from "@/lib/rules/dates";
 import {
   proficientAtTable,
   proficiencyLabels,
@@ -31,8 +34,22 @@ export type DmTable = {
   skills: { id: string; label: string }[];
   skillId: string;
   skillLabel: string;
-  attendees: { id: string; name: string; classLabel: string; level: number }[];
+  attendees: {
+    id: string;
+    name: string;
+    classLabel: string;
+    level: number;
+    currentHp: number | null;
+    inspiration: boolean;
+    present: boolean;
+  }[];
   rosterFailed: boolean;
+  huddle: {
+    lastNotes: { id: string; body: string; createdAt: string }[];
+    shoutOuts: string[];
+    challenges: string[];
+    missions: string[];
+  };
   proficient: { name: string; example: boolean }[];
   npcProficient: { name: string; example: boolean }[];
   npcs: {
@@ -66,7 +83,7 @@ export async function loadDmTable(
   const [sessionsResult, labelsResult, entriesResult] = await Promise.all([
     supabase
       .from("sessions")
-      .select("id, title, session_date, squads(name)")
+      .select("id, title, session_date, squad_id, squads(name)")
       .eq("guild_id", guildId)
       .order("session_date", { ascending: false, nullsFirst: false }),
     supabase.from("skill_labels").select("id, display_name, default_name"),
@@ -153,11 +170,70 @@ export async function loadDmTable(
         name: person.name,
         classLabel: person.classLabel,
         level: person.level,
+        currentHp: person.currentHp,
+        inspiration: person.inspiration,
+        present: true,
       }));
+      const sessionRow = sessionsResult.data
+        ? (Array.isArray(sessionsResult.data) ? sessionsResult.data : []).find((row) => String((row as { id?: string }).id) === sessionId)
+        : null;
+      const squadId = sessionRow && typeof sessionRow === "object" ? String((sessionRow as { squad_id?: string | null }).squad_id ?? "") : "";
+      if (squadId) {
+        const squadPeople = await supabase
+          .from("characters")
+          .select(DM_CHARACTER_COLUMNS)
+          .eq("squad_id", squadId)
+          .is("archived_at", null);
+        if (!squadPeople.error) {
+          const presentIds = new Set(people.map((person) => person.id));
+          const expected = (squadPeople.data ?? []).map((row) => ({
+            id: String(row.id),
+            name: String(row.name),
+            classLabel: classLabel(row.class),
+            level: Number(row.level) || 1,
+            currentHp: typeof (row.play as { currentHp?: number } | null)?.currentHp === "number" ? (row.play as { currentHp: number }).currentHp : null,
+            inspiration: Boolean((row.play as { inspiration?: boolean } | null)?.inspiration),
+            squadId,
+          }));
+          attendees = [
+            ...attendees,
+            ...expectedAbsentees(expected, presentIds).map((person) => ({
+              id: person.id,
+              name: person.name,
+              classLabel: person.classLabel,
+              level: person.level,
+              currentHp: person.currentHp,
+              inspiration: person.inspiration,
+              present: false,
+            })),
+          ];
+        }
+      }
     }
     if (notesResult.error) notesFailed = true;
-    else notes = parseNotes(rowsOf(notesResult.data));
+    else notes = parseNotes(rowsOf(notesResult.data)).map((note) => ({
+      ...note,
+      createdAt: note.createdAt ? formatCompanyInstant(note.createdAt) : "",
+    }));
   }
+
+  const [priorNotes, shoutRows, challengeRows, missionRows] = await Promise.all([
+    supabase.from("dm_notes").select("id, body, created_at").order("created_at", { ascending: false }).limit(5),
+    supabase.from("character_achievements").select("id, character_id, shout_out_at").is("shout_out_at", null).limit(8),
+    supabase.from("missions").select("id, title, type, status").eq("guild_id", guildId).eq("status", "active").eq("type", "barracks").limit(6),
+    supabase.from("missions").select("id, title, type, status").eq("guild_id", guildId).eq("status", "active").limit(6),
+  ]);
+  const huddle = {
+    lastNotes: priorNotes.error
+      ? []
+      : parseNotes(rowsOf(priorNotes.data)).map((note) => ({
+          ...note,
+          createdAt: note.createdAt ? formatCompanyInstant(note.createdAt) : "",
+        })),
+    shoutOuts: shoutRows.error ? [] : (shoutRows.data ?? []).map((row) => String(row.character_id ?? "Recruit")),
+    challenges: challengeRows.error ? [] : (challengeRows.data ?? []).map((row) => String(row.title)),
+    missions: missionRows.error ? [] : (missionRows.data ?? []).map((row) => String(row.title)),
+  };
 
   const tablePeople: TablePerson[] = people.map((person) => ({
     name: person.name,
@@ -201,6 +277,7 @@ export async function loadDmTable(
     npcState,
     notes,
     notesFailed,
+    huddle,
   };
 }
 

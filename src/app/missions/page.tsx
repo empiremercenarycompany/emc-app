@@ -14,6 +14,7 @@ import { embeddedTitle, postedSessionLine } from "@/lib/rules/adventures";
 import { sessionStartLabel } from "@/lib/rules/session-time";
 import { createClient } from "@/lib/supabase/server";
 import { filterMissionsForSquad, MANUAL_PROGRESS_GUARD } from "@/lib/rules/missions";
+import { canAddMissionProgress, missionGroup, missionTypeLabel } from "@/lib/rules/mission-copy";
 import { isStaff } from "@/lib/types";
 
 export default async function MissionsPage() {
@@ -32,15 +33,16 @@ export default async function MissionsPage() {
       if (viewer.today) query = query.gte("session_date", viewer.today);
       query = query.order("session_date", { ascending: true });
     } else {
-      query = query.order("scheduled_at", { ascending: false });
+      if (viewer.today) query = query.gte("session_date", viewer.today);
+      query = query.order("session_date", { ascending: true });
     }
-    return query.limit(8).then((result) => result.data);
+    return query.limit(16).then((result) => result.data);
   };
   const [missionRows, sessions, squads, people] = await Promise.all([
     supabase && viewer.guildId
       ? supabase
           .from("missions")
-          .select("id, squad_id, title, description, type, status, objectives(id, title, current_value, target_value, unit)")
+          .select("id, squad_id, title, description, type, status, start_date, end_date, objectives(id, title, current_value, target_value, unit)")
           .eq("guild_id", viewer.guildId)
           .eq("status", "active")
           .then((result) => result.data)
@@ -62,6 +64,11 @@ export default async function MissionsPage() {
     staff: isStaff(viewer.role),
     playerSquadId: viewer.character?.squad_id ?? null,
   });
+  const grouped = {
+    squad: missions.filter((mission) => missionGroup({ missionSquadId: mission.squad_id, playerSquadId: viewer.character?.squad_id }) === "squad"),
+    company: missions.filter((mission) => missionGroup({ missionSquadId: mission.squad_id, playerSquadId: viewer.character?.squad_id }) === "company"),
+    other: missions.filter((mission) => missionGroup({ missionSquadId: mission.squad_id, playerSquadId: viewer.character?.squad_id }) === "other"),
+  };
 
   return (
     <Page tour="missions" title="Missions" lede="Contracts, barracks challenges, and table check-in." leading={<GoalsNav />}>
@@ -79,9 +86,20 @@ export default async function MissionsPage() {
           <p>A posted contract shows up here.</p>
         </EmptyState>
       ) : null}
-      {missions.map((mission) => (
+      {(
+        [
+          ["Your squad", grouped.squad],
+          ["Whole company", grouped.company],
+          ["Other squads", grouped.other],
+        ] as const
+      ).map(([heading, rows]) =>
+        rows.length === 0 ? null : (
+          <section key={heading} className="span-all">
+            <h2>{heading}</h2>
+            {rows.map((mission) => (
         <Panel key={mission.id} title={mission.title}>
-          <p className="text-mute">{mission.type}</p>
+          <p className="text-mute">{missionTypeLabel(mission.type)}</p>
+          {mission.end_date ? <p className="text-mute">Due {String(mission.end_date).slice(0, 10)}</p> : null}
           {mission.description ? <p>{mission.description}</p> : null}
           {isStaff(viewer.role) ? (
             <MissionEditor
@@ -105,7 +123,16 @@ export default async function MissionsPage() {
                   {objective.title}: {objective.current_value}
                   {objective.target_value != null ? ` / ${objective.target_value}` : ""} {objective.unit ?? ""}
                 </p>
-                {viewer.character ? (
+                {objective.target_value ? (
+                  <progress max={objective.target_value} value={Math.min(objective.current_value, objective.target_value)} />
+                ) : null}
+                <p className="text-mute">Pass if the target is met by the due date. Fail if it is not.</p>
+                {viewer.character &&
+                canAddMissionProgress({
+                  staff: isStaff(viewer.role),
+                  missionSquadId: mission.squad_id,
+                  playerSquadId: viewer.character.squad_id,
+                }) ? (
                   <ResultForm action={logObjective} submit="Add progress" confirmStep>
                     <input type="hidden" name="objective_id" value={objective.id} />
                     <p className="text-sm text-mute">{MANUAL_PROGRESS_GUARD}</p>
@@ -118,12 +145,17 @@ export default async function MissionsPage() {
                       <input name="note" aria-label="Note" />
                     </label>
                   </ResultForm>
+                ) : viewer.character ? (
+                  <p className="text-mute">Add progress is for your squad and the whole company.</p>
                 ) : null}
               </div>
             ),
           )}
         </Panel>
-      ))}
+            ))}
+          </section>
+        ),
+      )}
       <Panel title="Table">
         {(sessions ?? []).map((session) => (
           <div key={session.id}>

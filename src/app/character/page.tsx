@@ -504,7 +504,7 @@ export default async function CharacterPage({
       {params?.welcomed ? <Notice>Welcome to Bleakspire, recruit.</Notice> : null}
       <Panel title="This week">
         <p>
-          {pace.behind ? "Behind pace." : "On pace."} This week, {pace.weeklyCap} can count, and {pace.poolCap} from one
+          {pace.behind ? "Catch-up is on: you can count a little more this week." : "On pace."} This week, {pace.weeklyCap} can count, and {pace.poolCap} from one
           kind of work.
         </p>
         <p className="text-mute">A session you attend counts as 2 outside that.</p>
@@ -657,6 +657,8 @@ export default async function CharacterPage({
           );
         })}
       </Panel>
+      <details className="border border-steel p-4">
+        <summary className="tap-target">History</summary>
       <Panel title="Record">
         <p className="text-mute">Level changes are recorded by staff. This sheet has no control that raises your level.</p>
         {(audit ?? []).length === 0 ? <p className="text-mute">No induction or level entries yet.</p> : null}
@@ -681,6 +683,7 @@ export default async function CharacterPage({
           ))}
         </ul>
       </Panel>
+      </details>
       <Panel title="Active buffs">
         {(buffs ?? []).length === 0 ? <p className="text-mute">No active buffs.</p> : null}
         {(buffs ?? []).map((buff) => {

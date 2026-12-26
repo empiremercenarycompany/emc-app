@@ -22,7 +22,7 @@ export default async function LibraryPage() {
       ? await Promise.all([
           supabase
             .from("workout_library")
-            .select("id, title, attribute, tier, published, components, workout_versions(equipment)")
+            .select("id, title, attribute, tier, published, components, workout_versions(equipment, instructions)")
             .eq("guild_id", viewer.guildId)
             .order("created_at", { ascending: false })
             .then((result) => result.data),
@@ -74,9 +74,16 @@ export default async function LibraryPage() {
         .map((drill) => (
           <Panel key={drill.id} title={drill.title}>
             <p className="text-mute">
-              {drill.attribute} · {drill.tier} · {drill.published ? "Published" : "Draft"} ·{" "}
-              {(drill.workout_versions ?? []).map((version: { equipment: string }) => version.equipment).join(", ")}
+              {drill.attribute} · {drill.published ? "Published" : "Draft"}
             </p>
+            {(drill.workout_versions ?? []).map((version: { equipment: string; instructions?: string | null }) => (
+              <div key={`${drill.id}-${version.equipment}`}>
+                <p className="font-bold">
+                  {version.equipment === "full_gym" ? "Gym" : version.equipment === "functional" ? "Lighter" : "Home"}
+                </p>
+                <p>{version.instructions?.trim() || "Instructions land here when the drill is written."}</p>
+              </div>
+            ))}
             {editor || (viewer.role === "dm" && drill.published) ? (
               <ResultForm action={setPublished} submit={drill.published ? "Unpublish" : "Publish"} secondary>
                 <input type="hidden" name="id" value={drill.id} />

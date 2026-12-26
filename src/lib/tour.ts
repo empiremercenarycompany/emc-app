@@ -27,13 +27,12 @@ export function markTourSeen(store: KeyValueStore, userId: string): void {
 }
 
 /**
- * First signed-in visit to the Barracks. Replay ignores this and opens anyway.
- * A signed-out browser never auto-starts.
+ * The 22-stop walk stays opt-in. Replay from Menu or Profile still opens it.
+ * A first signed-in visit to the Barracks does not auto-start.
  */
 export function shouldAutoStart(input: { userId: string | null; pathname: string; seen: boolean }): boolean {
-  if (!input.userId) return false;
-  if (input.pathname !== "/") return false;
-  return !input.seen;
+  void input;
+  return false;
 }
 
 /** Replay is available whenever the Menu or Profile entry is used, seen or not. */

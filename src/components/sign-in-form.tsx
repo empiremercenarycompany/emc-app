@@ -62,6 +62,7 @@ export function SignInForm({ nextPath = "/" }: { nextPath?: string }) {
           onChange={(event) => setEmail(event.target.value)}
         />
       </label>
+      <p className="text-sm text-mute">Open the link in Safari or Chrome, not inside your mail app.</p>
       <button className="primary" disabled={pending || !configured} type="submit">
         {pending ? "Opening the gates..." : "Send my sign-in link"}
       </button>

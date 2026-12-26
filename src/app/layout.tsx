@@ -23,6 +23,19 @@ export const metadata: Metadata = {
   title: { default: "Empire Mercenary Company", template: "%s · EMC" },
   description: "A squad, a story, and a reason to keep showing up.",
   applicationName: "EMC",
+  openGraph: {
+    title: "Empire Mercenary Company",
+    description: "Fitness and D&D together at Empire Strength and Fitness in Idaho Falls. Train during the week, and every other Saturday your squad plays.",
+    type: "website",
+    siteName: "Empire Mercenary Company",
+    images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "Empire Mercenary Company" }],
+  },
+  twitter: {
+    card: "summary",
+    title: "Empire Mercenary Company",
+    description: "Fitness and D&D together at Empire Strength and Fitness in Idaho Falls.",
+    images: ["/icons/icon-512.png"],
+  },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [

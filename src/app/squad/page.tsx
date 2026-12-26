@@ -6,6 +6,9 @@ import { Notice, Page, Panel } from "@/components/ui";
 import { assignSquad, createSquad, postChallenge } from "@/lib/actions/staff";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
+import { SaturdayCard } from "@/components/saturday-card";
+import { SATURDAY_TABLE_COPY } from "@/content/saturday-tables";
+import { nextPostedSession } from "@/lib/rules/table-sessions";
 
 export default async function SquadPage() {
   const viewer = await loadViewer();
@@ -13,7 +16,7 @@ export default async function SquadPage() {
   const supabase = await createClient();
   const squads =
     supabase && viewer.guildId
-      ? (await supabase.from("squads").select("id, name, max_size").eq("guild_id", viewer.guildId)).data
+      ? (await supabase.from("squads").select("id, name, max_size, timeslot_id, starts_on").eq("guild_id", viewer.guildId)).data
       : [];
   const people =
     supabase && viewer.guildId
@@ -30,14 +33,44 @@ export default async function SquadPage() {
             .limit(12)
         ).data
       : [];
+  const sessions =
+    supabase && viewer.guildId
+      ? (await supabase.from("sessions").select("id, session_date, squad_id, off_week").eq("guild_id", viewer.guildId)).data
+      : [];
   const cap = viewer.config?.squad_max_size ?? 6;
   const canLead = viewer.role === "dm" || viewer.role === "admin";
+  const ownSquadId = viewer.character?.squad_id ?? null;
+  const orderedSquads = [...(squads ?? [])].sort((a, b) => {
+    if (a.id === ownSquadId) return -1;
+    if (b.id === ownSquadId) return 1;
+    return a.name.localeCompare(b.name);
+  });
+  const nameById = new Map((people ?? []).map((person) => [person.id, person.name]));
+  const ownSquad = (squads ?? []).find((squad) => squad.id === ownSquadId) ?? null;
+  const posted = nextPostedSession(sessions ?? [], viewer.today ?? "", ownSquadId);
+  const slotId = String(ownSquad?.timeslot_id ?? "");
+  const slotLabel =
+    slotId === "morning" || slotId === "afternoon" || slotId === "evening" ? SATURDAY_TABLE_COPY.timeHead[slotId] : null;
+  const mates = (people ?? []).filter((person) => person.squad_id === ownSquadId).map((person) => person.name);
 
   return (
-    <Page tour="squad" title="Squad" lede={`Company cap is ${cap}.`}>
+    <Page tour="squad" title="Squad" lede="Squads of up to six per squad.">
       {setup ? <Notice>{setup}</Notice> : null}
       {!viewer.userId ? <SignInPrompt /> : null}
-      {(squads ?? []).map((squad) => {
+      {viewer.character ? (
+        <SaturdayCard
+          card={{
+            squadName: ownSquad?.name?.trim() || "No squad yet",
+            nextDate: posted?.session_date ? String(posted.session_date).slice(0, 10) : ownSquad?.starts_on ? String(ownSquad.starts_on).slice(0, 10) : null,
+            slotLabel,
+            location: viewer.config?.location_address ?? "1539 E Piper St, Idaho Falls, ID 83401",
+            mates,
+            sessionId: posted?.id ? String(posted.id) : null,
+            today: viewer.today,
+          }}
+        />
+      ) : null}
+      {orderedSquads.map((squad) => {
         const members = (people ?? []).filter((person) => person.squad_id === squad.id);
         return (
           <Panel key={squad.id} title={squad.name}>
@@ -54,7 +87,7 @@ export default async function SquadPage() {
           </Panel>
         );
       })}
-      {(squads ?? []).length === 0 ? (
+      {orderedSquads.length === 0 ? (
         <EmptyState title="No squads yet.">
           <p>Your squad is set by the session time you choose.</p>
         </EmptyState>
@@ -98,7 +131,7 @@ export default async function SquadPage() {
         {(shared ?? []).map((session) => (
           <article key={session.id}>
             <p>
-              {session.date} · {session.points_awarded > 0 ? "counted toward the work" : "saved"}
+              {nameById.get(session.character_id) ?? "Squadmate"} · {session.date} · {session.points_awarded > 0 ? "counted toward the work" : "saved"}
             </p>
             <ul>
               {(session.lifting_sets ?? []).map(

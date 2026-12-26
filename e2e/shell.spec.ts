@@ -49,7 +49,8 @@ test("sign-in asks for an email link", async ({ page }) => {
   await expect(page.getByText("Enlisted on empiremercenarycompany.com? Use the same email.")).toBeVisible();
   await expect(page.getByRole("link", { name: "empiremercenarycompany.com" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Feedback" })).toHaveCount(0);
-  await expect(page.getByText(/No password is stored/)).toBeVisible();
+  await expect(page.getByText("Enter your email and we'll send you a sign-in link. No password needed.")).toBeVisible();
+  await expect(page.getByText("Open the link in Safari or Chrome, not inside your mail app.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Discord" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Google" })).toHaveCount(0);
   await expect(page.getByText(/stay off until the Company configures them/)).toHaveCount(0);
