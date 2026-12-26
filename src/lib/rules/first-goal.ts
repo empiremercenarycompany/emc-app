@@ -11,15 +11,25 @@ export const FIRST_GOAL_TILES = [
   },
   {
     id: "intelligence",
-    title: "Sharp mind",
+    title: "Skill and study",
     stat: "Intelligence",
-    starters: ["Read 20 minutes on 4 days", "Practice a language for 10 minutes", "Plan tomorrow tonight"],
+    starters: [
+      "Write for 15 minutes",
+      "Read 20 minutes on 4 days",
+      "Practice a craft or instrument",
+      "Study a skill for 20 minutes",
+    ],
   },
   {
     id: "wisdom",
-    title: "Calm and awareness",
+    title: "Mindfulness",
     stat: "Wisdom",
-    starters: ["Write three lines in a journal", "Take a screen break at lunch", "Three slow breaths before meals"],
+    starters: [
+      "Three slow breaths before meals",
+      "Write three lines in a journal",
+      "Walk without distractions",
+      "Pause before a decision",
+    ],
   },
   {
     id: "charisma",
@@ -27,6 +37,11 @@ export const FIRST_GOAL_TILES = [
     stat: "Charisma",
     starters: ["Text one friend this week", "Say hi to someone new at the gym", "Invite a friend to a workout"],
   },
+] as const;
+
+export const MENTAL_GOAL_OPTIONS = [
+  { id: "intelligence", label: "Skill, study, and clear thinking" },
+  { id: "wisdom", label: "Mindfulness, presence, and judgment" },
 ] as const;
 
 export type FirstGoalTile = (typeof FIRST_GOAL_TILES)[number]["id"];
@@ -79,9 +94,9 @@ export function cmartFromTaps(input: {
         : "Let's make it smaller";
   const why =
     input.category === "intelligence"
-      ? "It gives my mind a small practice."
+      ? "It helps me practice a skill or learn something."
       : input.category === "wisdom"
-        ? "It keeps me steady when the day is loud."
+        ? "It helps me stay present and steady."
         : input.category === "charisma"
           ? "It keeps me in touch with people."
           : "It keeps sleep, food, or easy cardio in the week.";

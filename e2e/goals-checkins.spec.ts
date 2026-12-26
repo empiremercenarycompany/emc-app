@@ -2,9 +2,12 @@ import { expect, test } from "@playwright/test";
 
 test("first goal shows the sign-up line and saves in three taps", async ({ page }) => {
   await page.goto("/preview/first-goal");
+  await expect(page.getByText("Your coach can read your goals. Keep it to habits. No medical details needed.")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Skill and study/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Mindfulness/ })).toBeVisible();
   await expect(page.getByText("You told us: Sleep 7 hours. Make it your first goal?")).toBeVisible();
   await page.getByRole("button", { name: "Yes" }).click();
-  await page.getByRole("button", { name: "Sharp mind" }).click();
+  await page.getByRole("button", { name: /Skill and study/ }).click();
   await page.getByRole("button", { name: "Read 20 minutes on 4 days" }).click();
   await page.getByRole("button", { name: "4", exact: true }).click();
   await page.getByRole("button", { name: "Probably" }).click();

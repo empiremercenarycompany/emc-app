@@ -14,6 +14,7 @@ import {
   type CmartAnswers,
   type CmartId,
 } from "@/lib/rules/cmart";
+import { MENTAL_GOAL_OPTIONS } from "@/lib/rules/first-goal";
 import type { ActionResult } from "@/lib/types";
 
 /** One prompt per CMART part. The answers become the goal. */
@@ -97,8 +98,11 @@ export function MentalGoalForm({
       <label>
         What this grows
         <select name="category" value={category} onChange={(event) => setCategory(event.target.value)}>
-          <option value="intelligence">Memory and clear thinking</option>
-          <option value="wisdom">Awareness and good judgment</option>
+          {MENTAL_GOAL_OPTIONS.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
         </select>
       </label>
       {built.title ? (

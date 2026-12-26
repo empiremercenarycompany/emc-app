@@ -38,9 +38,11 @@ describe("CMART mental goals", () => {
     expect(CMART_CHECKS[0]?.prompt).toMatch(/what you will do/i);
     expect(CMART_CHECKS[1]?.ask).toBe("How will you know it happened?");
     expect(CMART_CHECKS[2]?.ask).toMatch(/days and tools you already have/i);
-    expect(CMART_CHECKS[3]?.ask).toMatch(/memory and clear thinking/);
-    expect(CMART_CHECKS[3]?.ask).toMatch(/awareness and good judgment/);
+    expect(CMART_CHECKS[3]?.ask).toMatch(/practice a skill/);
+    expect(CMART_CHECKS[3]?.ask).toMatch(/stay present/);
     expect(CMART_CHECKS[3]?.ask).toMatch(/work in front of you/);
+    expect(CMART_CHECKS[3]?.ask).not.toMatch(/memory and clear thinking/);
+    expect(CMART_CHECKS[3]?.ask).not.toMatch(/good judgment/);
     expect(CMART_CHECKS[4]?.ask).toMatch(/day/i);
     expect(CMART_CHECKS[4]?.ask).toMatch(/due/i);
     for (const check of CMART_CHECKS) {

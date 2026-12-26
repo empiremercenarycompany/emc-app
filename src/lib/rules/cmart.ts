@@ -37,8 +37,8 @@ export const CMART_CHECKS = [
     letter: "R",
     name: "Relevant",
     prompt: "It feeds Intelligence or Wisdom, or the work in front of you.",
-    ask: "How does this help your memory and clear thinking, your awareness and good judgment, or the work in front of you?",
-    example: "A walk clears my head so I can think",
+    ask: "How does this help you practice a skill, stay present, or do the work in front of you?",
+    example: "Writing practice helps me get better at the craft",
   },
   {
     id: "cmart_timed",
