@@ -14,6 +14,7 @@ import { chosenSessionId } from "@/lib/dm/model";
 import { currentWeekEnd, currentWeekStart } from "@/lib/rules/dates";
 import { ConfirmAction } from "@/components/confirm-action";
 import { MusterFilters } from "@/components/muster-filters";
+import { musterActiveSession, musterActiveSquad } from "@/lib/muster-pick";
 import { isStaff } from "@/lib/types";
 
 const ABILITY: Record<string, string> = {
@@ -48,7 +49,7 @@ const BANK: Record<string, string> = {
 export default async function MusterPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ session_id?: string; squad_id?: string }>;
+  searchParams?: Promise<{ session_id?: string; squad_id?: string; picked?: string }>;
 }) {
   const viewer = await loadViewer();
   if (!viewer.userId) redirect("/sign-in");
@@ -147,21 +148,30 @@ export default async function MusterPage({
     id: session.id,
     sessionDate: session.session_date ? String(session.session_date).slice(0, 10) : null,
   }));
-  const sessionId = chosenSessionId(sessionChoices, params.session_id, viewer.today) ?? "";
-  const selectedSession = (sessions ?? []).find((session) => session.id === sessionId) ?? null;
+  const sessionParam = typeof params.session_id === "string" ? params.session_id : undefined;
+  const pickedSessionId =
+    sessionParam === ""
+      ? ""
+      : chosenSessionId(sessionChoices, sessionParam, viewer.today) ?? "";
+  const selectedSession = (sessions ?? []).find((session) => session.id === pickedSessionId) ?? null;
   const requestedSquad =
     params.squad_id && (squads ?? []).some((squad) => squad.id === params.squad_id) ? params.squad_id : null;
   const sessionSquad =
     selectedSession?.squad_id && (squads ?? []).some((squad) => squad.id === selectedSession.squad_id)
       ? selectedSession.squad_id
       : null;
-  const squadId =
-    (params.session_id && sessionSquad ? sessionSquad : null) ??
-    requestedSquad ??
-    sessionSquad ??
-    viewer.character?.squad_id ??
-    (squads ?? [])[0]?.id ??
-    "";
+  const squadId = musterActiveSquad({
+    picked: params.picked,
+    requestedSquad,
+    sessionSquad,
+    fallback: viewer.character?.squad_id ?? (squads ?? [])[0]?.id ?? "",
+  });
+  const sessionId = musterActiveSession({
+    sessionId: pickedSessionId,
+    sessionSquad,
+    squadId,
+    sessionParam,
+  });
   const squadName = (squads ?? []).find((squad) => squad.id === squadId)?.name ?? "Squad";
   const roster = supabase && squadId ? await supabase.rpc("muster_roster", { p_squad_id: squadId }) : { data: null, error: null };
   const rows = Array.isArray(roster.data) ? roster.data : [];

@@ -19,9 +19,11 @@ export function MusterFilters({
   }, [sessions]);
   const [session, setSession] = useState(sessionId);
   const [squad, setSquad] = useState(squadId);
+  const [picked, setPicked] = useState("");
 
   return (
     <form method="get" action="/muster" className="flex flex-col gap-3" id="muster-filters">
+      <input type="hidden" name="picked" value={picked} />
       <label>
         Session
         <select
@@ -30,6 +32,7 @@ export function MusterFilters({
           onChange={(event) => {
             const next = event.target.value;
             setSession(next);
+            setPicked("session");
             const nextSquad = sessionSquad.get(next);
             if (nextSquad) setSquad(nextSquad);
           }}
@@ -44,7 +47,17 @@ export function MusterFilters({
       </label>
       <label>
         Squad
-        <select name="squad_id" value={squad} onChange={(event) => setSquad(event.target.value)}>
+        <select
+          name="squad_id"
+          value={squad}
+          onChange={(event) => {
+            const next = event.target.value;
+            setSquad(next);
+            setPicked("squad");
+            const currentSquad = session ? sessionSquad.get(session) : null;
+            if (currentSquad && next && currentSquad !== next) setSession("");
+          }}
+        >
           <option value="">Choose a squad</option>
           {squads.map((row) => (
             <option key={row.id} value={row.id}>

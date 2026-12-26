@@ -221,7 +221,7 @@ function TourCard({
     function look() {
       const el = document.querySelector(selector);
       if (!(el instanceof HTMLElement)) {
-        if (tries < 24) {
+        if (tries < 60) {
           tries += 1;
           timer = window.setTimeout(look, 50);
           return;

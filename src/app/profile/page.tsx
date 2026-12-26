@@ -95,7 +95,16 @@ export default async function ProfilePage({
       <TextSizeToggle />
       <TourReplay className="secondary" />
       <InstallHelp />
-      {!viewer.userId ? <SignInPrompt /> : (
+      {!viewer.userId ? (
+        <>
+          <SignInPrompt />
+          <div data-tour="shieldmate">
+            <Panel title="Shieldmate">
+              <p>Sign in to invite a friend. Same session time, same squad.</p>
+            </Panel>
+          </div>
+        </>
+      ) : (
         <>
           <Panel>
             <div className="identity">
