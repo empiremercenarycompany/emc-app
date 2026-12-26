@@ -29,7 +29,7 @@ describe("tour seen once, then replay", () => {
     const store = memory();
     expect(tourSeenKey("user-1")).toBe("emc-tour-seen:user-1");
     expect(hasSeenTour(store, "user-1")).toBe(false);
-    expect(shouldAutoStart({ userId: "user-1", pathname: "/", seen: false })).toBe(true);
+    expect(shouldAutoStart({ userId: "user-1", pathname: "/", seen: false })).toBe(false);
     expect(shouldAutoStart({ userId: "user-1", pathname: "/goals", seen: false })).toBe(false);
     expect(shouldAutoStart({ userId: null, pathname: "/", seen: false })).toBe(false);
 
@@ -43,7 +43,7 @@ describe("tour seen once, then replay", () => {
     expect(shouldOpenTour({ userId: "user-1", pathname: "/profile", seen: true, replay: true })).toBe(true);
     expect(shouldOpenTour({ userId: null, pathname: "/profile", seen: false, replay: true })).toBe(true);
     expect(shouldOpenTour({ userId: "user-1", pathname: "/", seen: true, replay: false })).toBe(false);
-    expect(shouldOpenTour({ userId: "user-1", pathname: "/", seen: false, replay: false })).toBe(true);
+    expect(shouldOpenTour({ userId: "user-1", pathname: "/", seen: false, replay: false })).toBe(false);
   });
 
   it("ignores a store that throws", () => {
@@ -149,7 +149,10 @@ describe("tour copy locks", () => {
     expect(byId.missions?.show).toContain("I'm here is only on the day you sit down.");
     expect(byId.shieldmate?.show).toContain("They have fourteen days to enlist.");
     expect(byId.about?.why).toContain("and credit to the rules we play by, all in one quiet place.");
-    expect(byId["sign-off"]?.lines?.join(" ")).toContain("Build Your Legend. Become the Hero.");
+    expect(byId["sign-off"]?.lines?.join(" ")).toContain("Go forth and conquer.");
+    expect(byId.shieldmate?.route).toBe("/profile");
+    expect(byId.shieldmate?.how).toContain("Open Menu, then Profile.");
+    expect(byId["sign-off"]?.lines?.join(" ")).toContain("Look on Profile for Shieldmate");
     expect(byId.schedule?.show).toContain("A row marked Three-parter is one session.");
     expect(byId.schedule?.show).toContain("A gap marked Off-week still lets you record work.");
     expect(byId.wayfinding?.how).toContain("Staff can read it.");

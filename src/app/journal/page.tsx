@@ -134,7 +134,7 @@ export default async function JournalPage() {
       : [];
 
   return (
-    <Page inWorld tour="journal" title="Journal" lede="Approved exercises only. Drag or tap to build the list, then record the session." leading={<TrainNav />}>
+    <Page inWorld tour="journal" title="Journal" lede="Build the list from the exercises your coach posted, then record the session." leading={<TrainNav />}>
       {setup ? <Notice>{setup}</Notice> : null}
       <Panel title="Also on paper">
         <p>Sleep and cardio are this week&apos;s Constitution goal.</p>

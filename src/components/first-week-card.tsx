@@ -2,22 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { addDays } from "@/lib/rules/showed-up";
+import { firstWeekVisible } from "@/lib/rules/first-week";
+
+export { firstWeekVisible };
 
 const HIDE_KEY = "emc-first-week-hide";
-
-export function firstWeekVisible(input: {
-  today: string;
-  createdOn: string;
-  cohortStart: string;
-  goalSet: boolean;
-  workLogged: boolean;
-  checkinFiled: boolean;
-}): boolean {
-  if (input.goalSet && input.workLogged && input.checkinFiled) return false;
-  const anchor = input.createdOn > input.cohortStart ? input.createdOn : input.cohortStart;
-  return input.today <= addDays(anchor, 7);
-}
 
 export function FirstWeekCard({
   today,
@@ -50,7 +39,6 @@ export function FirstWeekCard({
   return (
     <section className="paper span-all" data-testid="first-week">
       <p className="eyebrow">{dayOne ? "Day 1" : "Your first week"}</p>
-      <h2>Your first week</h2>
       <ol>
         {steps.map((step) => (
           <li key={step.href}>

@@ -11,7 +11,8 @@ const table: DmTable = {
   skills: [{ id: "stealth", label: "Stealth" }],
   skillId: "stealth",
   skillLabel: "Stealth",
-  attendees: [{ id: "c1", name: "Example Fighter", classLabel: "Fighter", level: 3 }],
+  attendees: [{ id: "c1", name: "Example Fighter", classLabel: "Fighter", level: 3, currentHp: 12, inspiration: false, present: true }],
+  huddle: { lastNotes: [], shoutOuts: ["Example Fighter · Welcome back"], challenges: [], missions: [] },
   rosterFailed: false,
   proficient: [{ name: "Example Fighter", example: false }],
   npcProficient: [{ name: "Example NPC", example: true }],
@@ -40,6 +41,7 @@ describe("dm board", () => {
   it("shows character names, class, and a closed example dossier", () => {
     const html = renderToStaticMarkup(createElement(DmBoard, { ...table, action: async () => ({ ok: true as const }) }));
     expect(html).toContain("Example Fighter");
+    expect(html).toContain("Example Fighter · Welcome back");
     expect(html).toContain("Fighter");
     expect(html).toContain("Level 3");
     expect(html).toContain("Trained in Stealth");

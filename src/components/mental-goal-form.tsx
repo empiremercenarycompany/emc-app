@@ -4,20 +4,28 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { Choice } from "@/components/choice";
 import { createGoal, updateGoal } from "@/lib/actions/activity";
 import {
-  CMART_CHECKS,
-  cmartProse,
-  goalFromAnswers,
-  mentalGoalCounts,
+  cleanCmartAnswer,
+  emptyCmartAnswers,
   mentalGoalSaveError,
-  readCmartAnswers,
   seedCmartAnswers,
   type CmartAnswers,
-  type CmartId,
 } from "@/lib/rules/cmart";
 import { MENTAL_GOAL_OPTIONS } from "@/lib/rules/first-goal";
 import type { ActionResult } from "@/lib/types";
 
-/** One prompt per CMART part. The answers become the goal. */
+function answersFromPlain(goal: string, details: string, stored: CmartAnswers | null): CmartAnswers {
+  const answers = stored ? { ...stored } : emptyCmartAnswers();
+  const line = cleanCmartAnswer(goal);
+  const extra = cleanCmartAnswer(details);
+  answers.cmart_clear = line;
+  answers.cmart_measurable = extra || stored?.cmart_measurable || line;
+  answers.cmart_attainable = stored?.cmart_attainable || extra || line;
+  answers.cmart_relevant = stored?.cmart_relevant || extra || line;
+  answers.cmart_timed = stored?.cmart_timed || extra || line;
+  return answers;
+}
+
+/** One plain goal line, plus optional details. Hidden CMART fields keep scoring intact. */
 export function MentalGoalForm({
   required,
   onSaved,
@@ -37,7 +45,13 @@ export function MentalGoalForm({
   initialDone?: boolean;
   existing?: { id?: string; category: string; title: string }[];
 }) {
-  const [answers, setAnswers] = useState(() => seedCmartAnswers(initialTitle, initialAnswers));
+  const seeded = seedCmartAnswers(initialTitle, initialAnswers);
+  const [goal, setGoal] = useState(seeded.cmart_clear);
+  const [details, setDetails] = useState(
+    [seeded.cmart_measurable, seeded.cmart_attainable, seeded.cmart_relevant, seeded.cmart_timed]
+      .filter((value, index, all) => value && all.indexOf(value) === index && value !== seeded.cmart_clear)
+      .join(" "),
+  );
   const [category, setCategory] = useState(initialCategory);
   const [error, setError] = useState<string | null>(null);
   const [state, formAction, pending] = useActionState(
@@ -51,13 +65,7 @@ export function MentalGoalForm({
     if (state && "error" in state) setError(state.error);
   }, [state]);
 
-  const built = goalFromAnswers(answers);
-  const prose = cmartProse(answers);
-  const counts = mentalGoalCounts(required, answers);
-
-  function setAnswer(id: CmartId, value: string) {
-    setAnswers((current) => ({ ...current, [id]: value }));
-  }
+  const answers = answersFromPlain(goal, details, initialAnswers);
 
   return (
     <form
@@ -65,8 +73,7 @@ export function MentalGoalForm({
       action={formAction}
       className="flex flex-col gap-3"
       onSubmit={(event) => {
-        const data = new FormData(event.currentTarget);
-        const problem = mentalGoalSaveError(readCmartAnswers(data), String(data.get("category") ?? ""), existing, goalId);
+        const problem = mentalGoalSaveError(answers, category, existing, goalId);
         if (problem) {
           event.preventDefault();
           setError(problem);
@@ -76,25 +83,28 @@ export function MentalGoalForm({
       }}
     >
       {goalId ? <input type="hidden" name="goal_id" value={goalId} /> : null}
-      <p className="cmart-ask">Answer each part in your own words. Your answers become the goal.</p>
-      {CMART_CHECKS.map((check) => (
-        <label key={check.id} className="cmart-part">
-          <span className="cmart-name" id={`${check.id}-name`}>
-            {check.name}
-          </span>
-          <span className="cmart-ask" id={`${check.id}-ask`}>
-            {check.ask}
-          </span>
-          <input
-            name={check.id}
-            value={answers[check.id]}
-            placeholder={check.example}
-            aria-labelledby={`${check.id}-name ${check.id}-ask`}
-            autoComplete="off"
-            onChange={(event) => setAnswer(check.id, event.target.value)}
-          />
-        </label>
-      ))}
+      <label>
+        Goal
+        <input
+          name="cmart_clear"
+          value={goal}
+          placeholder="Walk for twenty minutes after dinner"
+          autoComplete="off"
+          onChange={(event) => setGoal(event.target.value)}
+        />
+      </label>
+      <label>
+        Details, optional
+        <textarea
+          value={details}
+          placeholder="How you will know, and the day it is due"
+          onChange={(event) => setDetails(event.target.value)}
+        />
+      </label>
+      <input type="hidden" name="cmart_measurable" value={answers.cmart_measurable} />
+      <input type="hidden" name="cmart_attainable" value={answers.cmart_attainable} />
+      <input type="hidden" name="cmart_relevant" value={answers.cmart_relevant} />
+      <input type="hidden" name="cmart_timed" value={answers.cmart_timed} />
       <label>
         What this grows
         <select name="category" value={category} onChange={(event) => setCategory(event.target.value)}>
@@ -105,17 +115,7 @@ export function MentalGoalForm({
           ))}
         </select>
       </label>
-      {built.title ? (
-        <div className="cmart-preview">
-          <p className="cmart-name">Your goal</p>
-          <p className="cmart-ask">{built.title}</p>
-          {prose ? <p className="cmart-ask goal-detail">{prose}</p> : null}
-        </div>
-      ) : null}
-      {required && built.title && !counts ? (
-        <p className="cmart-ask">You can save now. It counts once every part has an answer.</p>
-      ) : null}
-      {!required ? <p className="cmart-ask">These parts are optional right now.</p> : null}
+      {required ? <p className="cmart-ask">Write the goal in your own words. Details can wait.</p> : null}
       <Choice name="marked_done" defaultChecked={initialDone}>
         Done
       </Choice>

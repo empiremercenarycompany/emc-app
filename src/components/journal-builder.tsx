@@ -110,8 +110,8 @@ export function JournalBuilder({
     }
   }
 
-  async function persist() {
-    const result = await saveWorkout({
+  async function saveAndRecord() {
+    const saved = await saveWorkout({
       poolId,
       title,
       exercises: rows.map((row) => ({
@@ -121,11 +121,11 @@ export function JournalBuilder({
         target_weight: row.target_weight,
       })),
     });
-    setImpact(null);
-    setMessage("error" in result ? result.error : "Workout saved. Saving the list does not change your attributes.");
-  }
-
-  async function logSession() {
+    if ("error" in saved) {
+      setImpact(null);
+      setMessage(saved.error);
+      return;
+    }
     const sets = rows.flatMap((row) => {
       const key = row.exercise_id;
       const values = actual[key] ?? { reps: row.target_reps, weight: row.target_weight };
@@ -150,7 +150,7 @@ export function JournalBuilder({
   }
 
   if (pools.length === 0) {
-    return <p className="text-mute">No exercise list is on your menu yet. A curator shares one, or assigns a template.</p>;
+    return <p className="text-mute">No exercise list is on your menu yet. Your coach posts one before you build a workout.</p>;
   }
 
   return (
@@ -193,7 +193,6 @@ export function JournalBuilder({
                 >
                   {exercise.name}
                   <span className="ml-2 text-mute">{exercise.focus}</span>
-                  {exercise.flagged ? <span className="ml-2 text-mute">Flagged</span> : null}
                 </button>
                 <ExerciseFormPreview
                   name={exercise.name}
@@ -227,7 +226,6 @@ export function JournalBuilder({
                     }}
                   >
                     {index + 1}. {row.name}
-                    {row.flagged ? <span className="ml-2 text-mute">Flagged</span> : null}
                   </span>
                   <span className="flex gap-1">
                     <button className="secondary" type="button" onClick={() => setRows((current) => move(current, index, -1))}>
@@ -249,51 +247,64 @@ export function JournalBuilder({
                   <ExerciseFormPreview name={row.name} videoUrl={row.videoUrl ?? null} posterUrl={row.posterUrl ?? null} />
                 </div>
                 <div className="mt-2 grid grid-cols-3 gap-2">
-                  <input
-                    aria-label={`${row.name} sets`}
-                    value={row.target_sets}
-                    onChange={(event) => updateRow(setRows, index, { target_sets: event.target.value })}
-                  />
-                  <input
-                    aria-label={`${row.name} reps`}
-                    value={row.target_reps}
-                    onChange={(event) => updateRow(setRows, index, { target_reps: event.target.value })}
-                  />
-                  <input
-                    aria-label={`${row.name} weight`}
-                    value={row.target_weight}
-                    onChange={(event) => updateRow(setRows, index, { target_weight: event.target.value })}
-                  />
+                  <label>
+                    Sets
+                    <input
+                      aria-label={`${row.name} sets`}
+                      value={row.target_sets}
+                      onChange={(event) => updateRow(setRows, index, { target_sets: event.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Reps
+                    <input
+                      aria-label={`${row.name} reps`}
+                      value={row.target_reps}
+                      onChange={(event) => updateRow(setRows, index, { target_reps: event.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Weight
+                    <input
+                      aria-label={`${row.name} weight`}
+                      value={row.target_weight}
+                      onChange={(event) => updateRow(setRows, index, { target_weight: event.target.value })}
+                    />
+                  </label>
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-2">
-                  <input
-                    aria-label={`${row.name} actual reps`}
-                    placeholder="Actual reps"
-                    value={actual[row.exercise_id]?.reps ?? row.target_reps}
-                    onChange={(event) =>
-                      setActual((current) => ({
-                        ...current,
-                        [row.exercise_id]: {
-                          reps: event.target.value,
-                          weight: current[row.exercise_id]?.weight ?? row.target_weight,
-                        },
-                      }))
-                    }
-                  />
-                  <input
-                    aria-label={`${row.name} actual weight`}
-                    placeholder="Actual weight"
-                    value={actual[row.exercise_id]?.weight ?? row.target_weight}
-                    onChange={(event) =>
-                      setActual((current) => ({
-                        ...current,
-                        [row.exercise_id]: {
-                          weight: event.target.value,
-                          reps: current[row.exercise_id]?.reps ?? row.target_reps,
-                        },
-                      }))
-                    }
-                  />
+                  <label>
+                    Actual reps
+                    <input
+                      aria-label={`${row.name} actual reps`}
+                      value={actual[row.exercise_id]?.reps ?? row.target_reps}
+                      onChange={(event) =>
+                        setActual((current) => ({
+                          ...current,
+                          [row.exercise_id]: {
+                            reps: event.target.value,
+                            weight: current[row.exercise_id]?.weight ?? row.target_weight,
+                          },
+                        }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    Actual weight
+                    <input
+                      aria-label={`${row.name} actual weight`}
+                      value={actual[row.exercise_id]?.weight ?? row.target_weight}
+                      onChange={(event) =>
+                        setActual((current) => ({
+                          ...current,
+                          [row.exercise_id]: {
+                            weight: event.target.value,
+                            reps: current[row.exercise_id]?.reps ?? row.target_reps,
+                          },
+                        }))
+                      }
+                    />
+                  </label>
                 </div>
               </li>
             ))}
@@ -301,9 +312,6 @@ export function JournalBuilder({
         </section>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={persist}>
-          Save workout
-        </button>
         <button className="secondary" type="button" onClick={() => setRows([])}>
           Clear
         </button>
@@ -319,8 +327,8 @@ export function JournalBuilder({
       <Choice checked={share} onChange={setShare}>
         Let my squad see my lifts
       </Choice>
-      <button className="primary" type="button" onClick={logSession}>
-        Record Work
+      <button className="primary" type="button" onClick={saveAndRecord}>
+        Save and record workout
       </button>
       <p className="text-sm text-mute">
         One session is one log. A flag does not change your attributes.

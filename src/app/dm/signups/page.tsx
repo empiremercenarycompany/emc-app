@@ -3,20 +3,32 @@ import { StaffPaymentForm } from "@/components/staff-payment-form";
 import { Notice, Page, Panel } from "@/components/ui";
 import { needsMembershipVerification, staffCanChooseMember } from "@/lib/billing/price";
 import { loadViewer } from "@/lib/company";
-import { SIGNUP_COLUMNS } from "@/lib/notify/signup-fields";
 import { loadSignups } from "@/lib/signups";
 import { PRICE_ONE_LINE } from "@/lib/rules/public-copy";
 import { createClient } from "@/lib/supabase/server";
 import { isStaff } from "@/lib/types";
+import { formatCompanyInstant } from "@/lib/rules/dates";
 
 export const metadata = { title: "Sign-ups" };
 
-export default async function SignupsPage() {
+export default async function SignupsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ table?: string }>;
+}) {
   const viewer = await loadViewer();
   if (!viewer.userId) redirect("/sign-in");
   if (!isStaff(viewer.role)) redirect("/");
+  const params = searchParams ? await searchParams : {};
+  const tableFilter = typeof params.table === "string" ? params.table : "";
   const supabase = await createClient();
   const loaded = supabase ? await loadSignups(supabase) : { rows: [], billing: {}, error: "Sign-ups could not be loaded." };
+  const rows = loaded.rows.filter((row) => {
+    if (tableFilter === "jan2") return /Jan 2/.test(row.tableLabel);
+    if (tableFilter === "jan9") return /Jan 9/.test(row.tableLabel);
+    if (tableFilter === "unplaced") return !row.tableSquad;
+    return true;
+  });
 
   return (
     <Page title="Sign-ups" lede="Accounts and enlist details. Players do not see this page.">
@@ -24,6 +36,20 @@ export default async function SignupsPage() {
       <a className="button primary" href="/dm/signups/export">
         Download CSV
       </a>
+      <form method="get" action="/dm/signups" className="flex flex-wrap gap-2">
+        <button className={tableFilter === "" ? "primary" : "secondary"} name="table" value="" type="submit">
+          All
+        </button>
+        <button className={tableFilter === "jan2" ? "primary" : "secondary"} name="table" value="jan2" type="submit">
+          Jan 2
+        </button>
+        <button className={tableFilter === "jan9" ? "primary" : "secondary"} name="table" value="jan9" type="submit">
+          Jan 9
+        </button>
+        <button className={tableFilter === "unplaced" ? "primary" : "secondary"} name="table" value="unplaced" type="submit">
+          Unplaced
+        </button>
+      </form>
       {loaded.rows.some((row) => row.placementStatus === "No time available") ? (
         <Notice>
           <p>
@@ -42,19 +68,15 @@ export default async function SignupsPage() {
         </Notice>
       ) : null}
       {loaded.error ? <Notice>{loaded.error}</Notice> : null}
-      {!loaded.error && loaded.rows.length === 0 ? <p>No accounts yet.</p> : null}
-      {loaded.rows.map((row) => {
+      {!loaded.error && rows.length === 0 ? <p>No accounts yet.</p> : null}
+      {rows.map((row) => {
         const billing = loaded.billing[row.userId];
         return (
           <Panel key={row.userId || row.email} title={row.displayName || row.email || "Account"}>
-            <dl className="signup-fields">
-              {SIGNUP_COLUMNS.filter((column) => column.key !== "displayName").map((column) => (
-                <div key={column.key} className="contents">
-                  <dt>{column.label}</dt>
-                  <dd>{row[column.key] || "—"}</dd>
-                </div>
-              ))}
-            </dl>
+            <p>Requested table: {row.tableLabel || "None"}</p>
+            <p>Assigned squad: {row.tableSquad || "Unplaced"}</p>
+            <p>Payment: {billing?.membershipVerified ? "Membership verified" : billing ? "Waiting on payment or verification" : "No billing row"}</p>
+            <p className="text-mute">Joined {row.joined ? formatCompanyInstant(row.joined) : "Unknown"}</p>
             {row.userId && billing ? (
               <StaffPaymentForm
                 key={`${row.userId}-${billing.membershipVerified}-${billing.staffPlan ?? "standard"}`}

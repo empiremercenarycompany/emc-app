@@ -8,7 +8,10 @@ import { cohortAdventure, cohortBeginsLine, embeddedTitle, postedSessionLine } f
 import { COMPANY_ZONE, calendarDate, currentWeekStart, formatDate } from "@/lib/rules/dates";
 import { nextPostedSession } from "@/lib/rules/table-sessions";
 import { displaySlot, TIMESLOT_FALLBACK } from "@/lib/rules/intake";
+import { firstWeekVisible, missedLastWeek, playerCohortStart } from "@/lib/rules/first-week";
+import { SATURDAY_TABLE_COPY } from "@/content/saturday-tables";
 import { FirstWeekCard } from "@/components/first-week-card";
+import { SaturdayCard } from "@/components/saturday-card";
 import { Portrait } from "@/components/portrait";
 import { signedPortraitMap, signedPortraitUrl } from "@/lib/portraits";
 import { recruitName } from "@/lib/recruit-name";
@@ -39,6 +42,8 @@ export default async function BarracksPage({
     mates,
     slotRows,
     workThisWeekResult,
+    lastLogResult,
+    squadRow,
     statGoals,
     sealedSince,
     tableRows,
@@ -74,6 +79,23 @@ export default async function BarracksPage({
       : Promise.resolve({ count: 0 }),
     supabase && viewer.character
       ? supabase
+          .from("workout_logs")
+          .select("date")
+          .eq("character_id", viewer.character.id)
+          .lt("date", weekStart)
+          .order("date", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase && viewer.character?.squad_id
+      ? supabase
+          .from("squads")
+          .select("id, name, timeslot_id, starts_on")
+          .eq("id", viewer.character.squad_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase && viewer.character
+      ? supabase
           .from("goals")
           .select("id, title, category, is_long_term, parent_id, completed_at, is_active")
           .eq("character_id", viewer.character.id)
@@ -90,7 +112,7 @@ export default async function BarracksPage({
     supabase && viewer.guildId
       ? supabase
           .from("sessions")
-          .select("session_date, squad_id, off_week, title, adventures(title)")
+          .select("id, session_date, squad_id, off_week, title, adventures(title)")
           .eq("guild_id", viewer.guildId)
           .then((result) => result.data)
       : Promise.resolve([]),
@@ -114,7 +136,13 @@ export default async function BarracksPage({
   });
   const workThisWeek = workThisWeekResult.count;
   const createdOn = String((viewer.character as { created_at?: string } | null)?.created_at ?? viewer.today ?? "").slice(0, 10);
-  const cohortStart = viewer.config?.cohort_start ?? "2027-01-02";
+  const assignedSquad = squadRow.data;
+  const cohortStart = playerCohortStart({
+    tableStartsOn: viewer.intake?.tableStartsOn ?? null,
+    squadStartsOn: assignedSquad?.starts_on ? String(assignedSquad.starts_on).slice(0, 10) : null,
+    companyStart: viewer.config?.cohort_start ?? "2027-01-02",
+  });
+  const lastLogDate = lastLogResult.data?.date ? String(lastLogResult.data.date).slice(0, 10) : null;
   const goalSet = (statGoals ?? []).some((goal) => !goal.parent_id);
   const sealedGrowth = (sealedSince ?? []).reduce((sum, row) => sum + Number(row.points_awarded), 0);
   const companyDay = viewer.today ?? formatDate(calendarDate(new Date(), COMPANY_ZONE));
@@ -126,6 +154,25 @@ export default async function BarracksPage({
     companyDay,
     viewer.character?.squad_id ?? null,
   );
+  const showMissedWeek =
+    Boolean(viewer.character && viewer.today) &&
+    missedLastWeek({ today: viewer.today ?? "", lastLogDate, weekStart });
+  const firstWeekOn =
+    Boolean(viewer.character && viewer.today) &&
+    firstWeekVisible({
+      today: viewer.today ?? "",
+      createdOn: createdOn || viewer.today || "",
+      cohortStart,
+      goalSet,
+      workLogged: (workThisWeek ?? 0) > 0,
+      checkinFiled: Boolean(checkin),
+    });
+  const slotId = String(assignedSquad?.timeslot_id ?? "");
+  const slotLabel =
+    slotId === "morning" || slotId === "afternoon" || slotId === "evening"
+      ? SATURDAY_TABLE_COPY.timeHead[slotId]
+      : null;
+  const saturdaySession = posted && posted.session_date ? posted : null;
   const cohort = cohortAdventure(adventureRows ?? [], viewer.config?.cohort_start ?? null);
   const postedLine = posted
     ? postedSessionLine({
@@ -180,6 +227,11 @@ export default async function BarracksPage({
         <p className="text-mute">Times {times}.</p>
       </header>
       <p className="span-all">A squad, a story, and a reason to keep showing up.</p>
+      {!viewer.userId ? (
+        <p className="span-all text-mute">
+          Fitness and D&amp;D together at Empire Strength and Fitness in Idaho Falls. Train during the week, and every other Saturday your squad plays.
+        </p>
+      ) : null}
       {setup ? (
         <div className="span-all">
           <Notice>{setup}</Notice>
@@ -210,15 +262,25 @@ export default async function BarracksPage({
           </Link>
         </Panel>
       ) : null}
-      {viewer.character && viewer.today ? (
-        <FirstWeekCard
-          today={viewer.today}
-          createdOn={createdOn || viewer.today}
-          cohortStart={cohortStart}
-          goalSet={goalSet}
-          workLogged={(workThisWeek ?? 0) > 0}
-          checkinFiled={Boolean(checkin)}
-          needsExperience={!viewer.intake}
+      {showMissedWeek && !firstWeekOn ? (
+        <Panel title="Missed last week?" wide>
+          <p>One tap puts you back on the work log. Any workout counts.</p>
+          <Link className="button primary" href="/work">
+            Log something you did
+          </Link>
+        </Panel>
+      ) : null}
+      {viewer.character ? (
+        <SaturdayCard
+          card={{
+            squadName: assignedSquad?.name?.trim() || "No squad yet",
+            nextDate: saturdaySession?.session_date ? String(saturdaySession.session_date).slice(0, 10) : assignedSquad?.starts_on ? String(assignedSquad.starts_on).slice(0, 10) : null,
+            slotLabel,
+            location: viewer.config?.location_address ?? "1539 E Piper St, Idaho Falls, ID 83401",
+            mates: (mates ?? []).map((mate) => mate.name),
+            sessionId: saturdaySession?.id ? String(saturdaySession.id) : null,
+            today: viewer.today,
+          }}
         />
       ) : null}
       {!viewer.character && isStaff(viewer.role) ? (
@@ -241,11 +303,23 @@ export default async function BarracksPage({
       ) : (
         <Panel wide>
           <h2 className="text-center">This week</h2>
+          {viewer.today && firstWeekOn ? (
+            <FirstWeekCard
+              today={viewer.today}
+              createdOn={createdOn || viewer.today}
+              cohortStart={cohortStart}
+              goalSet={goalSet}
+              workLogged={(workThisWeek ?? 0) > 0}
+              checkinFiled={Boolean(checkin)}
+              needsExperience={!viewer.intake}
+            />
+          ) : (
           <ul>
             <li>Goals set{goalSet ? "" : ": not yet"}</li>
             <li>Work logged{(workThisWeek ?? 0) > 0 ? "" : ": not yet"}</li>
             <li>Check-in{checkin ? "" : ": not yet"}</li>
           </ul>
+          )}
           <Link
             className="button primary"
             href={!goalSet ? "/goals/first" : (workThisWeek ?? 0) === 0 ? "/work" : "/check-in"}
@@ -293,13 +367,14 @@ export default async function BarracksPage({
               {(mates ?? []).map((mate) => (
                 <li key={mate.id} className="squad-avatar" title={mate.name}>
                   <Portrait src={squadPortraits.get(mate.id) ?? null} />
-                  <span className="sr-only">{mate.name}</span>
+                  <span>{mate.name}</span>
                 </li>
               ))}
             </ul>
           )}
         </Panel>
       ) : null}
+      {viewer.userId ? (
       <Panel title="Latest from Bleakspire" paper wide>
         {latestDiscovery ? (
           <>
@@ -325,6 +400,7 @@ export default async function BarracksPage({
           Open World
         </Link>
       </Panel>
+      ) : null}
     </Page>
     </>
   );

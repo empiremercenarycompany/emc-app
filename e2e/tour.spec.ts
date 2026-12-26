@@ -122,16 +122,18 @@ test.describe("tour stills", () => {
       await page.screenshot({ path: `${SHOTS}/${theme}-about-you.png` });
 
       await advanceTo(page, "Shieldmate");
+      await expect(page).toHaveURL(/\/profile$/, { timeout: 15_000 });
       await expect(page.locator("[data-tour-spot='shieldmate']")).toBeInViewport();
       await page.screenshot({ path: `${SHOTS}/${theme}-shieldmate.png` });
 
       await advanceTo(page, "That's the hall");
-      await expect(page.getByRole("dialog").getByText("Build Your Legend. Become the Hero.")).toBeVisible();
+      await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
+      await expect(page.getByRole("dialog").getByText("Go forth and conquer.")).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/${theme}-sign-off.png` });
 
       await page.getByRole("dialog").getByRole("button", { name: "Skip tour" }).click();
       await page.getByRole("button", { name: "Menu" }).click();
-      await page.getByRole("button", { name: "Take the tour" }).scrollIntoViewIfNeeded();
+      await page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: "Take the tour" }).scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SHOTS}/${theme}-menu-replay.png` });
       await page.getByRole("button", { name: "Close" }).click();
     }

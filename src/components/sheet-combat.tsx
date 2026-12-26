@@ -32,13 +32,16 @@ export function OverviewCombat({
   math,
   species,
   onPlay,
+  tuckCombat = false,
 }: {
   math: CombatSheet;
   species: string | null;
   onPlay: (play: PlayState) => void;
+  tuckCombat?: boolean;
 }) {
   const play = math.play;
   const [openCondition, setOpenCondition] = useState<string | null>(null);
+  const [combatOpen, setCombatOpen] = useState(!tuckCombat);
   const current = play.currentHp ?? math.currentHp;
   return (
     <>
@@ -52,8 +55,13 @@ export function OverviewCombat({
           <span className="trained-pill">Lightning resistance</span> {math.lightningNote}
         </p>
       ) : null}
-      {math.focusSaveDc != null ? <p className="sheet-note">Focus Save DC {math.focusSaveDc}.</p> : null}
-      {math.vesselSaveDc != null ? <p className="sheet-note">Vessel Save DC {math.vesselSaveDc}.</p> : null}
+      {tuckCombat ? (
+        <button type="button" className="secondary" aria-expanded={combatOpen} onClick={() => setCombatOpen((open) => !open)}>
+          Combat
+        </button>
+      ) : null}
+      {combatOpen && math.focusSaveDc != null ? <p className="sheet-note">Focus Save DC {math.focusSaveDc}.</p> : null}
+      {combatOpen && math.vesselSaveDc != null ? <p className="sheet-note">Vessel Save DC {math.vesselSaveDc}.</p> : null}
       {math.dead ? (
         <p className="sheet-alert" role="alert">
           Dead.{play.exhaustion >= 6 ? " Exhaustion level 6." : ""}{play.deathFailures >= 3 ? " Three death save failures." : ""} A rest does not bring you back.
@@ -90,7 +98,7 @@ export function OverviewCombat({
           ? `${math.hitDiceLeft} of ${math.hitDice} left. Spend them on a short rest. A long rest restores every spent hit die.`
           : "Townsperson hit points, before induction. No hit dice yet."}
       </p>
-      <RestPanel math={math} species={species} current={current} onPlay={onPlay} />
+      {combatOpen ? <RestPanel math={math} species={species} current={current} onPlay={onPlay} /> : null}
       <FeatureCounters math={math} onPlay={onPlay} />
       <h3 className="sheet-abilities-title">Saving throws</h3>
       <ul className="save-grid">
@@ -103,6 +111,8 @@ export function OverviewCombat({
           </li>
         ))}
       </ul>
+      {combatOpen ? (
+      <>
       <h3 className="sheet-abilities-title">Death saves</h3>
       <p className="sheet-note">Roll a d20. 10 or higher is a success. A 20 wakes you with 1 hit point. A 1 is two failures. Three successes stabilize you. Three failures and you die.</p>
       <div className="pip-row">
@@ -187,6 +197,8 @@ export function OverviewCombat({
         </select>
       </label>
       <p className="sheet-note">{math.exhaustionNote}</p>
+      </>
+      ) : null}
       <label className="check-row">
         <input
           type="checkbox"

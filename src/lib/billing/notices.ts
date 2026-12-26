@@ -32,7 +32,7 @@ export function billingQueryNotice(flag: string | undefined): string | null {
     case "portal":
       return "Start a membership before opening the billing portal.";
     case "portal-config":
-      return "The billing portal is not set up in Stripe yet. Staff can add a Customer Portal configuration, then this link will open.";
+      return "The billing portal is not open yet. Ask your coach if you need a billing change.";
     case "unavailable":
       return "Payment isn't open right now. Nothing was charged.";
     case "price-standard":

@@ -91,3 +91,16 @@ export function parseDate(value: string): Date {
   if (!match) throw new Error(`Expected a YYYY-MM-DD date, received ${value}`);
   return utcDate(Number(match[1]), Number(match[2]), Number(match[3]));
 }
+
+/** Instant shown on the company clock, America/Denver. */
+export function formatCompanyInstant(iso: string): string {
+  const instant = new Date(iso);
+  if (Number.isNaN(instant.getTime())) return iso.slice(0, 10);
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: COMPANY_ZONE,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(instant);
+}

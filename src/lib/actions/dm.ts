@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { actionClient, dbError } from "@/lib/action-client";
+import { normalizePlay } from "@/lib/rules/play-state";
 import type { ActionResult } from "@/lib/types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,5 +36,31 @@ export async function saveDmSessionNote(formData: FormData): Promise<ActionResul
   }
   revalidatePath("/dm");
   revalidatePath("/notes");
+  return { ok: true };
+}
+
+export async function saveRecruitTablePatch(formData: FormData): Promise<ActionResult> {
+  const { supabase, user, error } = await actionClient();
+  if (!supabase || !user || error) return { error: error ?? "Sign in first." };
+  const { data: profile } = await supabase.from("profiles").select("app_role").eq("id", user.id).maybeSingle();
+  const role = profile?.app_role;
+  if (role !== "dm" && role !== "admin") return { error: "DM or admin role required." };
+  const characterId = String(formData.get("character_id") ?? "");
+  if (!UUID.test(characterId)) return { error: "Choose a recruit." };
+  const { data: row, error: readError } = await supabase.from("characters").select("id, play").eq("id", characterId).maybeSingle();
+  const missing = dbError(readError);
+  if (missing) return { error: missing };
+  if (!row) return { error: "That sheet is not in this company." };
+  const play = normalizePlay(row.play);
+  if (formData.has("current_hp")) {
+    const hp = Number(formData.get("current_hp"));
+    if (Number.isFinite(hp)) play.currentHp = Math.max(0, Math.min(999, Math.floor(hp)));
+  }
+  if (formData.has("inspiration")) play.inspiration = formData.get("inspiration") === "on" || formData.get("inspiration") === "true";
+  const { error: updateError } = await supabase.from("characters").update({ play }).eq("id", characterId);
+  const message = dbError(updateError);
+  if (message) return { error: message };
+  revalidatePath("/dm");
+  revalidatePath("/character");
   return { ok: true };
 }

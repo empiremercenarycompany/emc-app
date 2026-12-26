@@ -1,6 +1,6 @@
 /** Columns read for a character at the table. No profile fields. */
 export const DM_CHARACTER_COLUMNS =
-  "id, name, class, level, profession_skill, background_skills, granted_skills, sheet, archived_at";
+  "id, name, class, level, profession_skill, background_skills, granted_skills, sheet, play, squad_id, archived_at";
 
 export type AttendeeDraft = {
   id: string;
@@ -12,6 +12,10 @@ export type AttendeeDraft = {
   grantedSkills: string[];
   recordedSkills: string[];
   proficiencyRows: { kind: string; optionId: string }[];
+  currentHp: number | null;
+  inspiration: boolean;
+  squadId: string | null;
+  present: boolean;
 };
 
 export type NpcDraft = {
@@ -167,6 +171,10 @@ export function mergeRoster(attendance: unknown[], muster: unknown[]): AttendeeD
       grantedSkills: stringList(character.granted_skills),
       recordedSkills: skillsFromSheet(character.sheet),
       proficiencyRows: [],
+      currentHp: playHp(character.play, character.sheet),
+      inspiration: playInspiration(character.play),
+      squadId: text(character.squad_id) || null,
+      present: true,
     });
   }
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
@@ -288,6 +296,42 @@ function levelOf(value: unknown): number {
   const level = typeof value === "number" ? value : Number(value);
   if (!Number.isInteger(level) || level < 1 || level > 20) return 1;
   return level;
+}
+
+function playHp(play: unknown, sheet: unknown): number | null {
+  const card = recordOf(play);
+  if (card && typeof card.currentHp === "number" && Number.isFinite(card.currentHp)) return card.currentHp;
+  const book = recordOf(sheet);
+  if (book && typeof book.hp === "number" && Number.isFinite(book.hp)) return book.hp;
+  return null;
+}
+
+function playInspiration(play: unknown): boolean {
+  const card = recordOf(play);
+  return card?.inspiration === true;
+}
+
+export function expectedAbsentees(
+  squad: { id: string; name: string; classLabel: string; level: number; currentHp: number | null; inspiration: boolean; squadId: string | null }[],
+  presentIds: Set<string>,
+): AttendeeDraft[] {
+  return squad
+    .filter((person) => !presentIds.has(person.id))
+    .map((person) => ({
+      id: person.id,
+      name: person.name,
+      classLabel: person.classLabel,
+      level: person.level,
+      professionSkill: null,
+      backgroundSkills: [],
+      grantedSkills: [],
+      recordedSkills: [],
+      proficiencyRows: [],
+      currentHp: person.currentHp,
+      inspiration: person.inspiration,
+      squadId: person.squadId,
+      present: false,
+    }));
 }
 
 function squadName(value: unknown): string {

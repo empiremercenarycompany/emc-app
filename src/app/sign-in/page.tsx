@@ -19,7 +19,7 @@ export default async function SignInPage({
     <Page
       badge
       title="Join the Company"
-      lede="A magic link is the only door. No password is stored here."
+      lede="Enter your email and we'll send you a sign-in link. No password needed."
       leading={<ThemeToggle />}
     >
       {params.error ? (

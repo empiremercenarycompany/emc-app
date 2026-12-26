@@ -72,7 +72,7 @@ describe("pace line", () => {
   it("hides the weekly Growth numbers from a signed-out visitor", () => {
     expect(weeklyCapNotice(false)).toBeNull();
     expect(weeklyCapNotice(true)).toBe(
-      "Each week, 4 can count, and 2 from one kind of work. From week 8, someone behind pace can count 5, and 3 from one kind. A session you attend counts as 2 outside that.",
+      "Each week, 4 can count, and 2 from one kind of work. From week 8, someone catching up can count 5, and 3 from one kind. A session you attend counts as 2 outside that.",
     );
     const line = weeklyCapNotice(true) ?? "";
     expect(line).toContain(String(WEEKLY_CAP));
