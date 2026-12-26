@@ -7,6 +7,7 @@ import { TrainNav } from "@/components/train-nav";
 import { Notice, Page, Panel } from "@/components/ui";
 import { assignTemplate, flagExercise, saveExercise, savePool, saveTemplate } from "@/lib/actions/journal";
 import { loadViewer, setupMessage } from "@/lib/company";
+import { signedExerciseMediaMap, type ExerciseMediaRow, type SignedExerciseMedia } from "@/lib/exercise-media";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function JournalPage() {
@@ -15,7 +16,7 @@ export default async function JournalPage() {
   const supabase = await createClient();
   const curator = viewer.role === "curator";
 
-  const [exercises, pools, flags, workoutResult, assignments] = await Promise.all([
+  const [exercises, pools, flags, workoutResult, assignments, media] = await Promise.all([
     supabase && viewer.guildId
       ? supabase
           .from("exercises")
@@ -45,19 +46,31 @@ export default async function JournalPage() {
           .is("ended_at", null)
           .then((result) => result.data)
       : Promise.resolve([]),
+    supabase && viewer.guildId
+      ? supabase
+          .from("exercise_media")
+          .select("exercise_id, slug, video_path, poster_path, status")
+          .eq("guild_id", viewer.guildId)
+          .eq("status", "approved")
+          .then((result) => result.data)
+      : Promise.resolve([]),
   ]);
-  const items =
+  const approvedExercises = (exercises ?? []).filter((exercise) => exercise.status === "approved");
+  const [items, mediaUrls] = await Promise.all([
     supabase && (pools ?? []).length
-      ? (
-          await supabase
-            .from("exercise_pool_items")
-            .select("pool_id, exercise_id")
-            .in(
-              "pool_id",
-              (pools ?? []).map((pool) => pool.id),
-            )
-        ).data
-      : [];
+      ? supabase
+          .from("exercise_pool_items")
+          .select("pool_id, exercise_id")
+          .in(
+            "pool_id",
+            (pools ?? []).map((pool) => pool.id),
+          )
+          .then((result) => result.data)
+      : Promise.resolve([]),
+    supabase && approvedExercises.length
+      ? signedExerciseMediaMap(supabase, approvedExercises, (media ?? []) as ExerciseMediaRow[])
+      : Promise.resolve({} as Record<string, SignedExerciseMedia>),
+  ]);
   const flagged = new Set((flags ?? []).map((flag) => flag.exercise_id));
   const workout = workoutResult.data;
 
@@ -80,11 +93,14 @@ export default async function JournalPage() {
     const exercise = byId.get(item.exercise_id);
     if (!exercise || exercise.status !== "approved") continue;
     exercisesByPool[item.pool_id] ??= [];
+    const clip = mediaUrls[exercise.id];
     exercisesByPool[item.pool_id].push({
       id: exercise.id,
       name: exercise.name,
       focus: exercise.focus,
       flagged: flagged.has(exercise.id),
+      videoUrl: clip?.videoUrl ?? null,
+      posterUrl: clip?.posterUrl ?? null,
     });
   }
   const menuPools = (pools ?? []).filter((pool) => allowed.has(pool.id)).map((pool) => ({ id: pool.id, title: pool.title }));
@@ -94,11 +110,14 @@ export default async function JournalPage() {
       .sort((a: { position: number }, b: { position: number }) => a.position - b.position)
       .map((row: { exercise_id: string; target_sets: number | null; target_reps: number | null; target_weight: number | null }) => {
         const exercise = byId.get(row.exercise_id);
+        const clip = mediaUrls[row.exercise_id];
         return {
           exercise_id: row.exercise_id,
           name: exercise?.name ?? "Exercise",
           focus: exercise?.focus ?? "",
           flagged: flagged.has(row.exercise_id),
+          videoUrl: clip?.videoUrl ?? null,
+          posterUrl: clip?.posterUrl ?? null,
           target_sets: row.target_sets?.toString() ?? "",
           target_reps: row.target_reps?.toString() ?? "",
           target_weight: row.target_weight?.toString() ?? "",
