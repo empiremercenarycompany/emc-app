@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { finishedFirstGoal, signupPrompt, smallerHabit } from "./first-goal";
+import { FIRST_GOAL_TILES, MENTAL_GOAL_OPTIONS, finishedFirstGoal, signupPrompt, smallerHabit } from "./first-goal";
 
 describe("first goal", () => {
   it("shows the sign-up sentence back", () => {
@@ -28,6 +28,30 @@ describe("first goal", () => {
       text: "Read 10 minutes on 4 days",
       days: 2,
     });
+  });
+
+  it("offers Intelligence habits for skill, writing, craft, study, and reading", () => {
+    const intelligence = FIRST_GOAL_TILES.find((tile) => tile.id === "intelligence");
+    expect(intelligence?.title).toBe("Skill and study");
+    expect(intelligence?.stat).toBe("Intelligence");
+    const starters = intelligence?.starters.join(" ") ?? "";
+    expect(starters).toMatch(/write/i);
+    expect(starters).toMatch(/read/i);
+    expect(starters).toMatch(/craft or instrument/i);
+    expect(starters).toMatch(/study a skill/i);
+    expect(MENTAL_GOAL_OPTIONS.find((option) => option.id === "intelligence")?.label).toMatch(/skill, study/i);
+  });
+
+  it("offers Wisdom habits for mindfulness, journaling, walking, and decisions", () => {
+    const wisdom = FIRST_GOAL_TILES.find((tile) => tile.id === "wisdom");
+    expect(wisdom?.title).toBe("Mindfulness");
+    expect(wisdom?.stat).toBe("Wisdom");
+    const starters = wisdom?.starters.join(" ") ?? "";
+    expect(starters).toMatch(/breath/i);
+    expect(starters).toMatch(/journal/i);
+    expect(starters).toMatch(/walk without distractions/i);
+    expect(starters).toMatch(/decision/i);
+    expect(MENTAL_GOAL_OPTIONS.find((option) => option.id === "wisdom")?.label).toMatch(/mindfulness/i);
   });
 
   it("does not require CMART for Constitution", () => {

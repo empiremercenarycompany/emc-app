@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   DAY_CHOICES,
   FIRST_GOAL_TILES,
-  GOAL_COACH_LINE,
   finishedFirstGoal,
   signupPrompt,
   smallerHabit,
@@ -69,7 +68,6 @@ export function FirstGoalFlow({
       <article className="paper" data-testid="first-goal-saved">
         <h2>{saved.title}</h2>
         <p>{days ? `${days === 7 ? "Every day" : `${days} days a week`}` : ""}</p>
-        <p>{GOAL_COACH_LINE}</p>
         <button type="button" className="secondary" onClick={() => setEditing((value) => !value)}>
           Edit details
         </button>
@@ -88,7 +86,6 @@ export function FirstGoalFlow({
 
   return (
     <div className="flex flex-col gap-3" data-testid="first-goal">
-      <p>{GOAL_COACH_LINE}</p>
       {prompt ? (
         <p>
           {prompt}{" "}
@@ -103,11 +100,17 @@ export function FirstGoalFlow({
           </button>
         </p>
       ) : null}
-      <div className="choice-grid two">
+      <div className="choice-grid two first-goal-tiles">
         {FIRST_GOAL_TILES.map((item) => (
-          <button key={item.id} type="button" aria-pressed={tile === item.id} onClick={() => setTile(item.id)}>
-            {item.title}
-            <span className="block text-sm normal-case">{item.stat}</span>
+          <button
+            key={item.id}
+            type="button"
+            className="first-goal-tile"
+            aria-pressed={tile === item.id}
+            onClick={() => setTile(item.id)}
+          >
+            <span className="first-goal-tile-title">{item.title}</span>
+            <span className="first-goal-tile-stat">{item.stat}</span>
           </button>
         ))}
       </div>

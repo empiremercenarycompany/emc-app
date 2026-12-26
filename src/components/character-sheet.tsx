@@ -27,8 +27,8 @@ const CRESTS: Record<AbilityName, { id: string; label: string; meaning: string; 
     meaning: "Stamina, and how well you shake off hits.",
     built: "nutrition + sleep",
   },
-  intelligence: { id: "int", label: "Intelligence", meaning: "Memory and clear thinking.", built: "mental goals" },
-  wisdom: { id: "wis", label: "Wisdom", meaning: "Awareness and good judgment.", built: "mental goals" },
+  intelligence: { id: "int", label: "Intelligence", meaning: "Skill, study, and clear thinking.", built: "mental goals" },
+  wisdom: { id: "wis", label: "Wisdom", meaning: "Mindfulness, presence, and steady judgment.", built: "mental goals" },
   charisma: { id: "cha", label: "Charisma", meaning: "How well you connect with people.", built: "social goals" },
 };
 

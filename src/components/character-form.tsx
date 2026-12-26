@@ -52,8 +52,8 @@ const ABILITY_PLAIN: Record<AbilityName, string> = {
   strength: "Strength: lifting, carrying, hitting hard",
   dexterity: "Dexterity: moving, dodging, keeping your balance",
   constitution: "Constitution: stamina, recovery, staying healthy",
-  intelligence: "Intelligence: study, memory, figuring things out",
-  wisdom: "Wisdom: noticing, patience, reading a room",
+  intelligence: "Intelligence: skill, study, writing, figuring things out",
+  wisdom: "Wisdom: mindfulness, patience, reading a room",
   charisma: "Charisma: talking, leading, making a friend",
 };
 

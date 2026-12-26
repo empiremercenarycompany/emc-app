@@ -178,7 +178,7 @@ export default async function GoalsPage() {
     <Page
       tour="goals"
       title="Goals"
-      lede="Nutrition and sleep feed Constitution. Mental goals feed Intelligence or Wisdom. Social goals feed Charisma."
+      lede="Nutrition and sleep feed Constitution. Mental goals feed Intelligence through skill and study, or Wisdom through mindfulness. Social goals feed Charisma."
       mark={false}
     >
       {setup ? <Notice>{setup}</Notice> : null}
