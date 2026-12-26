@@ -190,7 +190,7 @@ describe("quick actions", () => {
     expect(fighter.find((group) => group.id === "action")?.items[0]?.badge).toBe("Crit 19-20");
     expect(fighter.find((group) => group.id === "reaction")?.items.map((item) => item.name)).toContain("Blood-Tempered");
     expect(fighter.find((group) => group.id === "free")?.items.find((item) => item.id === "achilles_heel")?.text).toBe(
-      "Achilles' Heel. Hidden details stay with your DM.",
+      "Achilles' Heel. Part of your vampire blood. What it is stays hidden until you discover it.",
     );
   });
 });

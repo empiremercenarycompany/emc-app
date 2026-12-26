@@ -47,7 +47,7 @@ test("Train tabs and the bottom bar stay on a small phone", async ({ page }) => 
   expect(barBox!.x + barBox!.width).toBeLessThanOrEqual(321);
   expect(trainBox!.x).toBeGreaterThanOrEqual(0);
   expect(trainBox!.x + trainBox!.width).toBeLessThanOrEqual(321);
-  for (const name of ["Barracks", "Train", "Missions", "Goals", "Character"]) {
+  for (const name of ["Barracks", "Train", "Goals", "World", "Character"]) {
     const tab = bar.getByRole("link", { name });
     const box = await tab.boundingBox();
     expect(box).not.toBeNull();

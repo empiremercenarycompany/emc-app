@@ -67,6 +67,7 @@ export function CharacterSheet({
   initialTab = 0,
   combat = null,
   characterId = null,
+  readOnly = false,
 }: {
   name: string;
   classLabel: string;
@@ -100,6 +101,7 @@ export function CharacterSheet({
   initialTab?: number;
   combat?: CombatInput | null;
   characterId?: string | null;
+  readOnly?: boolean;
 }) {
   const [tab, setTab] = useState(initialTab);
   const [seenTab, setSeenTab] = useState(initialTab);
@@ -111,6 +113,9 @@ export function CharacterSheet({
   const [critMin, setCritMin] = useState(0);
   const [draft, setDraft] = useState<PlayState | null>(null);
   const math = combat ? buildCombatSheet({ ...combat, play: draft ?? combat.play }) : null;
+  const writePlay = (play: PlayState) => {
+    if (!readOnly) setDraft(play);
+  };
   const dex = abilityModifier(scores.dexterity);
   const str = abilityModifier(scores.strength);
   const ac = acOverride ?? armorClass(dex);
@@ -144,7 +149,7 @@ export function CharacterSheet({
 
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   useEffect(() => {
-    if (!characterId || !draft) return;
+    if (!characterId || readOnly || !draft) return;
     setSaveState("saving");
     const handle = window.setTimeout(() => {
       void saveTableCard(characterId, draft).then((result) => {
@@ -153,7 +158,7 @@ export function CharacterSheet({
       });
     }, 700);
     return () => window.clearTimeout(handle);
-  }, [characterId, draft]);
+  }, [characterId, draft, readOnly]);
 
   function trainedSkill(skill: (typeof SHEET_SKILLS)[number]): boolean {
     return (
@@ -166,7 +171,7 @@ export function CharacterSheet({
 
   const overview = (
     <article className="paper sheet-doc">
-      {math ? <QuickActions math={math} onPlay={setDraft} /> : null}
+      {math ? <QuickActions math={math} onPlay={writePlay} /> : null}
       <div className="sheet-id">
         <div className="portrait-frame">
           <Portrait src={portraitSrc} />
@@ -222,7 +227,7 @@ export function CharacterSheet({
               <span className="stat-sub">Passive Perception. {math.passiveDetail}</span>
             </div>
           </div>
-          <OverviewCombat math={math} species={combat?.species ?? null} onPlay={setDraft} />
+          <OverviewCombat math={math} species={combat?.species ?? null} onPlay={writePlay} />
           {conditionLabel && conditionTermId(conditionLabel) ? (
             <p>
               <Term id={conditionTermId(conditionLabel) ?? "initiative"} className="condition-chip">
@@ -230,7 +235,7 @@ export function CharacterSheet({
               </Term>
             </p>
           ) : null}
-          {characterId ? (
+          {characterId && !readOnly ? (
             <p className="sheet-note" role="status">
               {saveState === "saving" ? "Saving" : saveState === "saved" ? "Saved" : saveState === "error" ? "Could not save yet" : "Changes save on their own"}
             </p>
@@ -341,7 +346,7 @@ export function CharacterSheet({
     <div className="flex flex-col gap-3 sheet-doc">
       <article className="paper">
         {math ? (
-          <GearCombat math={math} onPlay={setDraft} onRoll={(expression) => offer(expression, math.critMin)} />
+          <GearCombat math={math} onPlay={writePlay} onRoll={(expression) => offer(expression, math.critMin)} readOnly={readOnly} />
         ) : (recordedAttacks ?? []).length > 0 ? (
           <ul className="weapon-list">
             {recordedAttacks!.map((attack) => {
@@ -374,7 +379,7 @@ export function CharacterSheet({
   const story = (
     <div className="flex flex-col gap-3 sheet-doc">
       {math ? (
-        <StoryCombat math={math} species={combat?.species ?? null} speciesOption={combat?.speciesOption ?? null} onPlay={setDraft} />
+        <StoryCombat math={math} species={combat?.species ?? null} speciesOption={combat?.speciesOption ?? null} onPlay={writePlay} />
       ) : null}
       {math && level >= 3 && (subclass?.features || subclass?.spells) ? (
         <article className="paper">
@@ -430,7 +435,7 @@ export function CharacterSheet({
   const panels = [overview, skills, gear, story, progressPanel];
 
   return (
-    <div className="span-all flex flex-col gap-4">
+    <div className={`span-all flex flex-col gap-4${readOnly ? " is-readonly" : ""}`}>
       <div role="tablist" aria-label="Sheet sections" className="segmented" data-tour="character" onKeyDown={onKeys}>
         {TABS.map((label, index) => (
           <button
@@ -449,7 +454,7 @@ export function CharacterSheet({
       </div>
       {panels.map((panel, index) => (
         <section key={TABS[index]} role="tabpanel" aria-label={TABS[index]} hidden={tab !== index}>
-          {panel}
+          {readOnly ? <fieldset disabled className="sheet-readonly">{panel}</fieldset> : panel}
         </section>
       ))}
       {roll ? (

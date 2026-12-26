@@ -1,22 +1,13 @@
 import Link from "next/link";
-import { AnnouncementEditor, AnnouncementForm } from "@/components/announcement-form";
 import { EmptyState } from "@/components/empty-state";
 import { Term } from "@/components/term";
 import { Notice, Page, Panel } from "@/components/ui";
-import { postAnnouncement } from "@/lib/actions/staff";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
 import { cohortAdventure, cohortBeginsLine, embeddedTitle, postedSessionLine } from "@/lib/rules/adventures";
 import { COMPANY_ZONE, calendarDate, currentWeekStart, formatDate } from "@/lib/rules/dates";
 import { nextPostedSession } from "@/lib/rules/table-sessions";
 import { displaySlot, TIMESLOT_FALLBACK } from "@/lib/rules/intake";
-import {
-  constitutionGoalCurrent,
-  constitutionGoalOption,
-  constitutionStatusLine,
-  CON_GOAL_SCORE_MIN_DEFAULT,
-} from "@/lib/rules/constitution-goal";
-import { showsLevelFourProgress, levelFourProgress, LEVEL_FOUR_STEPS_DEFAULT } from "@/lib/rules/level-four";
 import { FirstWeekCard } from "@/components/first-week-card";
 import { Portrait } from "@/components/portrait";
 import { signedPortraitMap, signedPortraitUrl } from "@/lib/portraits";
@@ -27,15 +18,7 @@ import { SirathProto } from "@/components/sirath/proto";
 import { sirathDevChrome } from "@/lib/sirath/fixture";
 import { loadSirathView } from "@/lib/sirath/load";
 import { loadSirathSource } from "@/lib/sirath/source";
-import {
-  GAZETTE_FIRST_ISSUE_NOTICE,
-  GAZETTE_FRAMING,
-  GAZETTE_NAME,
-  formatGazetteDate,
-  gazetteIssuePath,
-  getLatestPublishedIssue,
-  getUpcomingIssue,
-} from "@/lib/gazette/issues";
+import { gazetteIssueLabel, gazetteIssuePath, getLatestPublishedIssue } from "@/lib/gazette/issues";
 
 export default async function BarracksPage({
   searchParams,
@@ -52,41 +35,16 @@ export default async function BarracksPage({
   const weekStart = currentWeekStart(viewer.today);
   const [
     sirath,
-    squads,
-    announcementsResult,
-    missions,
     checkinResult,
     mates,
     slotRows,
     workThisWeekResult,
     statGoals,
     sealedSince,
-    conWeekResult,
     tableRows,
     adventureRows,
   ] = await Promise.all([
     loadSirathView(params.as ?? null, params.as ? null : viewer.character?.id ?? null),
-    supabase && viewer.guildId && isStaff(viewer.role)
-      ? supabase.from("squads").select("id, name").eq("guild_id", viewer.guildId).then((result) => result.data)
-      : Promise.resolve([]),
-    supabase && viewer.guildId
-      ? supabase
-          .from("announcements")
-          .select("id, title, body, pinned, squad_id, squads(name)")
-          .eq("guild_id", viewer.guildId)
-          .order("pinned", { ascending: false })
-          .order("created_at", { ascending: false })
-          .limit(5)
-      : Promise.resolve({ data: [] }),
-    supabase && viewer.guildId
-      ? supabase
-          .from("missions")
-          .select("id, title, description, type, status")
-          .eq("guild_id", viewer.guildId)
-          .eq("status", "active")
-          .limit(8)
-          .then((result) => result.data)
-      : Promise.resolve([]),
     supabase && viewer.character
       ? supabase
           .from("weekly_checkins")
@@ -129,14 +87,6 @@ export default async function BarracksPage({
           .gt("sealed_at", viewer.lastSeenAt)
           .then((result) => result.data)
       : Promise.resolve([]),
-    supabase && viewer.character?.constitution_goal_id
-      ? supabase
-          .from("constitution_goal_weeks")
-          .select("week_start, option_id")
-          .eq("character_id", viewer.character.id)
-          .eq("week_start", weekStart)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
     supabase && viewer.guildId
       ? supabase
           .from("sessions")
@@ -152,8 +102,6 @@ export default async function BarracksPage({
           .then((result) => result.data)
       : Promise.resolve([]),
   ]);
-  const announcements = announcementsResult.data ?? [];
-  const challenge = (missions ?? []).find((mission) => mission.type === "barracks") ?? (missions ?? [])[0] ?? null;
   const checkin = checkinResult.data;
   const times =
     slotRows && slotRows.length > 0
@@ -169,20 +117,6 @@ export default async function BarracksPage({
   const cohortStart = viewer.config?.cohort_start ?? "2027-01-02";
   const goalSet = (statGoals ?? []).some((goal) => !goal.parent_id);
   const sealedGrowth = (sealedSince ?? []).reduce((sum, row) => sum + Number(row.points_awarded), 0);
-  const conWeek = conWeekResult.data;
-  const conOption = constitutionGoalOption(viewer.character?.constitution_goal_id);
-  const conCurrent = constitutionGoalCurrent({
-    choiceId: viewer.character?.constitution_goal_id ?? null,
-    markedWeek: conWeek && conWeek.option_id === viewer.character?.constitution_goal_id ? conWeek.week_start : null,
-    weekStart,
-  });
-  const levelFour =
-    viewer.character && showsLevelFourProgress(viewer.character.level)
-      ? levelFourProgress(
-          (statGoals ?? []).filter((goal) => goal.parent_id && goal.completed_at).length,
-          viewer.config?.level_four_steps_required ?? LEVEL_FOUR_STEPS_DEFAULT,
-        )
-      : null;
   const companyDay = viewer.today ?? formatDate(calendarDate(new Date(), COMPANY_ZONE));
   const posted = nextPostedSession(
     (tableRows ?? []).map((row) => ({
@@ -200,21 +134,12 @@ export default async function BarracksPage({
         sessionDate: posted.session_date,
       })
     : null;
-  const nextStep = (statGoals ?? []).find((goal) => goal.parent_id && !goal.completed_at)?.title ?? null;
-  const scoreMin = viewer.config?.con_goal_score_min ?? CON_GOAL_SCORE_MIN_DEFAULT;
   const gazetteLatest = getLatestPublishedIssue();
-  const gazetteUpcoming = getUpcomingIssue();
-  const conStatus =
-    viewer.character && conOption
-      ? constitutionStatusLine({
-          condition: conOption.condition,
-          score: viewer.character.constitution,
-          unspent: viewer.character.constitution_points,
-          scoreMin,
-          current: conCurrent,
-          chosen: true,
-        })
-      : null;
+  const latestDiscovery = viewer.character
+    ? [...(sirath?.entries ?? [])].sort(
+        (a, b) => b.learned_rank - a.learned_rank || a.display_name.localeCompare(b.display_name),
+      )[0] ?? null
+    : null;
 
   const [ownPortrait, squadPortraits] = await Promise.all([
     supabase && viewer.character ? signedPortraitUrl(supabase, viewer.character.portrait_url) : Promise.resolve(null),
@@ -230,7 +155,7 @@ export default async function BarracksPage({
     <>
     {sirathPeople.length && params.as ? <SirathProto as={params.as} path="/" people={sirathPeople} /> : null}
     <Page mark={false}>
-      <SirathNewRows view={sirath} as={params.as} />
+      <SirathNewRows view={viewer.userId || params.as ? sirath : null} as={params.as} />
       <header className="hero-band span-all" data-tour="barracks">
         <p className="eyebrow hero-kicker">{viewer.firstVisit ? "Welcome" : "Welcome back"}</p>
         {viewer.character ? (
@@ -325,10 +250,7 @@ export default async function BarracksPage({
             className="button primary"
             href={!goalSet ? "/goals/first" : (workThisWeek ?? 0) === 0 ? "/work" : "/check-in"}
           >
-            {!goalSet ? "Set your first goal" : (workThisWeek ?? 0) === 0 ? "Log something you did" : "File your Friday check-in"}
-          </Link>
-          <Link className="button secondary log-entry" href="/work">
-            What do you want to log?
+            {!goalSet ? "Set your first goal" : (workThisWeek ?? 0) === 0 ? "Log a workout" : "Friday check-in"}
           </Link>
           {!viewer.intake ? (
             <p className="text-center">
@@ -352,35 +274,6 @@ export default async function BarracksPage({
           </Link>
         )
       ) : null}
-      <Panel title="Goals" wide>
-        <p>Goals are the work of the Company. Each one feeds a score, and the story follows what you keep.</p>
-        <ul>
-          <li>
-            <Term id="con">Constitution</Term> · {conOption ? conOption.label : "sleep, meal prep, or cardio"}
-            {conStatus ? ` · ${conStatus}` : ""}
-          </li>
-          <li>
-            Intelligence ·{" "}
-            {(statGoals ?? []).find((goal) => goal.category === "intelligence" && goal.is_active && !goal.parent_id)?.title ??
-              "a mental goal"}
-          </li>
-          <li>
-            Wisdom ·{" "}
-            {(statGoals ?? []).find((goal) => goal.category === "wisdom" && goal.is_active && !goal.parent_id)?.title ??
-              "a mental goal"}
-          </li>
-        </ul>
-        {levelFour ? (
-          <p>
-            Level 4: {levelFour.label}
-            {nextStep ? ` · Next: ${nextStep}` : ""}
-          </p>
-        ) : null}
-        <p className="text-mute">Strength and Dexterity are built by workouts. Charisma is built by social goals.</p>
-        <Link className="button primary" href="/goals">
-          Open goals
-        </Link>
-      </Panel>
       {viewer.character ? (
         <Panel>
           <h2>Your squad</h2>
@@ -407,83 +300,30 @@ export default async function BarracksPage({
           )}
         </Panel>
       ) : null}
-      <Panel title={GAZETTE_NAME} paper wide>
-        <p>{GAZETTE_FRAMING}.</p>
-        {gazetteLatest ? (
+      <Panel title="Latest from Bleakspire" paper wide>
+        {latestDiscovery ? (
           <>
-            <p className="eyebrow">Latest Sunday issue</p>
+            <p className="eyebrow">The Sirath</p>
+            <h2>{latestDiscovery.display_name}</h2>
+            <p>{latestDiscovery.hearsay}</p>
+            <Link className="button" href={`/sirath/${latestDiscovery.id}`}>
+              Open in World
+            </Link>
+          </>
+        ) : gazetteLatest ? (
+          <>
+            <p className="eyebrow">{gazetteIssueLabel(gazetteLatest)}</p>
             <h2>{gazetteLatest.title}</h2>
-            <p className="text-mute">{formatGazetteDate(gazetteLatest.publishedDate)}</p>
             <Link className="button" href={gazetteIssuePath(gazetteLatest)}>
-              Read Issue {gazetteLatest.issueNumber}
+              Read {gazetteIssueLabel(gazetteLatest)}
             </Link>
           </>
         ) : (
-          <p>{GAZETTE_FIRST_ISSUE_NOTICE}.</p>
+          <p>World notes land here as the squad learns them.</p>
         )}
-        {gazetteLatest && gazetteUpcoming ? (
-          <p className="text-mute">
-            Next issue: Issue {gazetteUpcoming.issueNumber}, {formatGazetteDate(gazetteUpcoming.publishedDate)}.
-          </p>
-        ) : null}
-        <Link className="button" href="/gazette">
-          Open the Gazette
+        <Link className="button" href="/world">
+          Open World
         </Link>
-      </Panel>
-      <Panel title="From the Company" paper wide>
-        <p>
-          <Link href="/documents">Signed notice</Link>
-        </p>
-        {announcements.length === 0 ? <p className="text-mute">Nothing posted.</p> : null}
-        {announcements.map((item) => {
-          const squad = Array.isArray(item.squads) ? item.squads[0] : item.squads;
-          return (
-            <article key={item.id}>
-              {item.pinned ? <p className="eyebrow">Pinned notice</p> : null}
-              <h2>{item.title}</h2>
-              <p className="text-mute">{squad ? squad.name : "Company"}</p>
-              <p>{item.body}</p>
-              {isStaff(viewer.role) ? (
-                <AnnouncementEditor
-                  item={{
-                    id: item.id,
-                    title: item.title,
-                    body: item.body,
-                    squadId: item.squad_id,
-                    pinned: item.pinned,
-                  }}
-                  squads={(squads ?? []).map((squad) => ({ id: squad.id, name: squad.name }))}
-                />
-              ) : null}
-            </article>
-          );
-        })}
-        {isStaff(viewer.role) ? (
-          <AnnouncementForm squads={(squads ?? []).map((squad) => ({ id: squad.id, name: squad.name }))} action={postAnnouncement} />
-        ) : null}
-      </Panel>
-      <Panel title="Challenge" wide>
-        {challenge ? (
-          <>
-            <p className="eyebrow">{challenge.type}</p>
-            <h2>{challenge.title}</h2>
-            {challenge.description ? <p>{challenge.description}</p> : null}
-            <Link className="button" href="/missions">
-              Open missions
-            </Link>
-          </>
-        ) : (
-          <EmptyState
-            title="No challenge is posted"
-            action={
-              <Link className="button" href="/missions">
-                Open missions
-              </Link>
-            }
-          >
-            <p>Active missions stay on the Missions board.</p>
-          </EmptyState>
-        )}
       </Panel>
     </Page>
     </>

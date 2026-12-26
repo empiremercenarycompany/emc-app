@@ -183,8 +183,8 @@ describe("2024 wording", () => {
     expect(barbarian?.features.find((row) => row.name === "Rage")?.text).toMatch(/Incapacitated/);
     expect(barbarian?.features.find((row) => row.name === "Rage")?.text).toMatch(/bonus action/);
     expect(barbarian?.subclasses.find((row) => row.id === "berserker")?.features[0]?.text).toMatch(/d6s equal to your Rage Damage bonus/);
-    expect(SPELLS.find((spell) => spell.name === "Divine Smite")?.text).toMatch(/Bonus action/);
-    expect(SPELLS.find((spell) => spell.name === "Divine Smite")?.text).toMatch(/Unarmed Strike/);
+    expect(SPELLS.find((spell) => spell.name === "Catalytic Strike")?.text).toMatch(/Bonus action/);
+    expect(SPELLS.find((spell) => spell.name === "Catalytic Strike")?.text).toMatch(/Unarmed Strike/);
     const hunter = classByName("Ranger")?.subclasses.find((row) => row.id === "hunter");
     expect(hunter?.features.find((row) => row.name === "Hunter's Prey")?.text).toMatch(/Horde Breaker/);
     expect(hunter?.features.find((row) => row.name === "Hunter's Prey")?.text).toMatch(/Colossus Slayer/);

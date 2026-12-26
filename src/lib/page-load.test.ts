@@ -44,6 +44,7 @@ describe("player tab loads", () => {
       "src/app/missions/loading.tsx",
       "src/app/goals/loading.tsx",
       "src/app/character/loading.tsx",
+      "src/app/world/loading.tsx",
     ]) {
       expect(read(file)).toContain("TabLoading");
     }

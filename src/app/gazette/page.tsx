@@ -1,4 +1,5 @@
 import { GazetteHome } from "@/components/gazette/reader";
+import { WorldNav } from "@/components/world-nav";
 import { Page } from "@/components/ui";
 import { resolveGazetteBanner } from "@/lib/gazette/banner";
 import { getGazetteArchive, getLatestPublishedIssue, getUpcomingIssue } from "@/lib/gazette/issues";
@@ -8,7 +9,7 @@ export default function GazettePage() {
   const upcoming = getUpcomingIssue();
   const featured = latest ?? upcoming;
   return (
-    <Page inWorld>
+    <Page inWorld leading={<WorldNav />}>
       <GazetteHome
         latest={latest}
         upcoming={upcoming}

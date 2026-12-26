@@ -7,7 +7,7 @@ import { Notice, Page, Panel } from "@/components/ui";
 import { WorkKindFields } from "@/components/work-kind";
 import { logWorkout } from "@/lib/actions/activity";
 import { loadViewer, setupMessage } from "@/lib/company";
-import { BAD_DAY_LINE, BAD_DAY_WORKOUT } from "@/content/bad-day";
+import { BAD_DAY_LINE } from "@/content/bad-day";
 import { AWARD_WINDOW_DAYS, GROWTH_LAUNCH_DATE } from "@/lib/pacing-config";
 import { backfillWindowLine } from "@/lib/rules/growth-line";
 import { EQUIPMENT_LABELS, EQUIPMENT_VERSIONS } from "@/lib/rules/library";
@@ -72,7 +72,6 @@ export default async function WorkPage() {
       {viewer.userId ? (
       <Panel title="Bad day? Do the minimum">
         <p>{BAD_DAY_LINE}</p>
-        <p>{BAD_DAY_WORKOUT}</p>
         <p className="text-mute">The minimum counts as conditioning, toward Constitution.</p>
         <ResultForm action={logWorkout} submit="Log the minimum" primary>
           <input type="hidden" name="is_custom" value="true" />
@@ -103,7 +102,7 @@ export default async function WorkPage() {
       {viewer.character ? (
         <>
           <details className="border border-steel p-4">
-            <summary>Company drills</summary>
+            <summary className="tap-target">Company drills</summary>
             {(drills ?? []).length === 0 ? (
               <p className="text-mute">No published {tier} drill matches you.</p>
             ) : (

@@ -15,6 +15,7 @@ describe("sirath book", () => {
     expect(forPlayer("Whose fort it was: [TBD]. The rest of the sentence stays.")).toBe("The rest of the sentence stays.");
     expect(forPlayer("[date TBD]")).toBeNull();
     expect(forPlayer("[TBD example]")).toBeNull();
+    expect(forPlayer("Chits trade 2 for 1 (R-118).")).toBe("Chits trade 2 for 1.");
   });
 
   it("shows a learned name and a public name, and smudges an unknown entry", () => {

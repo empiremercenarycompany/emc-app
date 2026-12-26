@@ -3,6 +3,7 @@ import Link from "next/link";
 import roster from "../../../supabase/seed/roster.json";
 import { devLoginAllowed } from "@/lib/dev-login";
 import { CharacterSheet } from "@/components/character-sheet";
+import { GearInventory } from "@/components/gear-inventory";
 import { GrowthSlots } from "@/components/growth-slots";
 import { NpcForm } from "@/components/npc-form";
 import { ResultForm } from "@/components/result-form";
@@ -169,7 +170,7 @@ export default async function CharacterPage({
               play: null,
             }}
             features={<p className="text-mute">{row.background}</p>}
-            inventory={<p className="text-mute">Nothing carried yet.</p>}
+            inventory={<GearInventory play={null} />}
             npcs={<p className="text-mute">No notes yet.</p>}
             progress={<p className="text-mute">Progress sits on this tab.</p>}
           />
@@ -216,7 +217,7 @@ export default async function CharacterPage({
             play: null,
           }}
           features={<p className="text-mute">Features arrive with induction.</p>}
-          inventory={<p className="text-mute">Nothing carried yet.</p>}
+          inventory={<GearInventory play={null} />}
           npcs={<NpcForm characterId={null} />}
           progress={
             <>
@@ -287,7 +288,7 @@ export default async function CharacterPage({
           skillId={recruit.profession_skill}
           skillIds={characterSkillIds(recruit)}
           alsoTrained={alsoTrainedLabels(recruit)}
-          characterId={recruit.id}
+          readOnly
           combat={combatFor(recruit, { initiativeExtra: 0, initiativeNote: null })}
           acOverride={null}
           speedOverride={null}
@@ -306,7 +307,7 @@ export default async function CharacterPage({
               </p>
             </>
           }
-          inventory={<p className="text-mute">Staff view. The recruit keeps their own list.</p>}
+          inventory={<GearInventory play={recruit.play} />}
           npcs={<p className="text-mute">Open the recruit&apos;s story from the table.</p>}
           progress={<p>Build changes stay with the recruit until you finalize them in person.</p>}
           subclass={
@@ -718,7 +719,7 @@ export default async function CharacterPage({
       </Panel>
           </>
         }
-        inventory={<p className="text-mute">Nothing carried yet.</p>}
+        inventory={<GearInventory play={character.play} />}
         npcs={
           <>
             <NpcForm characterId={character.id} />

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
+import { GoalsNav } from "@/components/goals-nav";
 import { MissionEditor } from "@/components/mission-editor";
 import { SignInPrompt } from "@/components/sign-in-prompt";
 import { ResultForm } from "@/components/result-form";
@@ -10,6 +11,7 @@ import { correctAttendance } from "@/lib/actions/campaign";
 import { createSession } from "@/lib/actions/staff";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { embeddedTitle, postedSessionLine } from "@/lib/rules/adventures";
+import { sessionStartLabel } from "@/lib/rules/session-time";
 import { createClient } from "@/lib/supabase/server";
 import { filterMissionsForSquad, MANUAL_PROGRESS_GUARD } from "@/lib/rules/missions";
 import { isStaff } from "@/lib/types";
@@ -22,7 +24,7 @@ export default async function MissionsPage() {
     if (!supabase || !viewer.guildId) return Promise.resolve([]);
     let query = supabase
       .from("sessions")
-      .select("id, title, session_date, scheduled_at, squad_id, adventures(title)")
+      .select("id, title, session_date, scheduled_at, squad_id, squads(timeslot_id), adventures(title)")
       .eq("guild_id", viewer.guildId);
     if (!isStaff(viewer.role)) {
       const squadId = viewer.character?.squad_id;
@@ -62,7 +64,7 @@ export default async function MissionsPage() {
   });
 
   return (
-    <Page tour="missions" title="Missions" lede="Contracts, barracks challenges, and table check-in.">
+    <Page tour="missions" title="Missions" lede="Contracts, barracks challenges, and table check-in." leading={<GoalsNav />}>
       {setup ? <Notice>{setup}</Notice> : null}
       {!viewer.userId ? <SignInPrompt /> : null}
       {missions.length === 0 ? (
@@ -132,6 +134,10 @@ export default async function MissionsPage() {
                   session.adventures as { title?: string | null } | { title?: string | null }[] | null,
                 ),
                 sessionDate: session.session_date,
+                startLabel: sessionStartLabel({
+                  scheduledAt: session.scheduled_at,
+                  timeslotId: squadTimeslotId(session.squads),
+                }),
               })}
             </p>
             {viewer.character && viewer.today && String(session.session_date ?? "").slice(0, 10) === viewer.today ? (
@@ -185,4 +191,11 @@ export default async function MissionsPage() {
       </Panel>
     </Page>
   );
+}
+
+function squadTimeslotId(value: unknown): string | null {
+  const row = Array.isArray(value) ? value[0] : value;
+  if (!row || typeof row !== "object") return null;
+  const id = (row as { timeslot_id?: unknown }).timeslot_id;
+  return typeof id === "string" && id.trim() ? id.trim() : null;
 }

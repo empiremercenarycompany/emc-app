@@ -2,7 +2,7 @@ import Link from "next/link";
 import { GazetteMasthead } from "@/components/gazette/masthead";
 import {
   GAZETTE_FIRST_ISSUE_NOTICE,
-  formatGazetteDate,
+  gazetteIssueLabel,
   gazetteIssuePath,
   type GazetteIssue,
 } from "@/lib/gazette/issues";
@@ -49,8 +49,7 @@ export function GazetteArchive({ issues }: { issues: readonly GazetteIssue[] }) 
         {issues.map((issue) => (
           <li key={issue.slug}>
             <Link href={gazetteIssuePath(issue)}>
-              <span className="gazette-archive-issue">Issue {issue.issueNumber}</span>
-              <span className="gazette-archive-date">{formatGazetteDate(issue.publishedDate)}</span>
+              <span className="gazette-archive-issue">{gazetteIssueLabel(issue)}</span>
               <span className="gazette-archive-title">{issue.title}</span>
               <span className="gazette-archive-status">
                 {issue.status === "upcoming" ? "Upcoming" : "Published"}
@@ -87,7 +86,7 @@ export function GazetteHome({
       )}
       {latest && upcoming ? (
         <p className="gazette-notice">
-          Next issue: Issue {upcoming.issueNumber}, {formatGazetteDate(upcoming.publishedDate)}.
+          Next issue: {gazetteIssueLabel(upcoming)}.
         </p>
       ) : null}
       <GazetteArchive issues={archive} />

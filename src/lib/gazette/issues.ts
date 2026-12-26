@@ -93,6 +93,11 @@ export function gazetteIssuePath(issue: Pick<GazetteIssue, "slug">): string {
   return `/gazette/${issue.slug}`;
 }
 
+/** In-world issue label. Real-world calendar dates stay off the Gazette. */
+export function gazetteIssueLabel(issue: Pick<GazetteIssue, "issueNumber">): string {
+  return `Issue No. ${issue.issueNumber}`;
+}
+
 function byNewest(a: GazetteIssue, b: GazetteIssue): number {
   if (a.issueNumber !== b.issueNumber) return b.issueNumber - a.issueNumber;
   return b.publishedDate.localeCompare(a.publishedDate);

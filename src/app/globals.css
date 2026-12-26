@@ -205,6 +205,7 @@ label {
 
 .site-footer {
   margin-top: 2rem;
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 .site-footer .signoff {
@@ -227,11 +228,94 @@ label {
 }
 
 .site-footer-links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   text-transform: none;
 }
 
 .page-pad {
   padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
+}
+
+.site-footer {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.tap-target,
+summary.tap-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.goals-tabs,
+.world-tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.world-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.sheet-readonly {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.world-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.world-map-toolbar button {
+  min-height: 44px;
+}
+
+.world-map-toolbar button.is-on {
+  border-color: var(--color-bronze);
+}
+
+.world-map-stage {
+  overflow: auto;
+  max-height: 70vh;
+  border: 1px solid rgba(210, 176, 122, 0.35);
+  background: #120f0c;
+}
+
+.world-map-stage img {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+.world-map-frame.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #120f0c;
+  color: #f4f1e8;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.world-map-frame.is-full .world-map-toolbar button {
+  color: #f4f1e8;
+  border-color: #d2b07a;
+  background: #1c1916;
+}
+
+.world-map-frame.is-full .world-map-stage {
+  flex: 1;
+  max-height: none;
+}
+
+.world-map-frame.is-full .world-map-stage img {
+  max-width: none;
 }
 
 .tab-bar {
@@ -2746,6 +2830,12 @@ html[data-theme="light"] :is(h1, h2, h3, .display, .wordmark, .sheet-name, .shee
   color: var(--ink);
 }
 
+html[data-theme="light"] .site-footer,
+html[data-theme="light"] .site-footer .signoff,
+html[data-theme="light"] .site-footer-links a {
+  color: #e7d7b4;
+}
+
 html[data-theme="light"] .in-world > h1,
 html[data-theme="light"] .in-world h2,
 html[data-theme="light"] .sirath-sheet :is(h1, h2, .entry-name, .sec-h) {
@@ -3468,4 +3558,29 @@ html[data-theme="dark"] .hall-row {
   .tour-scroll {
     scroll-behavior: auto;
   }
+}
+
+html[data-theme="light"] .world-map-frame.is-full,
+html[data-theme="dark"] .world-map-frame.is-full,
+.world-map-frame.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #120f0c;
+  color: #f4f1e8;
+}
+
+html[data-theme="light"] .world-map-frame.is-full .world-map-toolbar button,
+html[data-theme="dark"] .world-map-frame.is-full .world-map-toolbar button,
+.world-map-frame.is-full .world-map-toolbar button {
+  color: #f4f1e8;
+  border: 1px solid #d2b07a;
+  background: #1c1916;
+}
+
+html[data-theme="light"] .world-map-frame.is-full .world-map-toolbar button.is-on,
+html[data-theme="dark"] .world-map-frame.is-full .world-map-toolbar button.is-on,
+.world-map-frame.is-full .world-map-toolbar button.is-on {
+  background: #f4f1e8;
+  color: #1c1916;
 }

@@ -138,7 +138,9 @@ export default async function JournalPage() {
       {setup ? <Notice>{setup}</Notice> : null}
       <Panel title="Also on paper">
         <p>Sleep and cardio are this week&apos;s Constitution goal.</p>
-        <Link href="/goals">Open goals</Link>
+        <Link className="button tap-target" href="/goals">
+          Open goals
+        </Link>
         <p className="text-mute">Sets, reps, and weight are recorded on the workout below.</p>
       </Panel>
       {!viewer.userId ? <SignInPrompt /> : null}

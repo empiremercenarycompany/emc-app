@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { GAMING_SETS, TOOL_LABELS } from "@/lib/rules/backgrounds";
 import { FIGHTING_STYLES } from "@/lib/rules/feat-rules";
-import { FIGHTER_KITS, packageById, soldierKits } from "@/lib/rules/equipment-kits";
+import { FIGHTER_KITS, soldierKits } from "@/lib/rules/equipment-kits";
+import { applyFighterKit, applySoldierKit, kitPickNeedsConfirm } from "@/lib/rules/kit-apply";
 import { rechargeCounters, refundUse, restorePool, spendAmount, spendUse } from "@/lib/rules/feature-uses";
 import { formatModifier } from "@/lib/rules/modifiers";
 import { FIGHTER_SKILL_IDS, STANDARD_LANGUAGES, takeTwo } from "@/lib/rules/origin-picks";
@@ -524,10 +525,12 @@ export function GearCombat({
   math,
   onPlay,
   onRoll,
+  readOnly = false,
 }: {
   math: CombatSheet;
   onPlay: (play: PlayState) => void;
   onRoll: (expression: string) => void;
+  readOnly?: boolean;
 }) {
   const play = math.play;
   const weapons = selectedWeapons(math);
@@ -543,7 +546,7 @@ export function GearCombat({
           title="Fighter starting equipment"
           rows={FIGHTER_KITS}
           value={play.fighterKit}
-          onPick={(id) => applyFighterKit(play, id, onPlay)}
+          onPick={(id) => pickFighterKit(play, id, onPlay)}
         />
       ) : null}
       {math.backgroundId === "soldier" ? (
@@ -551,7 +554,7 @@ export function GearCombat({
           title="Soldier equipment"
           rows={soldierKits(gamingLabel)}
           value={play.soldierKit}
-          onPick={(id) => applySoldierKit(play, id, onPlay, gamingLabel)}
+          onPick={(id) => pickSoldierKit(play, id, onPlay, gamingLabel)}
         />
       ) : null}
       <ul className="weapon-list">
@@ -722,9 +725,10 @@ export function GearCombat({
       <h3>Equipment</h3>
       <p className="sheet-note">{math.carryDetail}</p>
       <label>
-        Gear, one item a line
+        Personal gear notes
         <textarea
-          aria-label="Equipment"
+          aria-label="Personal gear notes"
+          readOnly={readOnly}
           value={play.gear.join("\n")}
           onChange={(event) =>
             onPlay(
@@ -1039,37 +1043,14 @@ function KitPicker({
   );
 }
 
-function applyFighterKit(play: PlayState, id: string, onPlay: (play: PlayState) => void) {
-  const kit = packageById(FIGHTER_KITS, id);
-  if (!kit || (id !== "a" && id !== "b" && id !== "c")) return;
-  const soldier = packageById(soldierKits(TOOL_LABELS[play.gamingSet ?? ""] ?? "Gaming set"), play.soldierKit);
-  const gear = [...kit.gear, ...(soldier?.gear ?? [])];
-  const weapons = Array.from(new Set([...kit.weaponIds, ...(soldier?.weaponIds ?? [])]));
-  onPlay(
-    patchPlay(play, {
-      fighterKit: id,
-      armorId: kit.armorId,
-      shield: false,
-      weaponIds: weapons.length > 0 ? weapons : ["unarmed"],
-      gear,
-      gp: kit.gp + (soldier?.gp ?? 0),
-    }),
-  );
+function pickFighterKit(play: PlayState, id: string, onPlay: (play: PlayState) => void) {
+  if (kitPickNeedsConfirm(play, "fighter", id) && !window.confirm("Replace the current starting kit? Personal notes stay.")) return;
+  const next = applyFighterKit(play, id);
+  if (next) onPlay(next);
 }
 
-function applySoldierKit(play: PlayState, id: string, onPlay: (play: PlayState) => void, gamingLabel: string) {
-  const kit = packageById(soldierKits(gamingLabel), id);
-  const fighter = packageById(FIGHTER_KITS, play.fighterKit);
-  if (!kit || (id !== "a" && id !== "b")) return;
-  const gear = [...(fighter?.gear ?? []), ...kit.gear];
-  const weapons = Array.from(new Set([...(fighter?.weaponIds ?? ["unarmed"]), ...kit.weaponIds]));
-  onPlay(
-    patchPlay(play, {
-      soldierKit: id,
-      armorId: fighter?.armorId ?? play.armorId,
-      weaponIds: weapons,
-      gear,
-      gp: (fighter?.gp ?? 0) + kit.gp,
-    }),
-  );
+function pickSoldierKit(play: PlayState, id: string, onPlay: (play: PlayState) => void, gamingLabel: string) {
+  if (kitPickNeedsConfirm(play, "soldier", id) && !window.confirm("Replace the current starting kit? Personal notes stay.")) return;
+  const next = applySoldierKit(play, id, gamingLabel);
+  if (next) onPlay(next);
 }

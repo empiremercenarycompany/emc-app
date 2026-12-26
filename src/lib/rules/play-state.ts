@@ -34,6 +34,8 @@ export type PlayState = {
   originLanguages: string[];
   fighterKit: "a" | "b" | "c" | null;
   soldierKit: "a" | "b" | null;
+  /** Starting kit gold is granted once, even if the recruit switches kits. */
+  kitGoldGranted: boolean;
   dead: boolean;
   /** Phantom: skill or tool chosen after the last rest. */
   whispersPick: string | null;
@@ -67,6 +69,7 @@ export const EMPTY_PLAY: PlayState = {
   originLanguages: [],
   fighterKit: null,
   soldierKit: null,
+  kitGoldGranted: false,
   dead: false,
   whispersPick: null,
 };
@@ -136,6 +139,7 @@ export function normalizePlay(value: unknown): PlayState {
     originLanguages: textList(raw.originLanguages, 2),
     fighterKit,
     soldierKit,
+    kitGoldGranted: raw.kitGoldGranted === true || Boolean(fighterKit || soldierKit),
     dead: raw.dead === true || exhaustion >= 6 || deathFailures >= 3,
     whispersPick: typeof raw.whispersPick === "string" && raw.whispersPick.trim() ? raw.whispersPick.trim().slice(0, 80) : null,
   };

@@ -35,14 +35,21 @@ export function embeddedTitle(value: { title?: string | null } | { title?: strin
   return title ? title : null;
 }
 
-/** Show the adventure name once, then the table title and the spoken date. */
-export function postedSessionLine(input: { title: string; adventureTitle: string | null; sessionDate: string | null }): string {
+/** Show the adventure name once, then the table title, the spoken date, and the start time. */
+export function postedSessionLine(input: {
+  title: string;
+  adventureTitle: string | null;
+  sessionDate: string | null;
+  startLabel?: string | null;
+}): string {
   const title = input.title.trim();
   const adventure = input.adventureTitle?.trim() ?? "";
   const named = adventure && !title.toLowerCase().includes(adventure.toLowerCase()) ? `${adventure} · ${title}` : title;
   const day = (input.sessionDate ?? "").slice(0, 10);
-  if (day.length !== 10) return named;
+  const start = input.startLabel?.trim() ?? "";
+  if (day.length !== 10) return start && !named.includes(start) ? `${named} · ${start}` : named;
   const spoken = formatMuster(day);
-  if (named.includes(spoken)) return named;
-  return `${named} · ${spoken}`;
+  const dated = named.includes(spoken) ? named : `${named} · ${spoken}`;
+  if (!start || dated.includes(start)) return dated;
+  return `${dated} · ${start}`;
 }

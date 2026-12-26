@@ -19,7 +19,7 @@ import { skillLabel } from "./skill-names";
 import { carrySize, carryingCapacity } from "./carry";
 import { featureCounters, type FeatureCounter } from "./feature-uses";
 import { hasLightningArmor, traitLines } from "./custom-traits";
-import { buildQuickActions, focusSaveDc, lightningArmorFromTraits, vesselSaveDc, type QuickActionGroup } from "./quick-actions";
+import { buildQuickActions, focusSaveDc, vesselSaveDc, type QuickActionGroup } from "./quick-actions";
 
 const SAVE_LABEL: Record<AbilityName, string> = {
   strength: "Strength",
@@ -273,10 +273,9 @@ export function buildCombatSheet(input: CombatInput): CombatSheet {
     recordedFeatures: input.recordedFeatures,
     subclassFeatures: input.subclassFeatures,
     subclassSpells: input.subclassSpells,
-    gear: play.gear,
     recordedSpells: input.recordedSpells,
   });
-  const lightningArmor = hasLightningArmor(traits) || lightningArmorFromTraits(play.gear);
+  const lightningArmor = hasLightningArmor(traits);
 
   const attacks = buildAttacks({
     def,

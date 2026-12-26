@@ -241,7 +241,7 @@ function Home({
   return (
     <article className="sirath-sheet" data-tour="sirath">
       <h1>The Sirath</h1>
-      <p className="subtitle">What your squad has learned about Bleakspire</p>
+      <p className="subtitle">What your squad has learned</p>
       <p className="count-line">
         Your squad has learned {count} {count === 1 ? "thing" : "things"} about Bleakspire.
       </p>
@@ -314,7 +314,7 @@ function Home({
         </>
       ) : null}
       <hr className="sirath-rule" />
-      <p className="sirath-caption">Chits: {view.chit_note}</p>
+      {view.chit_note ? <p className="sirath-caption">Chits: {view.chit_note}</p> : null}
     </article>
   );
 }
@@ -388,8 +388,12 @@ function Entry({
           <dl className="sirath-card">
             <dt>Seen with</dt>
             <dd>{entry.faction_hint ? <Link href={withQuery(`/sirath/${entry.faction_hint.id}`, query)}>{entry.faction_hint.name}</Link> : "Not yet learned."}</dd>
-            <dt>Your chits</dt>
-            <dd>{entry.chits || "None recorded"}</dd>
+            {entry.chits ? (
+              <>
+                <dt>Your chits</dt>
+                <dd>{entry.chits}</dd>
+              </>
+            ) : null}
             <dt>Last met</dt>
             <dd>{entry.last_encounter ? `At the ${sessionLine(entry.last_encounter)}` : "Known by name; not met in play yet"}</dd>
           </dl>
