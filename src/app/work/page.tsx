@@ -7,7 +7,6 @@ import { Notice, Page, Panel } from "@/components/ui";
 import { WorkKindFields } from "@/components/work-kind";
 import { logWorkout } from "@/lib/actions/activity";
 import { loadViewer, setupMessage } from "@/lib/company";
-import { BAD_DAY_LINE, BAD_DAY_WORKOUT } from "@/content/bad-day";
 import { GROWTH_LAUNCH_DATE } from "@/lib/pacing-config";
 import { EQUIPMENT_LABELS, EQUIPMENT_VERSIONS } from "@/lib/rules/library";
 import { createClient } from "@/lib/supabase/server";
@@ -68,19 +67,6 @@ export default async function WorkPage() {
         </p>
       ) : null}
       {viewer.userId ? (
-      <Panel title="Bad day? Do the minimum">
-        <p>{BAD_DAY_LINE}</p>
-        <p>{BAD_DAY_WORKOUT}</p>
-        <ResultForm action={logWorkout} submit="Log the minimum" primary>
-          <input type="hidden" name="is_custom" value="true" />
-          <input type="hidden" name="bad_day" value="on" />
-          <input type="hidden" name="exercise" value="Bad day minimum" />
-          <input type="hidden" name="type" value="conditioning" />
-          <input type="hidden" name="date" value={viewer.today ?? ""} />
-        </ResultForm>
-      </Panel>
-      ) : null}
-      {viewer.userId ? (
       <Panel title="What do you want to log?">
         <ResultForm action={logWorkout} submit="Record work" primary>
           <input type="hidden" name="is_custom" value="true" />
@@ -99,7 +85,7 @@ export default async function WorkPage() {
       {viewer.character ? (
         <>
           <details className="border border-steel p-4">
-            <summary>Company drills</summary>
+            <summary className="tap-target">Company drills</summary>
             {(drills ?? []).length === 0 ? (
               <p className="text-mute">No published {tier} drill matches you.</p>
             ) : (

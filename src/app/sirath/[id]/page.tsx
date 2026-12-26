@@ -1,4 +1,5 @@
 import { SirathBook } from "@/components/sirath/book-view";
+import { WorldNav } from "@/components/world-nav";
 import { SirathProto } from "@/components/sirath/proto";
 import { SirathSeen } from "@/components/sirath/seen";
 import { sirathDevChrome } from "@/lib/sirath/fixture";
@@ -25,6 +26,7 @@ export default async function SirathEntryPage({
   const people = sirathDevChrome() ? loadSirathSource().characters.map((person) => ({ id: person.id, label: person.label })) : [];
   return (
     <main id="main" className="sirath-main page-pad">
+      <WorldNav />
       {people.length ? <SirathProto as={queryParams.as} path={`/sirath/${id}`} people={people} /> : null}
       <SirathSeen sessionId={view?.home.latest_session?.id ?? null} />
       {view ? (

@@ -32,7 +32,8 @@ describe("gazette pages", () => {
     );
     expect(html).toContain(GAZETTE_NAME);
     expect(html).toContain(GAZETTE_FRAMING);
-    expect(html).toContain("Sunday, December 27, 2026");
+    expect(html).toContain("Issue No. 1");
+    expect(html).not.toContain("Sunday, December 27, 2026");
     expect(html).toContain("Citadel Affair Settled as Order Draws Down in Bleakspire");
     expect(html).toContain("Issue No. 1 (New Year&#x27;s Edition)");
     expect(html).toContain("Vaelen Orr");
@@ -72,8 +73,8 @@ describe("gazette pages", () => {
     expect(issue).toContain("GazetteIssueReader");
     expect(nav).toContain('href: "/gazette"');
     expect(nav).toContain('label: "Gazette"');
-    expect(barracks).toContain('href="/gazette"');
-    expect(barracks).toContain("GAZETTE_NAME");
+    expect(barracks).toContain('href="/world"');
+    expect(barracks).toContain("Latest from Bleakspire");
     expect(existsSync(path.join(ROOT, "public/images/gazette-banner.jpg"))).toBe(true);
     for (const text of files) {
       expect(text).not.toMatch(/\bToten\b/i);

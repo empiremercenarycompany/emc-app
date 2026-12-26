@@ -1,4 +1,5 @@
 import { GoalsBoard, type GoalView, type RewardView } from "@/components/goals-board";
+import { GoalsNav } from "@/components/goals-nav";
 import { GrowthSlots } from "@/components/growth-slots";
 import { Notice, Page } from "@/components/ui";
 import { loadViewer, setupMessage } from "@/lib/company";
@@ -180,6 +181,7 @@ export default async function GoalsPage() {
       title="Goals"
       lede="Nutrition and sleep feed Constitution. Mental goals feed Intelligence through skill and study, or Wisdom through mindfulness. Social goals feed Charisma."
       mark={false}
+      leading={<GoalsNav />}
     >
       {setup ? <Notice>{setup}</Notice> : null}
       <GrowthSlots

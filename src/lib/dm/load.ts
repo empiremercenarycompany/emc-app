@@ -9,6 +9,7 @@ import {
   parseNotes,
   parseNpcs,
   parseSessions,
+  sortSessionsForPicker,
   relationMissing,
   rowsOf,
   type NpcDraft,
@@ -78,7 +79,7 @@ export async function loadDmTable(
   ]);
 
   const sessionsFailed = Boolean(sessionsResult.error);
-  const sessions = sessionsFailed ? [] : parseSessions(rowsOf(sessionsResult.data));
+  const sessions = sessionsFailed ? [] : sortSessionsForPicker(parseSessions(rowsOf(sessionsResult.data)), today);
   const sessionId = chosenSessionId(sessions, sessionParam, today) ?? "";
   const catalog = skillCatalog(labelsResult.error ? [] : parseLabels(rowsOf(labelsResult.data)));
   const picker = skillsForPicker(catalog);

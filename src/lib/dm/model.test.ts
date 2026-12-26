@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+
 import {
   addCharacterProficiencies,
   addNpcDetails,
@@ -10,6 +11,7 @@ import {
   parseNpcs,
   parseNotes,
   parseSessions,
+  sortSessionsForPicker,
   relationMissing,
   skillsFromSheet,
 } from "./model";
@@ -150,6 +152,16 @@ describe("dm table rows", () => {
         "2026-11-10",
       ),
     ).toBe("old");
+    expect(
+      sortSessionsForPicker(
+        [
+          { id: "later", sessionDate: "2027-03-27" },
+          { id: "soon", sessionDate: "2027-01-02" },
+          { id: "past", sessionDate: "2026-12-01" },
+        ],
+        "2026-12-26",
+      ).map((session) => session.id),
+    ).toEqual(["soon", "later", "past"]);
     expect(parseNotes([{ id: "n1", body: "Bring the map.", created_at: "2026-11-07T12:00:00Z" }])).toEqual([
       { id: "n1", body: "Bring the map.", createdAt: "2026-11-07T12:00:00Z" },
     ]);

@@ -2,10 +2,10 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCodexOverlay, useHelpMode } from "@/components/codex-provider";
 import { LineIcon } from "@/components/icons";
-import { MASTER_LOGO } from "@/components/logo-slot";
+import { SMALL_LOGO } from "@/components/logo-slot";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { TourReplay } from "@/components/tour";
 import { signOut } from "@/lib/actions/staff";
@@ -14,7 +14,7 @@ import { isDmOrAdmin, isLogApprover, isStaff, type AppRole } from "@/lib/types";
 
 type Item = { href: string; label: string };
 
-function menuGroups(role: AppRole | null, sirathNew = 0): { title: string; items: Item[] }[] {
+function menuGroups(role: AppRole | null): { title: string; items: Item[] }[] {
   const staff: Item[] = [];
   if (isDmOrAdmin(role)) staff.push({ href: "/dm", label: "Table" });
   if (isStaff(role)) staff.push({ href: "/dm/signups", label: "Sign-ups" });
@@ -44,10 +44,10 @@ function menuGroups(role: AppRole | null, sirathNew = 0): { title: string; items
       items: [
         { href: "/squad", label: "Squad" },
         { href: "/heroes", label: "Hall of Heroes" },
-        { href: "/documents", label: "Notice" },
+        { href: "/documents", label: "Notices" },
         { href: "/gazette", label: "Gazette" },
-        { href: "/sirath", label: sirathNew > 0 ? `The Sirath (${sirathNew} new)` : "The Sirath" },
-        { href: "/codex", label: "Codex" },
+        { href: "/sirath", label: "The Sirath" },
+        { href: "/codex", label: "Help & Rules" },
         { href: "/about", label: "About" },
         { href: "/codex#faq", label: "Help & FAQ" },
       ],
@@ -60,6 +60,9 @@ function menuGroups(role: AppRole | null, sirathNew = 0): { title: string; items
   if (staff.length > 0) groups.push({ title: "Staff", items: staff });
   return groups;
 }
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
 
 export function SiteNav({
   signedIn,
@@ -79,6 +82,8 @@ export function SiteNav({
   const [open, setOpen] = useState(false);
   const help = useHelpMode();
   const codex = useCodexOverlay();
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -89,15 +94,53 @@ export function SiteNav({
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!open) return;
+    const dialog = menuRef.current;
+    const previously = document.activeElement instanceof HTMLElement ? document.activeElement : menuButtonRef.current;
+    const focusables = () =>
+      [...(dialog?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter(
+        (node) => !node.hasAttribute("disabled") && node.tabIndex !== -1,
+      );
+    const first = focusables()[0];
+    first?.focus();
+
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !dialog) return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const firstItem = items[0];
+      const lastItem = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === firstItem) {
+        event.preventDefault();
+        lastItem.focus();
+      } else if (!event.shiftKey && document.activeElement === lastItem) {
+        event.preventDefault();
+        firstItem.focus();
+      }
+    }
+
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      previously?.focus();
+    };
+  }, [open]);
+
   if (pathname === "/sign-in") return null;
 
   return (
     <>
       <header className="app-header">
         <Link href="/" className="brand-lockup">
-          {/* Approved FINAL logo. Not recolored or filtered. */}
+          {/* Compact approved mark. The full master stays on sign-in, About, and splash. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={MASTER_LOGO} alt="" />
+          <img src={SMALL_LOGO} alt="" />
           The Company
         </Link>
         <div className="header-tools" data-tour="wayfinding">
@@ -111,6 +154,7 @@ export function SiteNav({
             ?
           </button>
           <button
+            ref={menuButtonRef}
             type="button"
             className="icon-round"
             aria-label="Menu"
@@ -119,11 +163,6 @@ export function SiteNav({
             onClick={() => setOpen(true)}
           >
             <LineIcon name="menu" />
-            {sirathBadge > 0 ? (
-              <span className="menu-badge" aria-label={`${sirathBadge} new in The Sirath`}>
-                {sirathBadge}
-              </span>
-            ) : null}
           </button>
         </div>
       </header>
@@ -131,20 +170,27 @@ export function SiteNav({
         <p className="help-banner">
           Explain words is on. Bronze-outlined words open a plain meaning. Tap one, or{" "}
           <button type="button" className="help-banner-link" onClick={() => codex.openCodex("")}>
-            open the Codex
+            open Help & Rules
           </button>
           .
         </p>
       ) : null}
       {open ? (
-        <div id="company-menu" className="menu-overlay" role="dialog" aria-modal="true" aria-label="Menu">
+        <div
+          ref={menuRef}
+          id="company-menu"
+          className="menu-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+        >
           <div className="mx-auto flex w-full max-w-lg flex-col gap-6">
             <ThemeToggle />
             <p className="recruit-name">
               {displayName?.trim() || "Recruit"}
               {roleLabel ? ` · ${roleLabel}` : ""}
             </p>
-            {menuGroups(role, sirathBadge).map((group) => (
+            {menuGroups(role).map((group) => (
               <section key={group.title}>
                 <h2>{group.title}</h2>
                 <div className="mt-2 flex flex-col">
@@ -196,7 +242,7 @@ export function SiteNav({
                 aria-current={active ? "page" : undefined}
                 className={`tab-link flex min-h-11 flex-col items-center justify-center px-1 py-2 text-center ${active ? "text-parchment" : "text-mute"}`}
               >
-                <TabBody icon={item.icon} label={item.label} active={active} />
+                <TabBody icon={item.icon} label={item.label} active={active} badge={item.href === "/world" ? sirathBadge : 0} />
               </Link>
             );
           })}
@@ -210,16 +256,23 @@ function TabBody({
   icon,
   label,
   active,
+  badge = 0,
 }: {
   icon: PrimaryTabIcon;
   label: string;
   active: boolean;
+  badge?: number;
 }) {
   const { pending } = useLinkStatus();
   return (
     <>
-      <span className={active ? "text-bronze" : "text-mute"}>
+      <span className={`relative ${active ? "text-bronze" : "text-mute"}`}>
         {pending ? <span className="spinner" aria-hidden="true" /> : <LineIcon name={icon} />}
+        {badge > 0 ? (
+          <span className="menu-badge" aria-label={`${badge} new in The Sirath`}>
+            {badge}
+          </span>
+        ) : null}
       </span>
       {label}
       {pending ? <span className="sr-only">Opening the gates...</span> : null}

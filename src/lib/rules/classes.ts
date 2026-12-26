@@ -191,11 +191,11 @@ export const CLASSES: ClassDef[] = [
     spellAbility: "charisma",
     features: [
       row(1, "Lay on Hands", "You have a pool of 5 hit points times your paladin level. As a bonus action you can touch a creature and restore any number of those points, or spend 5 to end the poisoned condition on it. The pool refills on a long rest."),
-      row(1, "Spellcasting", "Charisma is your spellcasting ability. You prepare paladin spells and regain spent slots on a long rest. A holy symbol can be your focus."),
+      row(1, "Spellcasting", "Charisma is your spellcasting ability. You prepare paladin spells and regain spent slots on a long rest. An alchemical focus or company insignia can be your focus."),
       row(1, "Weapon Mastery", "You can use the mastery property of two kinds of weapons. After a long rest you can swap one of them."),
       row(2, "Fighting Style", "You learn one Fighting Style. When you gain a paladin level you can swap it."),
-      row(2, "Paladin's Smite", "Divine Smite is always prepared and does not count against the number you can prepare. Once per long rest you can cast it without spending a spell slot."),
-      row(3, "Channel Divinity", "You can channel divinity twice between rests. You regain one use on a short rest and all on a long rest. Divine Sense uses a use to know the location of celestials, fiends, and undead within 60 feet."),
+      row(2, "Paladin's Smite", "Catalytic Strike is always prepared and does not count against the number you can prepare. Once per long rest you can cast it without spending a spell slot."),
+      row(3, "Oath Surge", "You can use Oath Surge twice between rests. You regain one use on a short rest and all on a long rest. Divine Sense uses a use to know the location of celestials, fiends, and undead within 60 feet."),
       row(4, "Ability Score Improvement", ASI),
       row(5, "Extra Attack", "You attack twice, instead of once, when you take the Attack action."),
       row(5, "Faithful Steed", "You always have Find Steed prepared. You can cast it once without a spell slot, and you regain that on a long rest."),
@@ -206,7 +206,7 @@ export const CLASSES: ClassDef[] = [
         name: "Oath of Devotion",
         aliases: ["devotion", "oath of devotion"],
         features: [
-          row(3, "Sacred Weapon", "Channel Divinity, bonus action. For 10 minutes one weapon you hold adds your Charisma modifier to its attack rolls (minimum +1) and sheds bright light."),
+          row(3, "Tempered Edge", "Oath Surge, bonus action. For 10 minutes one weapon you hold adds your Charisma modifier to its attack rolls (minimum +1) and sheds bright light."),
         ],
       },
     ],

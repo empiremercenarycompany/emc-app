@@ -2,8 +2,8 @@ import { GazetteCrest } from "@/components/gazette/crest";
 import {
   GAZETTE_FRAMING,
   GAZETTE_NAME,
-  formatGazetteDate,
   gazetteCredit,
+  gazetteIssueLabel,
   type GazetteIssue,
 } from "@/lib/gazette/issues";
 
@@ -29,7 +29,7 @@ export function GazetteMasthead({
       <h1 className="gazette-name">{GAZETTE_NAME}</h1>
       {issue ? (
         <p className="gazette-issue-line">
-          Issue {issue.issueNumber} · {formatGazetteDate(issue.publishedDate)}
+          {gazetteIssueLabel(issue)}
         </p>
       ) : (
         <p className="gazette-issue-line">Sunday edition</p>

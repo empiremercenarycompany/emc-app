@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/calendar", destination: "/schedule", permanent: true },
+      { source: "/world/sirath", destination: "/sirath", permanent: false },
+      { source: "/world/gazette", destination: "/gazette", permanent: false },
       { source: "/privacy", destination: "https://empiremercenarycompany.com/privacy", permanent: true },
       { source: "/terms", destination: "https://empiremercenarycompany.com/terms", permanent: true },
     ];
@@ -33,6 +35,18 @@ const nextConfig: NextConfig = {
       {
         source: "/dm/sirath",
         headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+      {
+        source: "/images/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/fonts/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/brand/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {
         source: "/sw.js",

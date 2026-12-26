@@ -3,7 +3,7 @@
  */
 
 export const ACHILLES_HEEL_PLAYER_TEXT =
-  "Achilles' Heel. Hidden details stay with your DM.";
+  "Achilles' Heel. Part of your vampire blood. What it is stays hidden until you discover it.";
 
 export const BLOOD_TEMPERED_TEXT =
   "Reaction, once per short rest. When an attack hits you, you can halve the damage. On a critical hit of 19 or 20, you gain temporary hit points equal to your proficiency bonus plus your Constitution modifier.";
@@ -17,7 +17,6 @@ export function traitLines(input: {
 }): string[] {
   const rows = [
     ...(input.recordedFeatures ?? []),
-    ...(input.gear ?? []),
     ...(input.recordedSpells ?? []),
     input.subclassFeatures ?? "",
     input.subclassSpells ?? "",

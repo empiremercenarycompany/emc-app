@@ -127,7 +127,7 @@
       "skills": ["Animal Handling", "Athletics", "Medicine", "Nature", "Persuasion"],
       "attacks": ["Electrified Longsword +1", "Javelin", "Warhammer", "Unarmed Strike"],
       "features": ["Lay On Hands", "Spellcasting", "Weapon Mastery (Warhammer Push, Longsword Sap)", "Fighting Style (Protection)", "Paladin's Smite", "Resourceful", "Skillful", "Versatile"],
-      "spells": ["Compelled Duel", "Divine Smite", "Heroism", "Thunderous Smite"],
+      "spells": ["Compelled Duel", "Catalytic Strike", "Heroism", "Thunderous Smite"],
       "feats": ["Savage Attacker", "Protection", "Tough"],
       "seedFlags": []
     }

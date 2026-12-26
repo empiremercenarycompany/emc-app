@@ -36,7 +36,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "barracks",
     show: "This is the Barracks, the yard you walk into first. Your week, your squad, the next muster, and whatever the Company posted, all on this board. On a first visit we even laid out three cards, because I like a recruit who knows where to put their feet.",
     why: "If something is due this week, it shows up here. You shouldn't have to hunt through the hall for the next thing that needs you.",
-    how: "The bottom bar is Barracks, Train, Missions, Goals, and Character. Tap Barracks, or the Company mark at the top. New and signed in, with no character yet? Start with Fill Out Recruitment Papers. After that, tap Train to record a workout, or open Friday check-in from the Train tabs. And look for Tell us about you. That desk is easy to miss, and I'll take you there next. Some notices, missions, and book notes only appear once there's something to show. An empty board isn't broken.",
+    how: "The bottom bar is Barracks, Train, Goals, World, and Character. Tap Barracks, or the Company mark at the top. New and signed in, with no character yet? Start with Fill Out Recruitment Papers. After that, tap Train to record a workout, or open Friday check-in from the Train tabs. And look for Tell us about you. That desk is easy to miss, and I'll take you there next. Some notices, missions, and book notes only appear once there's something to show. An empty board isn't broken.",
   },
   {
     id: "recruitment",
@@ -63,7 +63,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "wayfinding",
     show: "Two little tools in the corner: the Menu, and the question mark. The Menu is how you reach the rooms that aren't on the bottom bar. The ? turns on Explain words, company speech, translated. And if something in the hall bothers you, you can talk back. I like a system that allows that.",
     why: "You shouldn't need to already speak our language, or to memorize where every door is.",
-    how: "The bottom bar is Barracks, Train, Missions, Goals, and Character. Tap Train when you want to record a workout. Tap the Menu at the top right for the other rooms. You'll see Play, Train, Company, and Profile. Codex is under Company. Tap ? to turn Explain words on. Outlined words open a plain meaning, or open the Codex from the banner. For a note, tap Feedback, or Send feedback in the Menu. Write the note, leave out phone numbers and addresses, and send it. Staff can read it.",
+    how: "The bottom bar is Barracks, Train, Goals, World, and Character. Tap Train when you want to record a workout. Tap the Menu at the top right for the other rooms. You'll see Play, Train, Company, and Profile. Help & Rules is under Company. Tap ? to turn Explain words on. Outlined words open a plain meaning, or open Help & Rules from the banner. For a note, tap Feedback, or Send feedback in the Menu. Write the note, leave out phone numbers and addresses, and send it. Staff can read it.",
   },
   {
     id: "character",
@@ -72,7 +72,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "character",
     show: "And here you are. Overview, Skills, Gear, Story, Progress. The whole person in one sheet, with a likeness if you want one. This is the one sheet you'll bring to the table.",
     why: "When you sit down, you're not hunting through three rooms for your numbers. This is the page you open.",
-    how: "Character is on the bottom bar. Tap the tabs along the top of the sheet. Save a portrait if you like. JPEG, PNG, or WebP. Skills and Gear have a Roll button that opens the dice right here. Story is where you can submit people you've met: name, how you know them, what they're like, then Submit for review. Gear starts empty. Nothing carried yet. That's a space waiting to be filled as you pick things up, not a missing room.",
+    how: "Character is on the bottom bar. Tap the tabs along the top of the sheet. Save a portrait if you like. JPEG, PNG, or WebP. Skills and Gear have a Roll button that opens the dice right here. Story is where you can submit people you've met: name, how you know them, what they're like, then Submit for review. Gear lists what you carry. Personal gear notes sit under that list. An empty list is a space waiting to be filled as you pick things up, not a missing room.",
   },
   {
     id: "shieldmate",
@@ -99,7 +99,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "goals",
     show: "Goals are the work of the Company. Sleep, meals, a mental aim, a social one, written down, with a shape, not just a hope. Plain on purpose. Fancy boards get ignored.",
     why: "A written goal is easier to keep, and it's what feeds that part of your character's growth. A vague \"I studied\" gives us nothing I can use.",
-    how: "Goals is on the bottom bar, or Open goals from the Barracks. Workouts this week lists the work you already recorded in Train. Friday check-in uses that same count, so you do not enter it twice. Choose your Constitution habit. If that habit is Do the cardio, a cardio log in Train marks the week. Sleep and meal prep still use Log this week. Add a mental goal or a Charisma goal, answer each part so the goal says what you will do, how you will know, and the day it is due, and mark it Done when you meet it. Longer goals show up here later, when you're ready for them.",
+    how: "Goals is on the bottom bar. My Goals holds personal goals and Growth slots. Missions holds squad contracts, challenges, and I'm here. Workouts this week lists the work you already recorded in Train. Friday check-in uses that same count, so you do not enter it twice. Choose your Constitution habit. If that habit is Do the cardio, a cardio log in Train marks the week. Sleep and meal prep still use Log this week. Add a mental goal or a Charisma goal, answer each part so the goal says what you will do, how you will know, and the day it is due, and mark it Done when you meet it. Longer goals show up here later, when you're ready for them.",
   },
   {
     id: "work",
@@ -162,16 +162,16 @@ export const TOUR_STOPS: TourStop[] = [
     target: "missions",
     show: "The contract board. When the Company posts a job or a barracks challenge, it hangs here. Under Table, I'm here is only on the day you sit down.",
     why: "You can see the job, add a little progress when you did the work, and record that you made the session. Attendance is its own kind of growth, counted outside the week's other work.",
-    how: "Missions is on the bottom bar. Open a contract, enter an amount and an optional note, tap Add progress. Under Table, tap I'm here on the session day. If you see No active missions, open the Schedule. Nothing's posted yet.",
+    how: "Open Goals on the bottom bar, then Missions. Open a contract, enter an amount and an optional note, tap Add progress. Under Table, tap I'm here on the session day. If you see No active missions, open the Schedule. Nothing's posted yet.",
   },
   {
     id: "sirath",
     title: "The Sirath",
     route: "/sirath",
     target: "sirath",
-    show: "This is The Sirath. What your squad has learned about Bleakspire. Not the rules book. A worn journal of people, places, and what you'd hear in the street. It only holds what you've earned. That's on purpose.",
+    show: "This is The Sirath. What your squad has learned. Not the rules book. A worn journal of people, places, and what you'd hear in the street. It only holds what you've earned. That's on purpose.",
     why: "You shouldn't have to remember every name from a session, and you shouldn't see what you haven't learned yet. The book grows as your squad does.",
-    how: "Menu, then Company, then The Sirath. Search or filter, tap an entry, follow the links in the book. New notes can show a badge on the Menu. The pages fill in as your squad learns things. An empty book, or a sealed name, isn't a mistake. You start as a recruit. The rest is earned.",
+    how: "World is on the bottom bar, then The Sirath. Search or filter, tap an entry, follow the links in the book. New notes can show a badge on the World tab. The pages fill in as your squad learns things. An empty book, or a sealed name, isn't a mistake. You start as a recruit. The rest is earned.",
   },
   {
     id: "codex",
@@ -180,7 +180,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "codex",
     show: "The Codex is every word in the app, explained in plain language. The game, the gym, and how the Company works. The ? in the header is the same help, wherever you are. Nobody here has to pretend they know what a saving throw is.",
     why: "A new recruit should be able to tap a word and get a meaning, not a lecture.",
-    how: "Open the Menu, then Company, then Codex. Search, try HP or set, or start with the New here? entries: Your six abilities, How a week works, and Gym words, no judgment. Help & FAQ in the Menu opens this same book. The FAQ page is still waiting on answers, so use the glossary and the ? for now.",
+    how: "Open the Menu, then Company, then Help & Rules. Search, try HP or set, or start with the New here? entries: Your six abilities, How a week works, and Gym words, no judgment. Help & FAQ in the Menu opens this same book. The FAQ page is still waiting on answers, so use the glossary and the ? for now.",
   },
   {
     id: "dice",

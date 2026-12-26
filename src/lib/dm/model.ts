@@ -107,6 +107,29 @@ export function parseSessions(rows: unknown[]): SessionChoice[] {
   return sessions;
 }
 
+/** Upcoming tables first, soonest date at the top. Past tables follow, newest first. */
+export function sortSessionsForPicker<T extends { sessionDate?: string | null; id: string }>(
+  sessions: readonly T[],
+  today: string | null,
+): T[] {
+  const day = (today ?? "").slice(0, 10);
+  const upcoming: T[] = [];
+  const past: T[] = [];
+  const undated: T[] = [];
+  for (const session of sessions) {
+    const sessionDate = (session.sessionDate ?? "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(sessionDate) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+      undated.push(session);
+      continue;
+    }
+    if (sessionDate >= day) upcoming.push(session);
+    else past.push(session);
+  }
+  upcoming.sort((a, b) => (a.sessionDate ?? "").localeCompare(b.sessionDate ?? "") || a.id.localeCompare(b.id));
+  past.sort((a, b) => (b.sessionDate ?? "").localeCompare(a.sessionDate ?? "") || a.id.localeCompare(b.id));
+  return [...upcoming, ...past, ...undated];
+}
+
 export function parseLabels(rows: unknown[]): LabelDraft[] {
   const labels: LabelDraft[] = [];
   for (const row of rows) {

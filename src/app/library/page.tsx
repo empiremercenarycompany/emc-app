@@ -85,7 +85,7 @@ export default async function LibraryPage() {
             ) : null}
           </Panel>
         ))}
-      {(drills ?? []).filter((drill) => drill.published || editor || viewer.role === "dm").length === 0 ? (
+      {(drills ?? []).filter((drill) => drill.published || editor || viewer.role === "dm").length === 0 && formLibrary.length === 0 ? (
         <EmptyState
           title="No drills yet."
           action={

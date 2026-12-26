@@ -66,6 +66,7 @@ export function DiceRoller({
             key={face}
             className="secondary"
             aria-pressed={die === face}
+            aria-label={`Roll a d${face}`}
             type="button"
             onClick={() => applyDie(face)}
           >
@@ -91,9 +92,11 @@ export function DiceRoller({
           }}
         />
       </label>
-      <Choice checked={advantage} onChange={setAdvantage}>
-        <Term id="advantage">Advantage</Term>
-      </Choice>
+      <div className="tap-target">
+        <Choice checked={advantage} onChange={setAdvantage}>
+          <Term id="advantage">Advantage</Term>
+        </Choice>
+      </div>
       <Choice checked={disadvantage} onChange={setDisadvantage}>
         Disadvantage
       </Choice>

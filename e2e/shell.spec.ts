@@ -11,7 +11,7 @@ test("barracks shows the company lines", async ({ page }) => {
   await expect(page.getByText("Your week shapes your character and the story.")).toHaveCount(0);
   await expect(page.getByText("Go forth and conquer.")).toBeVisible();
   await expect(page.locator("footer a[href='/terms']")).toContainText("effective January 2, 2027");
-  await expect(page.locator("img[src='/brand/EMC_logo_master-app-mark-dark_2026-11-13_FINAL.svg']").first()).toBeVisible();
+  await expect(page.locator("img[src='/brand/EMC_logo_small-mark_2026-11-13_FINAL.svg']").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Join the Company" })).toBeVisible();
   await expect(page.getByText(/Times .+7.10 PM\./)).toBeVisible();
   await expect(page.getByText("(16+)")).toHaveCount(0);
@@ -255,8 +255,8 @@ test("the bottom bar keeps five tabs and Train opens Work", async ({ page }) => 
   const bar = page.locator("nav.tab-bar");
   await expect(bar.getByRole("link", { name: "Barracks" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Train" })).toBeVisible();
-  await expect(bar.getByRole("link", { name: "Missions" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Goals" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "World" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Character" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Codex" })).toHaveCount(0);
   await bar.getByRole("link", { name: "Train" }).click();
@@ -288,7 +288,7 @@ test("the menu opens an overlay and does not 404", async ({ page }) => {
   await expect(overlay.getByRole("link", { name: "Table Muster" })).toHaveCount(0);
   await expect(overlay.getByRole("link", { name: "Trainer" })).toHaveCount(0);
   await expect(overlay.getByRole("link", { name: "Notes" })).toHaveCount(0);
-  await expect(overlay.getByRole("link", { name: "Codex", exact: true })).toHaveAttribute("href", "/codex");
+  await expect(overlay.getByRole("link", { name: "Help & Rules", exact: true })).toHaveAttribute("href", "/codex");
   await expect(overlay.getByRole("link", { name: "Help & FAQ" })).toHaveAttribute("href", "/codex#faq");
   await expect(overlay.getByRole("link", { name: "Library" })).toHaveAttribute("href", "/library");
   const background = await overlay.evaluate((element) => getComputedStyle(element).backgroundColor);

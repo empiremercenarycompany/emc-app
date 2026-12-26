@@ -86,6 +86,8 @@ export function ExerciseLoop({
         <img
           src={posterUrl}
           alt={showVideo ? "" : label}
+          loading="lazy"
+          decoding="async"
           className={`h-full w-full object-cover ${showVideo ? "absolute inset-0" : ""}`}
         />
       ) : null}

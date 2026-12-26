@@ -39,7 +39,7 @@ export function forPlayer(value: string | null | undefined): string | null {
     .replace(/\s{2,}/g, " ")
     .trim();
   if (!kept || /\bTBD\b/i.test(kept)) return null;
-  return kept;
+  return kept.replace(/\s*\(R-\d+\)/g, "").replace(/\s{2,}/g, " ").trim() || null;
 }
 
 /** Walk a player payload and drop unfinished notes from every string. */
@@ -290,6 +290,6 @@ export function buildSirathView(source: SirathSource, characterId: string): Sira
       new_from_checkin_ids: checkNew,
       new_from_session_ids: sessionNew,
     },
-    chit_note: source.chits.note,
+    chit_note: forPlayer(source.chits.note) ?? "",
   };
 }
