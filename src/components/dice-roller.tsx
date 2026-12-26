@@ -66,7 +66,7 @@ export function DiceRoller({
             key={face}
             className="secondary"
             aria-pressed={die === face}
-            aria-label={`Roll a d${face}`}
+            aria-label={`Select d${face}`}
             type="button"
             onClick={() => applyDie(face)}
           >
