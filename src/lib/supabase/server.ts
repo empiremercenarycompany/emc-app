@@ -1,9 +1,11 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { publicEnv } from "./env";
 
-export async function createClient() {
+/** One cookie-backed client per request. Layouts and pages share it. */
+export const createClient = cache(async () => {
   const env = publicEnv();
   if (!env) return null;
   const cookieStore = await cookies();
@@ -23,7 +25,15 @@ export async function createClient() {
       },
     },
   });
-}
+});
+
+/** One auth round-trip per request. */
+export const getAuthUser = cache(async () => {
+  const supabase = await createClient();
+  if (!supabase) return { supabase: null, user: null };
+  const { data } = await supabase.auth.getUser();
+  return { supabase, user: data.user };
+});
 
 /**
  * A user client for after(). The access token was read during the request.

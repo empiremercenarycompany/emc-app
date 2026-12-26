@@ -44,71 +44,117 @@ export default async function BarracksPage({
 }) {
   const params = searchParams ? await searchParams : {};
   const viewer = await loadViewer();
-  const sirath = await loadSirathView(params.as ?? null, params.as ? null : viewer.character?.id ?? null);
   const sirathPeople = sirathDevChrome()
     ? loadSirathSource().characters.map((person) => ({ id: person.id, label: person.label }))
     : [];
   const setup = setupMessage(viewer);
   const supabase = await createClient();
-  let announcements: {
-    id: string;
-    title: string;
-    body: string;
-    pinned: boolean;
-    squad_id: string | null;
-    squads: { name: string } | { name: string }[] | null;
-  }[] = [];
-  const squads =
-    supabase && viewer.guildId && isStaff(viewer.role)
-      ? (await supabase.from("squads").select("id, name").eq("guild_id", viewer.guildId)).data
-      : [];
-  if (supabase && viewer.guildId) {
-    const { data } = await supabase
-      .from("announcements")
-      .select("id, title, body, pinned, squad_id, squads(name)")
-      .eq("guild_id", viewer.guildId)
-      .order("pinned", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(5);
-    announcements = data ?? [];
-  }
-  const missions =
-    supabase && viewer.guildId
-      ? (
-          await supabase
-            .from("missions")
-            .select("id, title, description, type, status")
-            .eq("guild_id", viewer.guildId)
-            .eq("status", "active")
-            .limit(8)
-        ).data
-      : [];
-  const challenge = (missions ?? []).find((mission) => mission.type === "barracks") ?? (missions ?? [])[0] ?? null;
-
   const weekStart = currentWeekStart(viewer.today);
-  const checkin =
+  const [
+    sirath,
+    squads,
+    announcementsResult,
+    missions,
+    checkinResult,
+    mates,
+    slotRows,
+    workThisWeekResult,
+    statGoals,
+    sealedSince,
+    conWeekResult,
+    tableRows,
+    adventureRows,
+  ] = await Promise.all([
+    loadSirathView(params.as ?? null, params.as ? null : viewer.character?.id ?? null),
+    supabase && viewer.guildId && isStaff(viewer.role)
+      ? supabase.from("squads").select("id, name").eq("guild_id", viewer.guildId).then((result) => result.data)
+      : Promise.resolve([]),
+    supabase && viewer.guildId
+      ? supabase
+          .from("announcements")
+          .select("id, title, body, pinned, squad_id, squads(name)")
+          .eq("guild_id", viewer.guildId)
+          .order("pinned", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(5)
+      : Promise.resolve({ data: [] }),
+    supabase && viewer.guildId
+      ? supabase
+          .from("missions")
+          .select("id, title, description, type, status")
+          .eq("guild_id", viewer.guildId)
+          .eq("status", "active")
+          .limit(8)
+          .then((result) => result.data)
+      : Promise.resolve([]),
     supabase && viewer.character
-      ? (
-          await supabase
-            .from("weekly_checkins")
-            .select("week_start, workouts, wis, int_mark, cha")
-            .eq("character_id", viewer.character.id)
-            .eq("week_start", weekStart)
-            .maybeSingle()
-        ).data
-      : null;
-  const mates =
+      ? supabase
+          .from("weekly_checkins")
+          .select("week_start, workouts, wis, int_mark, cha")
+          .eq("character_id", viewer.character.id)
+          .eq("week_start", weekStart)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
     supabase && viewer.character?.squad_id
-      ? (
-          await supabase
-            .from("characters")
-            .select("id, name, portrait_url")
-            .eq("squad_id", viewer.character.squad_id)
-            .is("archived_at", null)
-            .order("name")
-        ).data
-      : [];
-  const slotRows = supabase ? (await supabase.from("session_timeslots").select("label").order("start_time")).data : null;
+      ? supabase
+          .from("characters")
+          .select("id, name, portrait_url")
+          .eq("squad_id", viewer.character.squad_id)
+          .is("archived_at", null)
+          .order("name")
+          .then((result) => result.data)
+      : Promise.resolve([]),
+    supabase
+      ? supabase.from("session_timeslots").select("label").order("start_time").then((result) => result.data)
+      : Promise.resolve(null),
+    supabase && viewer.character
+      ? supabase
+          .from("workout_logs")
+          .select("id", { count: "exact", head: true })
+          .eq("character_id", viewer.character.id)
+          .gte("date", weekStart)
+      : Promise.resolve({ count: 0 }),
+    supabase && viewer.character
+      ? supabase
+          .from("goals")
+          .select("id, title, category, is_long_term, parent_id, completed_at, is_active")
+          .eq("character_id", viewer.character.id)
+          .then((result) => result.data)
+      : Promise.resolve([]),
+    supabase && viewer.character && viewer.lastSeenAt
+      ? supabase
+          .from("attribute_point_ledger")
+          .select("points_awarded, sealed_at")
+          .eq("character_id", viewer.character.id)
+          .gt("sealed_at", viewer.lastSeenAt)
+          .then((result) => result.data)
+      : Promise.resolve([]),
+    supabase && viewer.character?.constitution_goal_id
+      ? supabase
+          .from("constitution_goal_weeks")
+          .select("week_start, option_id")
+          .eq("character_id", viewer.character.id)
+          .eq("week_start", weekStart)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase && viewer.guildId
+      ? supabase
+          .from("sessions")
+          .select("session_date, squad_id, off_week, title, adventures(title)")
+          .eq("guild_id", viewer.guildId)
+          .then((result) => result.data)
+      : Promise.resolve([]),
+    supabase && viewer.guildId
+      ? supabase
+          .from("adventures")
+          .select("number, title, start_date, status")
+          .eq("guild_id", viewer.guildId)
+          .then((result) => result.data)
+      : Promise.resolve([]),
+  ]);
+  const announcements = announcementsResult.data ?? [];
+  const challenge = (missions ?? []).find((mission) => mission.type === "barracks") ?? (missions ?? [])[0] ?? null;
+  const checkin = checkinResult.data;
   const times =
     slotRows && slotRows.length > 0
       ? slotRows.map((slot) => displaySlot(String(slot.label))).join(" · ")
@@ -118,49 +164,12 @@ export default async function BarracksPage({
     displayName: viewer.displayName,
     email: viewer.email,
   });
-  const workThisWeek =
-    supabase && viewer.character
-      ? (
-          await supabase
-            .from("workout_logs")
-            .select("id", { count: "exact", head: true })
-            .eq("character_id", viewer.character.id)
-            .gte("date", weekStart)
-        ).count
-      : 0;
+  const workThisWeek = workThisWeekResult.count;
   const createdOn = String((viewer.character as { created_at?: string } | null)?.created_at ?? viewer.today ?? "").slice(0, 10);
   const cohortStart = viewer.config?.cohort_start ?? "2027-01-02";
-  const statGoals =
-    supabase && viewer.character
-      ? (
-          await supabase
-            .from("goals")
-            .select("id, title, category, is_long_term, parent_id, completed_at, is_active")
-            .eq("character_id", viewer.character.id)
-        ).data
-      : [];
   const goalSet = (statGoals ?? []).some((goal) => !goal.parent_id);
-  const sealedSince = supabase && viewer.character && viewer.lastSeenAt
-    ? (
-        await supabase
-          .from("attribute_point_ledger")
-          .select("points_awarded, sealed_at")
-          .eq("character_id", viewer.character.id)
-          .gt("sealed_at", viewer.lastSeenAt)
-      ).data
-    : [];
   const sealedGrowth = (sealedSince ?? []).reduce((sum, row) => sum + Number(row.points_awarded), 0);
-  const conWeek =
-    supabase && viewer.character?.constitution_goal_id
-      ? (
-          await supabase
-            .from("constitution_goal_weeks")
-            .select("week_start, option_id")
-            .eq("character_id", viewer.character.id)
-            .eq("week_start", weekStart)
-            .maybeSingle()
-        ).data
-      : null;
+  const conWeek = conWeekResult.data;
   const conOption = constitutionGoalOption(viewer.character?.constitution_goal_id);
   const conCurrent = constitutionGoalCurrent({
     choiceId: viewer.character?.constitution_goal_id ?? null,
@@ -174,19 +183,6 @@ export default async function BarracksPage({
           viewer.config?.level_four_steps_required ?? LEVEL_FOUR_STEPS_DEFAULT,
         )
       : null;
-  const tableRows =
-    supabase && viewer.guildId
-      ? (
-          await supabase
-            .from("sessions")
-            .select("session_date, squad_id, off_week, title, adventures(title)")
-            .eq("guild_id", viewer.guildId)
-        ).data
-      : [];
-  const adventureRows =
-    supabase && viewer.guildId
-      ? (await supabase.from("adventures").select("number, title, start_date, status").eq("guild_id", viewer.guildId)).data
-      : [];
   const companyDay = viewer.today ?? formatDate(calendarDate(new Date(), COMPANY_ZONE));
   const posted = nextPostedSession(
     (tableRows ?? []).map((row) => ({
@@ -220,14 +216,15 @@ export default async function BarracksPage({
         })
       : null;
 
-  const ownPortrait = supabase && viewer.character ? await signedPortraitUrl(supabase, viewer.character.portrait_url) : null;
-  const squadPortraits =
+  const [ownPortrait, squadPortraits] = await Promise.all([
+    supabase && viewer.character ? signedPortraitUrl(supabase, viewer.character.portrait_url) : Promise.resolve(null),
     supabase && viewer.character
-      ? await signedPortraitMap(
+      ? signedPortraitMap(
           supabase,
           (mates ?? []).map((mate) => ({ id: mate.id, path: mate.portrait_url })),
         )
-      : new Map<string, string>();
+      : Promise.resolve(new Map<string, string>()),
+  ]);
 
   return (
     <>

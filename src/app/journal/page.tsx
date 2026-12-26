@@ -15,20 +15,37 @@ export default async function JournalPage() {
   const supabase = await createClient();
   const curator = viewer.role === "curator";
 
-  const exercises =
+  const [exercises, pools, flags, workoutResult, assignments] = await Promise.all([
     supabase && viewer.guildId
-      ? (
-          await supabase
-            .from("exercises")
-            .select("id, name, focus, status, cues")
-            .eq("guild_id", viewer.guildId)
-            .order("name")
-        ).data
-      : [];
-  const pools =
+      ? supabase
+          .from("exercises")
+          .select("id, name, focus, status, cues")
+          .eq("guild_id", viewer.guildId)
+          .order("name")
+          .then((result) => result.data)
+      : Promise.resolve([]),
     supabase && viewer.guildId
-      ? (await supabase.from("exercise_pools").select("id, title, shared").eq("guild_id", viewer.guildId)).data
-      : [];
+      ? supabase.from("exercise_pools").select("id, title, shared").eq("guild_id", viewer.guildId).then((result) => result.data)
+      : Promise.resolve([]),
+    supabase && viewer.guildId
+      ? supabase.from("exercise_flags").select("exercise_id").eq("guild_id", viewer.guildId).then((result) => result.data)
+      : Promise.resolve([]),
+    supabase && viewer.character
+      ? supabase
+          .from("player_workouts")
+          .select("id, title, pool_id, player_workout_exercises(exercise_id, position, target_sets, target_reps, target_weight)")
+          .eq("character_id", viewer.character.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase && viewer.character
+      ? supabase
+          .from("template_assignments")
+          .select("template_id, workout_templates(pool_id)")
+          .eq("character_id", viewer.character.id)
+          .is("ended_at", null)
+          .then((result) => result.data)
+      : Promise.resolve([]),
+  ]);
   const items =
     supabase && (pools ?? []).length
       ? (
@@ -41,31 +58,8 @@ export default async function JournalPage() {
             )
         ).data
       : [];
-  const flags =
-    supabase && viewer.guildId
-      ? (await supabase.from("exercise_flags").select("exercise_id").eq("guild_id", viewer.guildId)).data
-      : [];
   const flagged = new Set((flags ?? []).map((flag) => flag.exercise_id));
-  const workout =
-    supabase && viewer.character
-      ? (
-          await supabase
-            .from("player_workouts")
-            .select("id, title, pool_id, player_workout_exercises(exercise_id, position, target_sets, target_reps, target_weight)")
-            .eq("character_id", viewer.character.id)
-            .maybeSingle()
-        ).data
-      : null;
-  const assignments =
-    supabase && viewer.character
-      ? (
-          await supabase
-            .from("template_assignments")
-            .select("template_id, workout_templates(pool_id)")
-            .eq("character_id", viewer.character.id)
-            .is("ended_at", null)
-        ).data
-      : [];
+  const workout = workoutResult.data;
 
   const allowed = new Set<string>();
   for (const pool of pools ?? []) {

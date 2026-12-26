@@ -53,14 +53,39 @@ export const viewport: Viewport = {
 
 export const dynamic = "force-dynamic";
 
+async function SiteNavWithBadge({
+  signedIn,
+  role,
+  displayName,
+  roleLabel,
+  characterId,
+}: {
+  signedIn: boolean;
+  role: Parameters<typeof SiteNav>[0]["role"];
+  displayName: string | null;
+  roleLabel: string | null;
+  characterId: string | null;
+}) {
+  const sirathNew = await loadSirathBadge(characterId);
+  return (
+    <SiteNav signedIn={signedIn} role={role} displayName={displayName} roleLabel={roleLabel} sirathNew={sirathNew} />
+  );
+}
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const viewer = await loadViewer();
   const roleLabel = sessionRoleLabel(viewer.role, viewer.canApproveLore);
-  const sirathNew = await loadSirathBadge(viewer.character?.id ?? null);
+  const displayName = recruitName({
+    characterName: viewer.character?.name,
+    displayName: viewer.displayName,
+    email: viewer.email,
+  });
   return (
     <html lang="en" data-font="body" suppressHydrationWarning>
       <head>
         {/* Stylesheet links, not next/font. The Google font loader crashes on Vercel when a file URL has no extension. */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="stylesheet" href={FONTS} />
         <script
           dangerouslySetInnerHTML={{
@@ -81,17 +106,25 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <RegisterSw />
         <DisplayFace />
         <CodexProviders beginner={viewer.beginner} userId={viewer.userId}>
-          <SiteNav
-            signedIn={Boolean(viewer.userId)}
-            role={viewer.role}
-            displayName={recruitName({
-              characterName: viewer.character?.name,
-              displayName: viewer.displayName,
-              email: viewer.email,
-            })}
-            roleLabel={roleLabel}
-            sirathNew={sirathNew}
-          />
+          <Suspense
+            fallback={
+              <SiteNav
+                signedIn={Boolean(viewer.userId)}
+                role={viewer.role}
+                displayName={displayName}
+                roleLabel={roleLabel}
+                sirathNew={0}
+              />
+            }
+          >
+            <SiteNavWithBadge
+              signedIn={Boolean(viewer.userId)}
+              role={viewer.role}
+              displayName={displayName}
+              roleLabel={roleLabel}
+              characterId={viewer.character?.id ?? null}
+            />
+          </Suspense>
           {children}
           <SiteFooter />
           <FeedbackDock />

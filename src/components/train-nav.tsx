@@ -15,6 +15,7 @@ export function TrainNav() {
           <Link
             key={item.href}
             href={item.href}
+            prefetch
             aria-current={current ? "page" : undefined}
             className={current ? "is-on" : undefined}
           >

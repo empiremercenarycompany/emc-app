@@ -21,55 +21,51 @@ export default async function CheckInPage({
 }) {
   const params = searchParams ? await searchParams : {};
   const viewer = await loadViewer();
-  const sirath = await loadSirathView(params.as ?? null, params.as ? null : viewer.character?.id ?? null);
   const setup = setupMessage(viewer);
   const supabase = await createClient();
-  const squadName =
+  const weekStart = currentWeekStart(viewer.today);
+  const weekEnd = currentWeekEnd(viewer.today);
+  const [sirath, squadResult, mine, goalRows, weekLogs] = await Promise.all([
+    loadSirathView(params.as ?? null, params.as ? null : viewer.character?.id ?? null),
     supabase && viewer.character?.squad_id
-      ? (await supabase.from("squads").select("name").eq("id", viewer.character.squad_id).maybeSingle()).data?.name ?? null
-      : null;
-  const mine =
+      ? supabase.from("squads").select("name").eq("id", viewer.character.squad_id).maybeSingle()
+      : Promise.resolve({ data: null }),
     supabase && viewer.character
-      ? (
-          await supabase
-            .from("weekly_checkins")
-            .select(
-              "id, week_start, score, override_score, workouts, wis, int_mark, cha, note, bonus_count, bonus_activities, injury_sub",
-            )
-            .eq("character_id", viewer.character.id)
-            .order("week_start", { ascending: false })
-            .limit(8)
-        ).data
-      : [];
-  const goalRows =
+      ? supabase
+          .from("weekly_checkins")
+          .select(
+            "id, week_start, score, override_score, workouts, wis, int_mark, cha, note, bonus_count, bonus_activities, injury_sub",
+          )
+          .eq("character_id", viewer.character.id)
+          .order("week_start", { ascending: false })
+          .limit(8)
+          .then((result) => result.data)
+      : Promise.resolve([]),
     supabase && viewer.character
-      ? (
-          await supabase
-            .from("goals")
-            .select("category, title, is_active")
-            .eq("character_id", viewer.character.id)
-            .eq("is_active", true)
-        ).data
-      : [];
+      ? supabase
+          .from("goals")
+          .select("category, title, is_active")
+          .eq("character_id", viewer.character.id)
+          .eq("is_active", true)
+          .then((result) => result.data)
+      : Promise.resolve([]),
+    supabase && viewer.character
+      ? supabase
+          .from("workout_logs")
+          .select("date")
+          .eq("character_id", viewer.character.id)
+          .gte("date", weekStart)
+          .lte("date", weekEnd)
+          .then((result) => result.data)
+      : Promise.resolve([]),
+  ]);
+  const squadName = squadResult.data?.name ?? null;
   const checkinGoals: CheckinGoal[] = (goalRows ?? [])
     .filter((goal) => ["wisdom", "intelligence", "charisma", "constitution"].includes(String(goal.category)))
     .map((goal) => ({
       category: goal.category as CheckinGoal["category"],
       title: String(goal.title),
     }));
-  const weekStart = currentWeekStart(viewer.today);
-  const weekEnd = currentWeekEnd(viewer.today);
-  const weekLogs =
-    supabase && viewer.character
-      ? (
-          await supabase
-            .from("workout_logs")
-            .select("date")
-            .eq("character_id", viewer.character.id)
-            .gte("date", weekStart)
-            .lte("date", weekEnd)
-        ).data
-      : [];
   const loggedWorkouts = viewer.character ? weekWorkoutCount(weekLogs ?? [], viewer.today) : undefined;
   const companyWeek =
     viewer.today && viewer.config?.cohort_start
