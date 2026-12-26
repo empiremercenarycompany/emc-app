@@ -16,6 +16,8 @@ import {
 import { duplicateGoalTitle } from "@/lib/rules/goal-title";
 import { scheduleDiscordProgress } from "@/lib/notify/discord-progress";
 import { withWorkoutGoalProgress } from "@/lib/workout-goal-progress";
+import { bankPoolForWorkout } from "@/lib/rules/activity";
+import { manualProgressBlocked } from "@/lib/rules/missions";
 import type { ActionResult } from "@/lib/types";
 
 function touch() {
@@ -43,7 +45,11 @@ export async function logWorkout(formData: FormData): Promise<ActionResult> {
     duration_minutes: String(formData.get("duration_minutes") ?? ""),
     client_id: crypto.randomUUID(),
     is_custom: custom ? "true" : "false",
-    bank_pool: String(formData.get("bank_pool") ?? "physical"),
+    bank_pool: bankPoolForWorkout({
+      type: String(formData.get("type") ?? ""),
+      bankPool: String(formData.get("bank_pool") ?? ""),
+      badDay: formData.get("bad_day") === "on",
+    }),
     bad_day: formData.get("bad_day") === "on" ? "true" : "false",
   };
   if (custom) {
@@ -433,6 +439,8 @@ export async function checkIn(formData: FormData): Promise<ActionResult> {
 export async function logObjective(formData: FormData): Promise<ActionResult> {
   const { supabase, error } = await actionClient();
   if (!supabase || error) return { error: error ?? "Sign in first." };
+  const blocked = manualProgressBlocked(String(formData.get("confirm") ?? ""));
+  if (blocked) return { error: blocked };
   const { data, error: rpcError } = await supabase.rpc("log_objective_progress", {
     p_objective_id: String(formData.get("objective_id") ?? ""),
     p_amount: Number(formData.get("amount") ?? 1),

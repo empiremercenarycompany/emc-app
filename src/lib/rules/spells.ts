@@ -91,7 +91,7 @@ export const SPELLS: SpellCard[] = [
   { name: "Tonic of Resolve", level: 1, classes: ["paladin"], text: "Up to three creatures add 1d4 to attack rolls and saves for up to a minute. Concentration." },
   { name: "Command", level: 1, classes: ["paladin"], text: "A creature that can hear you makes a Wisdom save or follows a one-word order on its next turn." },
   { name: "Compelled Duel", level: 1, classes: ["paladin"], text: "A creature makes a Wisdom save or is drawn to fight you. It has disadvantage on attacks against anyone else." },
-  { name: "Catalytic Strike", level: 1, classes: ["paladin"], always: ["paladin"], text: "When you hit with a melee weapon, you can cast this. The target takes an extra 2d8 radiant damage, plus 1d8 if it is a fiend or undead. From paladin level 2 this stays prepared, and once per long rest it costs no slot." },
+  { name: "Catalytic Strike", level: 1, classes: ["paladin"], always: ["paladin"], text: "Bonus action, immediately after you hit with a melee weapon or an Unarmed Strike. The target takes an extra 2d8 radiant damage, plus 1d8 if it is a fiend or undead. From paladin level 2 this stays prepared, and once per long rest it costs no slot." },
   { name: "Heroism", level: 1, classes: ["paladin"], text: "A willing creature is immune to frightened and gains temporary hit points equal to your spellcasting modifier at the start of each of its turns. Concentration." },
   { name: "Aegis Ward", level: 1, classes: ["paladin"], text: "A creature you can see gains +2 AC for up to 10 minutes. Concentration." },
   { name: "Searing Smite", level: 1, classes: ["paladin"], text: "The next time you hit with a melee weapon, the target takes an extra 1d6 fire damage and catches fire." },

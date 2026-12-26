@@ -106,6 +106,7 @@ export type CombatSheet = {
   attacks: AttackRow[];
   features: { level: number; name: string; text: string; source: string }[];
   subclassName: string | null;
+  subclassHomebrew: boolean;
   armorId: string;
   shieldOn: boolean;
   spells: SpellcastingCard | null;
@@ -218,22 +219,22 @@ export function buildCombatSheet(input: CombatInput): CombatSheet {
 
   const armor = chosenArmor(play);
   const shield = play.shield === true;
-  const unarmored = !armor && def?.unarmored ? def.unarmored : null;
+  const unarmored = !armor && def?.unarmored && !(def.unarmored === "monk" && shield) ? def.unarmored : null;
   const defense = style === "Defense";
   const acMath = armorClassParts({ dexMod, conMod, wisMod, armor, shield, unarmored, defense });
-  const ac = input.recordedAc != null ? input.recordedAc : acMath.total;
-  const acDetail = input.recordedAc != null && input.recordedAc !== acMath.total ? "Recorded on the card." : acMath.detail;
+  const ac = acMath.total;
+  const acDetail = acMath.detail;
 
   const walking = baseSpeed(input.species, input.speciesOption);
   const bonusSpeed = speedBonus(def, level, !armor && !shield);
   const armorSlow = armor?.strength != null && scores.strength < armor.strength ? 10 : 0;
   const speedMath = Math.max(0, walking.feet + bonusSpeed - exhaustion * 5 - armorSlow);
-  const speed = input.recordedSpeed != null ? input.recordedSpeed : speedMath;
+  const speed = speedMath;
   const speedBits = [`${walking.feet} ft ${walking.source}`];
   if (bonusSpeed) speedBits.push(`class +${bonusSpeed}`);
   if (armorSlow) speedBits.push("armor -10");
   if (exhaustion) speedBits.push(`exhaustion -${exhaustion * 5}`);
-  const speedDetail = input.recordedSpeed != null && input.recordedSpeed !== speedMath ? "Recorded on the card." : speedBits.join(". ");
+  const speedDetail = speedBits.join(". ");
 
   const alert = feats.some((feat) => feat.toLowerCase() === "alert");
   const initiativeParts = [`Dexterity ${formatModifier(dexMod)}`];
@@ -336,6 +337,7 @@ export function buildCombatSheet(input: CombatInput): CombatSheet {
     attacks,
     features,
     subclassName: subclass?.name ?? input.subclassName ?? null,
+    subclassHomebrew: Boolean(subclass?.homebrew),
     armorId: armor?.id ?? "none",
     shieldOn: shield,
     spells,
@@ -616,14 +618,18 @@ function buildAttacks(input: {
       return { weapon: weaponFromName(name), name, magic: magicBonusFromName(name), special: "" };
     });
   const chosen = input.play.weaponIds.length > 0 ? input.play.weaponIds : [];
-  const base = fromRecorded.length > 0
-    ? fromRecorded
-    : (chosen.length > 0 ? chosen : defaultWeaponIds()).map((id) => ({
-        weapon: weaponById(id),
-        name: weaponById(id)?.name ?? id,
-        magic: 0,
-        special: "",
-      }));
+  const recordedSpecials = fromRecorded.filter((row) => row.special);
+  const chosenRows = (chosen.length > 0 ? chosen : defaultWeaponIds()).map((id) => ({
+    weapon: weaponById(id),
+    name: weaponById(id)?.name ?? id,
+    magic: 0,
+    special: "",
+  }));
+  const base = chosen.length > 0
+    ? [...recordedSpecials, ...chosenRows]
+    : fromRecorded.length > 0
+      ? fromRecorded
+      : chosenRows;
   const mastery = new Set(input.play.masteryIds);
   return base.map((row, index) => attackRow({ ...input, row, mastery, index }));
 }
@@ -686,19 +692,22 @@ function attackRow(input: {
   let toHit = ability + (trained ? input.proficiency : 0) + row.magic - input.penalty;
   if (input.style === "Archery" && weapon.ranged) toHit += 2;
   let dice = weapon.dice;
-  if (weapon.id === "unarmed" && monk) dice = monkDie(input.level);
-  if (weapon.id === "unarmed" && input.brawler) dice = "1d4";
+  if (weapon.id === "unarmed") dice = unarmedDice(monk, input.level, input.brawler, weapon.dice);
   if (row.special === "shillelagh") dice = "1d8";
-  if (weapon.versatile && !input.shield && !weapon.light) dice = weapon.versatile;
   let damageMod = ability + row.magic;
   if (weapon.id === "blowgun") damageMod = row.magic;
   const damage = formatDamage(dice, weapon.id === "blowgun" ? row.magic : damageMod);
+  const twoHandDamage = weapon.versatile ? formatDamage(weapon.versatile, damageMod) : null;
   const mastered = Boolean(weapon.mastery && input.mastery.has(weapon.id) && input.level >= 1);
   const mastery = mastered && weapon.mastery ? MASTERY_TEXT[weapon.mastery] : null;
   const notes = [
     trained ? "" : "Not proficient. Proficiency bonus is left off.",
     input.def?.id === "rogue" && (weapon.finesse || weapon.ranged) ? `Sneak Attack +${sneakAttackDice(input.level)}d6 once a turn when it applies.` : "",
-    weapon.versatile ? `Two hands: ${weapon.versatile}.` : "",
+    twoHandDamage
+      ? input.shield
+        ? `One hand: ${damage}. A shield keeps this weapon in one hand.`
+        : `One hand: ${damage}. Two hands: ${twoHandDamage}.`
+      : "",
     row.special === "flurry" ? "Two unarmed strikes as a bonus action. Spend 1 Focus Point." : "",
     input.critMin <= 19 ? "Critical hit on 19 or 20." : "",
   ].filter(Boolean);
@@ -717,6 +726,18 @@ function attackRow(input: {
     properties: weaponProperties(weapon) || null,
     critMin: input.critMin,
   };
+}
+
+function dieSides(dice: string): number {
+  const match = dice.match(/d(\d+)/i);
+  return match ? Number(match[1]) : 0;
+}
+
+function unarmedDice(monk: boolean, level: number, brawler: boolean, fallback: string): string {
+  const options = [fallback];
+  if (monk) options.push(monkDie(level));
+  if (brawler) options.push("1d4");
+  return options.reduce((best, dice) => (dieSides(dice) > dieSides(best) ? dice : best));
 }
 
 function attackModifier(weapon: WeaponDef, scores: AbilityScores, monk: boolean, spellMod: number | null): number {

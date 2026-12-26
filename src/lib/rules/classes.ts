@@ -20,6 +20,8 @@ export type SubclassDef = {
   name: string;
   aliases: string[];
   features: ClassFeature[];
+  /** Company homebrew. Not from SRD 5.2. */
+  homebrew?: boolean;
 };
 
 export type CasterKind = "full" | "half";
@@ -66,7 +68,7 @@ export const CLASSES: ClassDef[] = [
     caster: null,
     spellAbility: null,
     features: [
-      row(1, "Rage", "Bonus action. While it lasts you have advantage on Strength checks and Strength saves, you deal extra damage on Strength attacks (2 while you are levels 1 to 8), and you resist bludgeoning, piercing, and slashing damage. It ends after 10 minutes, or early if you fall unconscious or you spend a turn without attacking or forcing a save. Uses: 2 at levels 1 and 2, then 3 at levels 3 to 5. Regain one use on a short rest and all on a long rest."),
+      row(1, "Rage", "Bonus action. While it lasts you have advantage on Strength checks and Strength saves, you deal extra damage on Strength attacks (2 while you are levels 1 to 8), and you resist bludgeoning, piercing, and slashing damage. It lasts until the end of your next turn. You can extend it with a bonus action on later turns, up to 10 minutes. It ends early if you don heavy armor or have the Incapacitated condition. Uses: 2 at levels 1 and 2, then 3 at levels 3 to 5. Regain one use on a short rest and all on a long rest."),
       row(1, "Unarmored Defense", "While you wear no armor, your AC is 10 plus your Dexterity modifier plus your Constitution modifier. You can still use a shield."),
       row(1, "Weapon Mastery", "You can use the mastery property of two kinds of weapons. After a long rest you can swap one of them."),
       row(2, "Danger Sense", "You have advantage on Dexterity saves against effects you can see, unless you are incapacitated."),
@@ -82,13 +84,14 @@ export const CLASSES: ClassDef[] = [
         name: "Path of the Berserker",
         aliases: ["berserker", "path of the berserker"],
         features: [
-          row(3, "Frenzy", "If you use Reckless Attack while raging, the first creature you hit that turn with a Strength attack takes extra damage equal to your Rage bonus."),
+          row(3, "Frenzy", "If you use Reckless Attack while raging, the first creature you hit that turn with a Strength attack takes extra damage. Roll a number of d6s equal to your Rage Damage bonus (2d6 at levels 3 to 8) and add them together."),
         ],
       },
       {
         id: "lightning_vessel",
         name: "Path of the Lightning Vessel",
         aliases: ["lightning vessel", "path of the lightning vessel", "vessel"],
+        homebrew: true,
         features: [
           row(3, "Galvanic Heart", "You have resistance to lightning damage. If you already have lightning resistance, such as from Armor of Lightning Resistance, you can reduce incoming lightning damage further by rolling a number of d6s equal to your Rage Damage bonus (2d6 at level 3). Apply that reduction after resistance."),
           row(3, "Unbound Storm", "While you are raging, you can use a bonus action to unleash Electrified Chains, Fulgurant Strike, or Lightning Step. Vessel Save DC equals 8 plus your proficiency bonus plus your Constitution modifier. See D&D Beyond sheet for Vessel Damage dice."),
@@ -171,6 +174,7 @@ export const CLASSES: ClassDef[] = [
         id: "mystic_brews",
         name: "Warrior of Mystic Brews",
         aliases: ["mystic brews", "warrior of mystic brews", "drunken master", "way of the drunken master"],
+        homebrew: true,
         features: [
           row(3, "Bonus Proficiencies", "You gain proficiency with Brewer's Supplies and one skill of your choice, such as Culture."),
           row(3, "Drunken Technique", "When you spend a Focus Point on Patient Defense, your Speed increases by 10 feet until the end of your turn, and you can make one unarmed strike as part of that bonus action."),
@@ -238,7 +242,7 @@ export const CLASSES: ClassDef[] = [
         aliases: ["hunter"],
         features: [
           row(3, "Hunter's Lore", "While a creature is marked by your Hunter's Mark, you know whether it has immunity, resistance, or vulnerability to any damage."),
-          row(3, "Hunter's Prey", "Once on each of your turns when you hit a creature with a weapon, you can deal an extra 1d8 damage if that creature is missing any hit points."),
+          row(3, "Hunter's Prey", "Choose Colossus Slayer or Horde Breaker. Colossus Slayer: once on each of your turns when you hit a creature with a weapon, you can deal an extra 1d8 damage if that creature is missing any hit points. Horde Breaker: once on each of your turns when you make a weapon attack, you can make another attack with the same weapon against a different creature within 5 feet of the original target and within the weapon's range."),
         ],
       },
     ],
@@ -278,6 +282,7 @@ export const CLASSES: ClassDef[] = [
         id: "phantom",
         name: "Phantom",
         aliases: ["phantom"],
+        homebrew: true,
         features: [
           row(3, "Whispers of the Dead", "After a short or long rest, choose one skill or tool proficiency you lack and gain it. You lose that proficiency when you use this feature again to choose a different one."),
           row(3, "Wails from the Grave", "Immediately after you deal Sneak Attack damage, you can target a second creature you can see within 30 feet of the first. Roll half your Sneak Attack dice, rounded up (1d6 at level 3). That creature takes necrotic damage equal to the roll. Uses equal your Dexterity modifier (minimum 1). You regain all uses on a long rest."),

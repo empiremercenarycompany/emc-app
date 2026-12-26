@@ -45,7 +45,9 @@ describe("week workouts", () => {
   it("writes player lines without calling Growth points", () => {
     expect(workoutCountLine(0)).toBe("No workouts logged this week yet.");
     expect(workoutCountLine(1)).toBe("1 workout logged this week.");
-    expect(checkinWorkoutLine(2)).toContain("Friday check-in uses this count.");
+    expect(checkinWorkoutLine(2)).toContain("This Friday check-in uses that same weekly count.");
+    expect(checkinWorkoutLine(2)).toContain("You do not enter the workouts again.");
+    expect(checkinWorkoutLine(0)).toContain("you do not enter the workouts twice");
     expect(workoutGoalNote({ count: 2, cardioMarked: true })).toContain("Do the cardio is logged for this week.");
     expect(workoutGoalNote({ count: 1, cardioMarked: false })).not.toMatch(/points/i);
   });
