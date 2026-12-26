@@ -2,6 +2,7 @@
 
 import { useState, type Dispatch, type DragEvent, type SetStateAction } from "react";
 import { Choice } from "@/components/choice";
+import { ExerciseFormPreview } from "@/components/exercise-form-preview";
 import { ImpactCard } from "@/components/ui";
 import { logLifting, saveWorkout } from "@/lib/actions/journal";
 import type { Impact } from "@/lib/types";
@@ -11,6 +12,8 @@ export type MenuExercise = {
   name: string;
   focus: string;
   flagged: boolean;
+  videoUrl?: string | null;
+  posterUrl?: string | null;
 };
 
 type Row = {
@@ -18,6 +21,8 @@ type Row = {
   name: string;
   focus: string;
   flagged: boolean;
+  videoUrl?: string | null;
+  posterUrl?: string | null;
   target_sets: string;
   target_reps: string;
   target_weight: string;
@@ -51,6 +56,8 @@ export function JournalBuilder({
       name: exercise.name,
       focus: exercise.focus,
       flagged: exercise.flagged,
+      videoUrl: exercise.videoUrl ?? null,
+      posterUrl: exercise.posterUrl ?? null,
       target_sets: "3",
       target_reps: "5",
       target_weight: "",
@@ -73,7 +80,15 @@ export function JournalBuilder({
         setRows((current) =>
           current.map((row, rowIndex) =>
             rowIndex === index
-              ? { ...row, exercise_id: exercise.id, name: exercise.name, focus: exercise.focus, flagged: exercise.flagged }
+              ? {
+                  ...row,
+                  exercise_id: exercise.id,
+                  name: exercise.name,
+                  focus: exercise.focus,
+                  flagged: exercise.flagged,
+                  videoUrl: exercise.videoUrl ?? null,
+                  posterUrl: exercise.posterUrl ?? null,
+                }
               : row,
           ),
         );
@@ -165,9 +180,9 @@ export function JournalBuilder({
           <h2>Approved</h2>
           <ul className="mt-2 flex flex-col gap-2">
             {menu.map((exercise) => (
-              <li key={exercise.id}>
+              <li key={exercise.id} className="flex items-start gap-2">
                 <button
-                  className="secondary w-full"
+                  className="secondary min-w-0 flex-1"
                   type="button"
                   draggable
                   onDragStart={(event) => {
@@ -180,6 +195,11 @@ export function JournalBuilder({
                   <span className="ml-2 text-mute">{exercise.focus}</span>
                   {exercise.flagged ? <span className="ml-2 text-mute">Flagged</span> : null}
                 </button>
+                <ExerciseFormPreview
+                  name={exercise.name}
+                  videoUrl={exercise.videoUrl ?? null}
+                  posterUrl={exercise.posterUrl ?? null}
+                />
               </li>
             ))}
           </ul>
@@ -199,7 +219,7 @@ export function JournalBuilder({
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={(event) => onDrop(event, index)}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-start justify-between gap-2">
                   <span
                     draggable
                     onDragStart={(event) => {
@@ -224,6 +244,9 @@ export function JournalBuilder({
                       Remove
                     </button>
                   </span>
+                </div>
+                <div className="mt-2">
+                  <ExerciseFormPreview name={row.name} videoUrl={row.videoUrl ?? null} posterUrl={row.posterUrl ?? null} />
                 </div>
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   <input

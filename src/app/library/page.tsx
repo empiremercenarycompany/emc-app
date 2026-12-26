@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Choice } from "@/components/choice";
 import { EmptyState } from "@/components/empty-state";
+import { ExerciseFormLibrary, type FormLibraryExercise } from "@/components/exercise-form-library";
 import { SignInPrompt } from "@/components/sign-in-prompt";
 import { ResultForm } from "@/components/result-form";
 import { TrainNav } from "@/components/train-nav";
 import { Notice, Page, Panel } from "@/components/ui";
 import { saveDrill, setPublished } from "@/lib/actions/library";
 import { loadViewer, setupMessage } from "@/lib/company";
+import { signedExerciseMediaMap, type ExerciseMediaRow } from "@/lib/exercise-media";
 import { COMPONENT_LABELS, STR_COMPONENTS } from "@/lib/rules/library";
 import { createClient } from "@/lib/supabase/server";
 import { isLibraryEditor } from "@/lib/types";
@@ -15,22 +17,58 @@ export default async function LibraryPage() {
   const viewer = await loadViewer();
   const setup = setupMessage(viewer);
   const supabase = await createClient();
-  const drills =
+  const [drills, exercises, media] =
     supabase && viewer.guildId
-      ? (
-          await supabase
+      ? await Promise.all([
+          supabase
             .from("workout_library")
             .select("id, title, attribute, tier, published, components, workout_versions(equipment)")
             .eq("guild_id", viewer.guildId)
             .order("created_at", { ascending: false })
-        ).data
-      : [];
+            .then((result) => result.data),
+          supabase
+            .from("exercises")
+            .select("id, name, focus, cues, status")
+            .eq("guild_id", viewer.guildId)
+            .eq("status", "approved")
+            .order("name")
+            .then((result) => result.data),
+          supabase
+            .from("exercise_media")
+            .select("exercise_id, slug, video_path, poster_path, status")
+            .eq("guild_id", viewer.guildId)
+            .eq("status", "approved")
+            .then((result) => result.data),
+        ])
+      : [[], [], []];
   const editor = isLibraryEditor(viewer.role);
+  const approvedExercises = exercises ?? [];
+  const mediaUrls =
+    supabase && approvedExercises.length
+      ? await signedExerciseMediaMap(supabase, approvedExercises, (media ?? []) as ExerciseMediaRow[])
+      : {};
+  const formLibrary: FormLibraryExercise[] = approvedExercises.map((exercise) => {
+    const clip = mediaUrls[exercise.id];
+    return {
+      id: exercise.id,
+      name: exercise.name,
+      focus: exercise.focus,
+      cues: exercise.cues,
+      videoUrl: clip?.videoUrl ?? null,
+      posterUrl: clip?.posterUrl ?? null,
+    };
+  });
 
   return (
     <Page tour="library" title="Library" lede="Company workouts. Each one has a gym version, a lighter version, and a home version." leading={<TrainNav />}>
       {setup ? <Notice>{setup}</Notice> : null}
       {!viewer.userId ? <SignInPrompt /> : null}
+      {formLibrary.length > 0 ? (
+        <Panel title="Exercise Form Library" wide>
+          <p className="text-mute">Approved form loops. Watch the clip, then match the cues.</p>
+          <ExerciseFormLibrary exercises={formLibrary} />
+        </Panel>
+      ) : null}
       {(drills ?? [])
         .filter((drill) => drill.published || editor || viewer.role === "dm")
         .map((drill) => (
