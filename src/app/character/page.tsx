@@ -98,8 +98,8 @@ function combatFor(
     recordedFeatures: row.sheet?.features ?? null,
     subclassFeatures: row.subclass_features ?? null,
     subclassSpells: row.subclass_spells ?? null,
-    recordedAc: row.sheet?.ac ?? null,
-    recordedSpeed: row.sheet?.speed ?? null,
+    recordedAc: null,
+    recordedSpeed: null,
     initiativeExtra: extra.initiativeExtra,
     initiativeNote: extra.initiativeNote,
     backgroundBonus: row.background_bonus ?? null,
@@ -132,8 +132,8 @@ export default async function CharacterPage({
             scores={scores}
             hp={row.hp}
             skillId={null}
-            acOverride={row.ac}
-            speedOverride={row.speed}
+            acOverride={null}
+            speedOverride={null}
             saves={row.saves}
             recordedSkills={row.skills}
             recordedAttacks={row.attacks}
@@ -161,8 +161,8 @@ export default async function CharacterPage({
               recordedAttacks: row.attacks,
               recordedSpells: row.spells,
               recordedFeatures: row.features,
-              recordedAc: row.ac,
-              recordedSpeed: row.speed,
+              recordedAc: null,
+              recordedSpeed: null,
               initiativeExtra: 0,
               initiativeNote: null,
               backgroundBonus: null,
@@ -289,8 +289,8 @@ export default async function CharacterPage({
           alsoTrained={alsoTrainedLabels(recruit)}
           characterId={recruit.id}
           combat={combatFor(recruit, { initiativeExtra: 0, initiativeNote: null })}
-          acOverride={recruit.sheet?.ac ?? null}
-          speedOverride={recruit.sheet?.speed ?? null}
+          acOverride={null}
+          speedOverride={null}
           saves={recruit.sheet?.saves ?? null}
           recordedSkills={recruit.sheet?.skills ?? null}
           recordedAttacks={recruit.sheet?.attacks ?? null}
@@ -506,7 +506,7 @@ export default async function CharacterPage({
           {pace.behind ? "Behind pace." : "On pace."} This week, {pace.weeklyCap} can count, and {pace.poolCap} from one
           kind of work.
         </p>
-        <p className="text-mute">A session you attend counts as 1 outside that.</p>
+        <p className="text-mute">A session you attend counts as 2 outside that.</p>
       </Panel>
       <PortraitForm hasPortrait={Boolean(character.portrait_url)} />
       <CharacterSheet initialTab={initialTab}
@@ -530,8 +530,8 @@ export default async function CharacterPage({
           initiativeExtra: initiative.note ? initiative.total : 0,
           initiativeNote: initiative.note,
         })}
-        acOverride={character.sheet?.ac ?? null}
-        speedOverride={character.sheet?.speed ?? null}
+        acOverride={null}
+        speedOverride={null}
         saves={character.sheet?.saves ?? null}
         recordedSkills={character.sheet?.skills ?? null}
         recordedAttacks={character.sheet?.attacks ?? null}
@@ -639,14 +639,18 @@ export default async function CharacterPage({
         {increases.map((increase: { ability: string; to: number; cost: number; pool: string }) => {
           const next = { ...scores, [increase.ability]: increase.to };
           return (
-            <ResultForm key={`${increase.ability}-${increase.to}`} action={spendIncrease} submit={`Raise ${abilityLabel(increase.ability)}`}>
+            <ResultForm
+              key={`${increase.ability}-${increase.to}`}
+              action={spendIncrease}
+              submit={`Raise ${abilityLabel(increase.ability)} · costs ${increase.cost} Growth`}
+            >
               <input type="hidden" name="character_id" value={character.id} />
               {ABILITIES.map((ability) => (
                 <input key={ability} type="hidden" name={ability} value={next[ability]} />
               ))}
               <p className="text-sm text-mute">
                 From {BANK[increase.pool] ?? "workouts"} · {abilityLabel(increase.ability)} {scores[increase.ability as AbilityName]} to{" "}
-                {increase.to}
+                {increase.to} · costs {increase.cost} Growth
               </p>
             </ResultForm>
           );

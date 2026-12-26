@@ -99,6 +99,7 @@ export const CLASS_FEATURE_USES: Record<string, FeatureUseDef[]> = {
       name: "Second Wind",
       usesAt: secondWindUses,
       recharge: "short",
+      shortGain: 1,
       text: "Bonus action. Regain 1d10 plus your fighter level in hit points. 2 uses at levels 1 to 3, 3 at levels 4 to 9, and 4 from level 10. Regain 1 use on a short rest and all on a long rest.",
     },
     {
@@ -141,6 +142,54 @@ export const CLASS_FEATURE_USES: Record<string, FeatureUseDef[]> = {
       recharge: "long",
       shortGain: 1,
       text: "Bonus action. 2 uses at levels 1 and 2, then 3 at levels 3 to 5. Regain one use on a short rest and all on a long rest.",
+    },
+  ],
+  paladin: [
+    {
+      id: "lay_on_hands",
+      name: "Lay on Hands",
+      usesAt: (level) => (level >= 1 ? Math.max(0, Math.floor(level)) * 5 : 0),
+      recharge: "long",
+      text: "Bonus action. Touch a creature and restore any number of hit points from a pool of 5 times your paladin level, or spend 5 from the pool to end the poisoned condition. The pool refills on a long rest.",
+    },
+    {
+      id: "channel_divinity",
+      name: "Channel Divinity",
+      usesAt: (level) => (level < 3 ? 0 : level >= 11 ? 3 : 2),
+      recharge: "long",
+      shortGain: 1,
+      text: "You have 2 uses from paladin level 3, and 3 from level 11. Regain 1 use on a short rest and all on a long rest. Divine Sense spends a use.",
+    },
+  ],
+  druid: [
+    {
+      id: "wild_shape",
+      name: "Wild Shape",
+      usesAt: (level) => {
+        if (level < 2) return 0;
+        if (level >= 17) return 4;
+        if (level >= 6) return 3;
+        return 2;
+      },
+      recharge: "long",
+      shortGain: 1,
+      text: "Bonus action. Become a beast you have seen. 2 uses from level 2, 3 from level 6, and 4 from level 17. Regain 1 use on a short rest and all on a long rest. Wild Companion spends a use.",
+    },
+  ],
+  ranger: [
+    {
+      id: "hunters_mark",
+      name: "Hunter's Mark",
+      usesAt: (level) => {
+        if (level < 1) return 0;
+        if (level >= 17) return 6;
+        if (level >= 13) return 5;
+        if (level >= 9) return 4;
+        if (level >= 5) return 3;
+        return 2;
+      },
+      recharge: "long",
+      text: "Favored Enemy. Cast Hunter's Mark without a spell slot. 2 free casts at levels 1 to 4, then one more at levels 5, 9, 13, and 17. Regain all free casts on a long rest.",
     },
   ],
 };
@@ -268,13 +317,23 @@ export function rechargeUses(
 }
 
 export function spendUse(saved: Record<string, number>, counters: FeatureCounter[], id: string): Record<string, number> | null {
+  return spendAmount(saved, counters, id, 1);
+}
+
+export function spendAmount(
+  saved: Record<string, number>,
+  counters: FeatureCounter[],
+  id: string,
+  amount: number,
+): Record<string, number> | null {
   const row = counters.find((item) => item.id === id);
-  if (!row || row.remaining < 1) return null;
+  const spend = Math.max(1, Math.floor(amount));
+  if (!row || row.remaining < spend) return null;
   const key = row.spends ?? row.id;
   const pool = counters.find((item) => item.id === key);
   const current = saved[key] ?? pool?.max ?? row.max;
-  if (current < 1) return null;
-  return { ...saved, [key]: current - 1 };
+  if (current < spend) return null;
+  return { ...saved, [key]: current - spend };
 }
 
 export function rechargeCounters(

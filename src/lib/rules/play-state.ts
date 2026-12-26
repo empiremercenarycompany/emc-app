@@ -104,7 +104,7 @@ export function normalizePlay(value: unknown): PlayState {
   const featureUses: Record<string, number> = {};
   if (raw.featureUses && typeof raw.featureUses === "object" && !Array.isArray(raw.featureUses)) {
     for (const [key, value] of Object.entries(raw.featureUses as Record<string, unknown>)) {
-      const count = whole(value, 0, 20);
+      const count = whole(value, 0, 100);
       if (count != null && /^[a-z0-9_]{1,40}$/.test(key)) featureUses[key] = count;
     }
   }

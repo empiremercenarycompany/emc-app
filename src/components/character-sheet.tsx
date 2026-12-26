@@ -173,7 +173,10 @@ export function CharacterSheet({
         </div>
         <div>
           <h2 className="sheet-name">{name}</h2>
-          <p className="sheet-rank">{math ? math.rankLine : classLabel}</p>
+          <p className="sheet-rank">
+            {math ? math.rankLine : classLabel}
+            {math?.subclassHomebrew ? <span className="trained-pill">Homebrew</span> : null}
+          </p>
           <p className="sheet-level">
             Level {math ? math.shownLevel : level}
             {toward ? ` · Toward level 4 · ${toward.label}` : null}

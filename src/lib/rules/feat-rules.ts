@@ -46,7 +46,7 @@ export const CONDITIONS = [
   { id: "charmed", name: "Charmed", text: "You cannot harm the charmer, and the charmer has advantage on social checks against you." },
   { id: "deafened", name: "Deafened", text: "You cannot hear. You fail any check that requires hearing." },
   { id: "frightened", name: "Frightened", text: "While you can see the source, you have disadvantage on checks and attacks, and you cannot move closer to it." },
-  { id: "grappled", name: "Grappled", text: "Your Speed is 0. The condition ends if the grappler cannot hold you, or if you are moved out of reach." },
+  { id: "grappled", name: "Grappled", text: "Your Speed is 0. Attack rolls have disadvantage against any target other than the grappler. The condition ends if the grappler cannot hold you, or if you are moved out of reach." },
   { id: "incapacitated", name: "Incapacitated", text: "You cannot take an action, a bonus action, or a reaction." },
   { id: "invisible", name: "Invisible", text: "You cannot be seen. Attacks against you have disadvantage, and your attacks have advantage." },
   { id: "paralyzed", name: "Paralyzed", text: "You are incapacitated, your Speed is 0, and you fail Strength and Dexterity saves. Hits from within 5 feet are critical hits." },
@@ -62,4 +62,4 @@ export const EXHAUSTION_TEXT =
   "Each level subtracts 2 from your d20 tests and cuts your Speed by 5 feet. Level 6 is death. A long rest removes one level, unless you are already dead.";
 
 export const INSPIRATION_TEXT =
-  "Spend Heroic Inspiration to reroll any die you just rolled on a d20 test. You must use the new roll. You can hold only one.";
+  "Spend Heroic Inspiration to reroll any die you just rolled. You must use the new roll. You can hold only one.";

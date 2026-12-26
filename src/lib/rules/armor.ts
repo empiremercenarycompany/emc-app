@@ -50,9 +50,9 @@ export function armorClassParts(input: {
     const total = 10 + input.dexMod + input.conMod + shield;
     return { total, detail: `10 + Dexterity ${signed(input.dexMod)} + Constitution ${signed(input.conMod)}${shield ? " + shield 2" : ""}` };
   }
-  if (!input.armor && input.unarmored === "monk") {
-    const total = 10 + input.dexMod + input.wisMod + shield;
-    return { total, detail: `10 + Dexterity ${signed(input.dexMod)} + Wisdom ${signed(input.wisMod)}${shield ? " + shield 2" : ""}` };
+  if (!input.armor && input.unarmored === "monk" && !input.shield) {
+    const total = 10 + input.dexMod + input.wisMod;
+    return { total, detail: `10 + Dexterity ${signed(input.dexMod)} + Wisdom ${signed(input.wisMod)}` };
   }
   if (!input.armor) {
     const total = 10 + input.dexMod + shield;

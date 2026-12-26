@@ -8,7 +8,8 @@ import { WorkKindFields } from "@/components/work-kind";
 import { logWorkout } from "@/lib/actions/activity";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { BAD_DAY_LINE, BAD_DAY_WORKOUT } from "@/content/bad-day";
-import { GROWTH_LAUNCH_DATE } from "@/lib/pacing-config";
+import { AWARD_WINDOW_DAYS, GROWTH_LAUNCH_DATE } from "@/lib/pacing-config";
+import { backfillWindowLine } from "@/lib/rules/growth-line";
 import { EQUIPMENT_LABELS, EQUIPMENT_VERSIONS } from "@/lib/rules/library";
 import { createClient } from "@/lib/supabase/server";
 
@@ -61,6 +62,7 @@ export default async function WorkPage() {
       {viewer.beginner ? (
         <Notice>Write what you did in plain words. The kind of work decides which ability it can raise.</Notice>
       ) : null}
+      {viewer.userId ? <p className="text-mute">{backfillWindowLine(viewer.config?.backfill_days ?? AWARD_WINDOW_DAYS)}</p> : null}
       {!viewer.userId ? <SignInPrompt /> : null}
       {viewer.userId && !viewer.character ? (
         <p>
@@ -71,11 +73,13 @@ export default async function WorkPage() {
       <Panel title="Bad day? Do the minimum">
         <p>{BAD_DAY_LINE}</p>
         <p>{BAD_DAY_WORKOUT}</p>
+        <p className="text-mute">The minimum counts as conditioning, toward Constitution.</p>
         <ResultForm action={logWorkout} submit="Log the minimum" primary>
           <input type="hidden" name="is_custom" value="true" />
           <input type="hidden" name="bad_day" value="on" />
           <input type="hidden" name="exercise" value="Bad day minimum" />
           <input type="hidden" name="type" value="conditioning" />
+          <input type="hidden" name="bank_pool" value="constitution" />
           <input type="hidden" name="date" value={viewer.today ?? ""} />
         </ResultForm>
       </Panel>
