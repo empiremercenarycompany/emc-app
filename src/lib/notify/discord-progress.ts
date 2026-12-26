@@ -7,6 +7,7 @@ import {
   formatMonthlyChallengeTotal,
   formatMonthlyScoreboardEmbed,
   formatSquadWorkoutReport,
+  MONTHLY_SCOREBOARD_MARKER,
   MONTHLY_SCOREBOARD_TITLE,
   plainDiscordLabel,
   renderProgressBar,
@@ -20,7 +21,11 @@ import { createClientWithAccessToken } from "@/lib/supabase/server";
 /** Bound the Discord POST so a dead channel cannot stall the after() job. */
 export const DISCORD_PROGRESS_TIMEOUT_MS = 4000;
 
+/** Identical bot posts inside this window are treated as a duplicate submit. */
+export const DISCORD_DUPLICATE_WINDOW_MS = 5 * 60 * 1000;
+
 const DISCORD_API = "https://discord.com/api/v10/channels";
+const RECENT_MESSAGE_LIMIT = 25;
 
 /** Known squad aliases so CCC / RBM still match the full training-log slugs. */
 const SQUAD_ALIAS_GROUPS = [
@@ -72,10 +77,18 @@ type ChallengeRow = {
   unit?: string | null;
 };
 
-type DiscordPinnedMessage = {
+type DiscordChannelMessage = {
   id?: string | null;
+  content?: string | null;
+  timestamp?: string | null;
   author?: { bot?: boolean | null } | null;
-  embeds?: { title?: string | null }[] | null;
+  embeds?: { title?: string | null; footer?: { text?: string | null } | null }[] | null;
+};
+
+type ScoreboardLookup = {
+  id: string | null;
+  pinned: boolean;
+  lookupOk: boolean;
 };
 
 type MissionRow = {
@@ -262,23 +275,77 @@ async function discordRequest(
   }
 }
 
-function pinnedMessages(payload: unknown): DiscordPinnedMessage[] {
-  if (Array.isArray(payload)) return payload as DiscordPinnedMessage[];
+function channelMessages(payload: unknown): DiscordChannelMessage[] {
+  if (Array.isArray(payload)) return payload as DiscordChannelMessage[];
   if (payload && typeof payload === "object" && Array.isArray((payload as { items?: unknown }).items)) {
-    return ((payload as { items: { message?: DiscordPinnedMessage }[] }).items ?? []).map(
-      (item) => item.message ?? (item as DiscordPinnedMessage),
+    return ((payload as { items: { message?: DiscordChannelMessage }[] }).items ?? []).map(
+      (item) => item.message ?? (item as DiscordChannelMessage),
     );
   }
   return [];
 }
 
-export function findPinnedScoreboardId(payload: unknown): string | null {
-  for (const message of pinnedMessages(payload)) {
-    if (message.author?.bot !== true) continue;
-    const titleMatch = (message.embeds ?? []).some((embed) => embed?.title === MONTHLY_SCOREBOARD_TITLE);
-    if (titleMatch && typeof message.id === "string" && message.id) return message.id;
+function normalizedLabel(value: string | null | undefined): string {
+  return (value ?? "").trim().toLowerCase();
+}
+
+/** Match current and previous scoreboard posts by title, footer marker, or legacy text. */
+export function isMonthlyScoreboardMessage(message: DiscordChannelMessage | null | undefined): boolean {
+  if (!message || message.author?.bot !== true) return false;
+  const title = normalizedLabel(MONTHLY_SCOREBOARD_TITLE);
+  const marker = normalizedLabel(MONTHLY_SCOREBOARD_MARKER);
+  for (const embed of message.embeds ?? []) {
+    if (normalizedLabel(embed?.title) === title) return true;
+    if (normalizedLabel(embed?.footer?.text).includes(marker)) return true;
+  }
+  const content = (message.content ?? "").trim();
+  return content === MONTHLY_SCOREBOARD_TITLE || content.startsWith(`${MONTHLY_SCOREBOARD_TITLE}\n`);
+}
+
+export function findScoreboardMessageId(payload: unknown): string | null {
+  for (const message of channelMessages(payload)) {
+    if (isMonthlyScoreboardMessage(message) && typeof message.id === "string" && message.id) return message.id;
   }
   return null;
+}
+
+export function findPinnedScoreboardId(payload: unknown): string | null {
+  return findScoreboardMessageId(payload);
+}
+
+function messageAgeMs(timestamp: string | null | undefined, now: number): number | null {
+  if (!timestamp) return null;
+  const parsed = Date.parse(timestamp);
+  return Number.isFinite(parsed) ? now - parsed : null;
+}
+
+/** True when the bot already posted this exact training-log line a few minutes ago. */
+export function recentIdenticalBotMessage(
+  payload: unknown,
+  content: string,
+  now = Date.now(),
+  windowMs = DISCORD_DUPLICATE_WINDOW_MS,
+): boolean {
+  const expected = content.trim();
+  if (!expected) return false;
+  for (const message of channelMessages(payload)) {
+    if (message.author?.bot !== true) continue;
+    if ((message.content ?? "").trim() !== expected) continue;
+    const age = messageAgeMs(message.timestamp, now);
+    if (age == null || (age >= 0 && age <= windowMs)) return true;
+  }
+  return false;
+}
+
+function isUnknownMessage(status: number, payload: unknown): boolean {
+  if (status !== 404) return false;
+  if (!payload || typeof payload !== "object") return true;
+  const code = (payload as { code?: unknown }).code;
+  return code == null || code === 10008;
+}
+
+function isTransientDiscordStatus(status: number): boolean {
+  return status === 429 || status >= 500;
 }
 
 function asNumber(value: unknown): number {
@@ -473,11 +540,101 @@ export async function loadDiscordProgressPost(
   });
 }
 
+const recentChannelPosts = new Map<string, number>();
+const scoreboardLocks = new Map<string, Promise<void>>();
+
+function recentPostKey(channelId: string, content: string): string {
+  return `${channelId}\n${content}`;
+}
+
+function rememberChannelPost(channelId: string, content: string, now = Date.now()): void {
+  recentChannelPosts.set(recentPostKey(channelId, content), now);
+}
+
+function recentlyPostedInProcess(channelId: string, content: string, now = Date.now()): boolean {
+  const postedAt = recentChannelPosts.get(recentPostKey(channelId, content));
+  return postedAt != null && now - postedAt <= DISCORD_DUPLICATE_WINDOW_MS;
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+async function fetchChannelJson(
+  url: string,
+  config: DiscordProgressConfig,
+  fetchImpl: typeof fetch,
+): Promise<{ ok: boolean; status: number | null; payload: unknown }> {
+  const response = await discordRequest(url, { method: "GET", headers: discordAuthHeaders(config.token) }, fetchImpl);
+  if (!response) return { ok: false, status: null, payload: null };
+  if (!response.ok) {
+    logProgress("failed", response.status);
+    return { ok: false, status: response.status, payload: null };
+  }
+  return { ok: true, status: response.status, payload: await readJson(response) };
+}
+
+async function loadPinnedScoreboard(
+  config: DiscordProgressConfig,
+  fetchImpl: typeof fetch,
+): Promise<ScoreboardLookup> {
+  const channelPath = `${DISCORD_API}/${encodeURIComponent(config.channelId)}`;
+  const current = await fetchChannelJson(`${channelPath}/messages/pins`, config, fetchImpl);
+  if (current.ok) {
+    return { id: findScoreboardMessageId(current.payload), pinned: true, lookupOk: true };
+  }
+  const legacy = await fetchChannelJson(`${channelPath}/pins`, config, fetchImpl);
+  if (legacy.ok) {
+    return { id: findScoreboardMessageId(legacy.payload), pinned: true, lookupOk: true };
+  }
+  return { id: null, pinned: false, lookupOk: false };
+}
+
+async function loadRecentScoreboard(
+  config: DiscordProgressConfig,
+  fetchImpl: typeof fetch,
+): Promise<ScoreboardLookup> {
+  const recent = await fetchChannelJson(
+    `${DISCORD_API}/${encodeURIComponent(config.channelId)}/messages?limit=${RECENT_MESSAGE_LIMIT}`,
+    config,
+    fetchImpl,
+  );
+  if (!recent.ok) return { id: null, pinned: false, lookupOk: false };
+  return { id: findScoreboardMessageId(recent.payload), pinned: false, lookupOk: true };
+}
+
+async function channelHasRecentDuplicate(
+  content: string,
+  config: DiscordProgressConfig,
+  fetchImpl: typeof fetch,
+): Promise<boolean> {
+  if (recentlyPostedInProcess(config.channelId, content)) return true;
+  const recent = await fetchChannelJson(
+    `${DISCORD_API}/${encodeURIComponent(config.channelId)}/messages?limit=${RECENT_MESSAGE_LIMIT}`,
+    config,
+    fetchImpl,
+  );
+  if (!recent.ok) return false;
+  return recentIdenticalBotMessage(recent.payload, content);
+}
+
+export function resetDiscordProgressMemory(): void {
+  recentChannelPosts.clear();
+}
+
 export async function postDiscordProgress(
   content: string,
   config: DiscordProgressConfig,
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
+  if (await channelHasRecentDuplicate(content, config, fetchImpl)) {
+    logProgress("skipped", "duplicate");
+    return;
+  }
   const payload = discordProgressPayload(content);
   const response = await discordRequest(
     `${DISCORD_API}/${encodeURIComponent(config.channelId)}/messages`,
@@ -493,6 +650,7 @@ export async function postDiscordProgress(
     logProgress("failed", response.status);
     return;
   }
+  rememberChannelPost(config.channelId, content);
   logProgress("sent");
 }
 
@@ -501,75 +659,68 @@ async function pinDiscordMessage(
   messageId: string,
   fetchImpl: typeof fetch,
 ): Promise<void> {
-  const response = await discordRequest(
-    `${DISCORD_API}/${encodeURIComponent(config.channelId)}/pins/${encodeURIComponent(messageId)}`,
+  const channelPath = `${DISCORD_API}/${encodeURIComponent(config.channelId)}`;
+  const current = await discordRequest(
+    `${channelPath}/messages/pins/${encodeURIComponent(messageId)}`,
     {
       method: "PUT",
       headers: discordAuthHeaders(config.token),
     },
     fetchImpl,
   );
-  if (!response) return;
-  if (!response.ok) {
-    logProgress("failed", response.status);
+  if (current?.ok) return;
+  const legacy = await discordRequest(
+    `${channelPath}/pins/${encodeURIComponent(messageId)}`,
+    {
+      method: "PUT",
+      headers: discordAuthHeaders(config.token),
+    },
+    fetchImpl,
+  );
+  if (!legacy) return;
+  if (!legacy.ok) {
+    logProgress("failed", current?.status ?? legacy.status);
   }
 }
 
-/**
- * Edit the pinned bot scoreboard in place. First run posts a new embed and
- * pins it. Pin failures are swallowed so the post still succeeds.
- */
-export async function upsertMonthlyScoreboard(
+async function patchScoreboardMessage(
   embed: DiscordScoreboardEmbed,
   config: DiscordProgressConfig,
-  fetchImpl: typeof fetch = fetch,
-): Promise<void> {
-  const channelPath = `${DISCORD_API}/${encodeURIComponent(config.channelId)}`;
-  const pinsResponse = await discordRequest(
-    `${channelPath}/pins`,
-    { method: "GET", headers: discordAuthHeaders(config.token) },
+  messageId: string,
+  fetchImpl: typeof fetch,
+): Promise<"patched" | "missing" | "failed"> {
+  const patchResponse = await discordRequest(
+    `${DISCORD_API}/${encodeURIComponent(config.channelId)}/messages/${encodeURIComponent(messageId)}`,
+    {
+      method: "PATCH",
+      headers: discordAuthHeaders(config.token),
+      body: JSON.stringify(discordScoreboardPayload(embed)),
+    },
     fetchImpl,
   );
-  if (!pinsResponse) return;
-  if (!pinsResponse.ok) {
-    logProgress("failed", pinsResponse.status);
-    return;
-  }
-
-  let pinsPayload: unknown = [];
-  try {
-    pinsPayload = await pinsResponse.json();
-  } catch {
-    pinsPayload = [];
-  }
-
-  const payload = discordScoreboardPayload(embed);
-  const existingId = findPinnedScoreboardId(pinsPayload);
-  if (existingId) {
-    const patchResponse = await discordRequest(
-      `${channelPath}/messages/${encodeURIComponent(existingId)}`,
-      {
-        method: "PATCH",
-        headers: discordAuthHeaders(config.token),
-        body: JSON.stringify(payload),
-      },
-      fetchImpl,
-    );
-    if (!patchResponse) return;
-    if (!patchResponse.ok) {
-      logProgress("failed", patchResponse.status);
-      return;
-    }
+  if (!patchResponse) return "failed";
+  if (patchResponse.ok) {
     logProgress("sent");
-    return;
+    return "patched";
   }
+  const payload = await readJson(patchResponse);
+  logProgress("failed", patchResponse.status);
+  if (isUnknownMessage(patchResponse.status, payload)) return "missing";
+  if (isTransientDiscordStatus(patchResponse.status)) return "failed";
+  return "failed";
+}
 
+async function postNewScoreboard(
+  embed: DiscordScoreboardEmbed,
+  config: DiscordProgressConfig,
+  fetchImpl: typeof fetch,
+): Promise<void> {
   const postResponse = await discordRequest(
-    `${channelPath}/messages`,
+    `${DISCORD_API}/${encodeURIComponent(config.channelId)}/messages`,
     {
       method: "POST",
       headers: discordAuthHeaders(config.token),
-      body: JSON.stringify(payload),
+      body: JSON.stringify(discordScoreboardPayload(embed)),
     },
     fetchImpl,
   );
@@ -580,14 +731,66 @@ export async function upsertMonthlyScoreboard(
   }
 
   let messageId: string | null = null;
-  try {
-    const created = (await postResponse.json()) as { id?: unknown };
-    messageId = typeof created?.id === "string" ? created.id : null;
-  } catch {
-    messageId = null;
+  const created = await readJson(postResponse);
+  if (created && typeof created === "object" && typeof (created as { id?: unknown }).id === "string") {
+    messageId = (created as { id: string }).id;
   }
   logProgress("sent");
   if (messageId) await pinDiscordMessage(config, messageId, fetchImpl);
+}
+
+async function withScoreboardLock(channelId: string, work: () => Promise<void>): Promise<void> {
+  const previous = scoreboardLocks.get(channelId) ?? Promise.resolve();
+  let release: () => void = () => {};
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  scoreboardLocks.set(
+    channelId,
+    previous.then(
+      () => current,
+      () => current,
+    ),
+  );
+  await previous.catch(() => {});
+  try {
+    await work();
+  } finally {
+    release();
+  }
+}
+
+/**
+ * Edit the existing bot scoreboard in place. Pins are checked first, then the
+ * latest channel messages. A new embed is posted only when none exists.
+ * Transient PATCH failures never fall back to a duplicate POST.
+ */
+export async function upsertMonthlyScoreboard(
+  embed: DiscordScoreboardEmbed,
+  config: DiscordProgressConfig,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  await withScoreboardLock(config.channelId, async () => {
+    const pinned = await loadPinnedScoreboard(config, fetchImpl);
+    if (pinned.id) {
+      const patched = await patchScoreboardMessage(embed, config, pinned.id, fetchImpl);
+      if (patched === "patched" || patched === "failed") return;
+    }
+
+    const recent = await loadRecentScoreboard(config, fetchImpl);
+    if (recent.id && recent.id !== pinned.id) {
+      const patched = await patchScoreboardMessage(embed, config, recent.id, fetchImpl);
+      if (patched === "patched") {
+        await pinDiscordMessage(config, recent.id, fetchImpl);
+        return;
+      }
+      if (patched !== "missing") return;
+    } else if (!recent.lookupOk) {
+      return;
+    }
+
+    await postNewScoreboard(embed, config, fetchImpl);
+  });
 }
 
 async function postMilestoneCelebration(
@@ -620,18 +823,18 @@ export async function notifyDiscordProgress(
     if (isSquadWorkoutEvent(event)) {
       const squadChannelId = resolveSquadChannelId(snapshot.squadName, routing.squadChannels);
       if (squadChannelId) {
-        posts.push(
-          postDiscordProgress(
-            formatSquadWorkoutReport({
-              characterName: snapshot.characterName,
-              logged: snapshot.logged,
-              weekWorkouts: snapshot.weekWorkouts,
-              squadChallenges: snapshot.squadChallenges,
-            }),
-            { token: routing.token, channelId: squadChannelId },
-            fetchImpl,
-          ),
-        );
+        const squadConfig = { token: routing.token, channelId: squadChannelId };
+        const squadContent = formatSquadWorkoutReport({
+          characterName: snapshot.characterName,
+          logged: snapshot.logged,
+          weekWorkouts: snapshot.weekWorkouts,
+          squadChallenges: snapshot.squadChallenges,
+        });
+        if (await channelHasRecentDuplicate(squadContent, squadConfig, fetchImpl)) {
+          logProgress("skipped", "duplicate");
+          return;
+        }
+        posts.push(postDiscordProgress(squadContent, squadConfig, fetchImpl));
       } else {
         logProgress("skipped", snapshot.squadName ? "no_squad_channel" : "no_squad");
       }

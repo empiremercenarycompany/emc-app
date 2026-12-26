@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
 import { submitCheckin } from "@/lib/actions/campaign";
 import { Choice } from "@/components/choice";
+import { checkinSubmitLocked } from "@/lib/rules/checkin-discord";
 import { CHECKIN_WEEKEND_CLOSED, checkinIsClosed, checkinWeekToFile } from "@/lib/rules/checkin-week";
 import { workoutsForMark } from "@/lib/rules/checkin";
 import { checkinWorkoutLine, loggedCheckinMark } from "@/lib/rules/week-workouts";
@@ -43,14 +44,21 @@ export function CheckInForm({
 }) {
   const closed = checkinIsClosed(today, staff);
   const week = checkinWeekToFile(today);
+  const submitLock = useRef(false);
   const [workouts, setWorkouts] = useState<Mark | null>(
     loggedWorkouts == null ? null : loggedCheckinMark(loggedWorkouts),
   );
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [state, formAction, pending] = useActionState(
-    async (_previous: ActionResult | null, formData: FormData) => submitCheckin(formData),
+    async (_previous: ActionResult | null, formData: FormData) => {
+      const result = await submitCheckin(formData);
+      if (!result || "error" in result) submitLock.current = false;
+      return result;
+    },
     null,
   );
+  const filed = Boolean(state && "ok" in state);
+  const locked = checkinSubmitLocked({ pending, filed });
 
   if (closed) {
     return <p data-testid="checkin-closed">{CHECKIN_WEEKEND_CLOSED}</p>;
@@ -65,9 +73,19 @@ export function CheckInForm({
     });
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form
+      action={formAction}
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        if (submitLock.current || locked || !ready) {
+          event.preventDefault();
+          return;
+        }
+        submitLock.current = true;
+      }}
+    >
       <input type="hidden" name="week_start" value={week} />
-      <fieldset className="paper">
+      <fieldset className="paper" disabled={locked}>
         <legend className="sheet-name">Workouts</legend>
         {loggedWorkouts != null ? <p>{checkinWorkoutLine(loggedWorkouts)}</p> : null}
         <p>How many sessions did you get in this week?</p>
@@ -89,7 +107,7 @@ export function CheckInForm({
         const goal = goals.find((item) => item.category === area.category);
         const answer = answers[area.category] ?? null;
         return (
-          <fieldset key={area.category} className="paper">
+          <fieldset key={area.category} className="paper" disabled={locked}>
             <legend className="sheet-name">{area.label}</legend>
             {goal ? (
               <>
@@ -128,16 +146,16 @@ export function CheckInForm({
       </p>
       <details className="border border-bronze p-3">
         <summary>Anything else?</summary>
-        <div className="mt-3 flex flex-col gap-3">
+        <fieldset className="mt-3 flex flex-col gap-3" disabled={locked}>
           <label>
             Note
             <textarea name="note" />
           </label>
           <Choice name="injury_sub">Injury or at-home substitution</Choice>
-        </div>
+        </fieldset>
       </details>
-      <button className="primary" disabled={pending || !ready} type="submit">
-        {pending ? "Saving" : "File your check-in"}
+      <button className="primary" disabled={locked || !ready} type="submit" aria-busy={pending}>
+        {pending ? "Saving" : filed ? "Filed" : "File your check-in"}
       </button>
       {state && "error" in state ? <p role="alert">{state.error}</p> : null}
       {state && "ok" in state ? <p role="status">{state.note ?? "Filed. Thank you."}</p> : null}

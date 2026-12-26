@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { actionClient, dbError } from "@/lib/action-client";
 import { scheduleDiscordProgress } from "@/lib/notify/discord-progress";
+import { weeklyCheckinAnswersFromForm, weeklyCheckinUnchanged } from "@/lib/rules/checkin-discord";
 import { weeksShowedUpLabel } from "@/lib/rules/showed-up";
 import { checkinWeekToFile } from "@/lib/rules/checkin-week";
 import type { ActionResult } from "@/lib/types";
@@ -21,9 +22,20 @@ export async function submitCheckin(formData: FormData): Promise<ActionResult> {
   const { data: today } = await supabase.rpc("company_today");
   const companyDay = typeof today === "string" && /^\d{4}-\d{2}-\d{2}/.test(today) ? today.slice(0, 10) : checkinWeekToFile(new Date().toISOString().slice(0, 10));
   const week = checkinWeekToFile(companyDay);
+  const answers = weeklyCheckinAnswersFromForm(formData);
+  const { data: character } = await supabase.from("characters").select("id").eq("user_id", user.id).maybeSingle();
+  const { data: existingCheckin } = character?.id
+    ? await supabase
+        .from("weekly_checkins")
+        .select("workouts, wis, int_mark, cha, wis_na, int_na, cha_na, note, injury_sub, bonus_count, bonus_activities")
+        .eq("character_id", character.id)
+        .eq("week_start", week)
+        .maybeSingle()
+    : { data: null };
+  const unchangedResubmit = weeklyCheckinUnchanged(existingCheckin, answers);
   const { error: rpcError } = await supabase.rpc("submit_weekly_checkin", {
     p_week_start: week,
-    p_workouts: Number(formData.get("workouts") ?? 0),
+    p_workouts: answers.workouts,
     p_bonus_count: 0,
     p_bonus_activities: "",
     p_wis: formData.get("wis") === "on",
@@ -37,8 +49,7 @@ export async function submitCheckin(formData: FormData): Promise<ActionResult> {
   });
   const message = dbError(rpcError);
   if (message) return { error: message };
-  await scheduleDiscordProgress(supabase, { kind: "checkin" });
-  const { data: character } = await supabase.from("characters").select("id").eq("user_id", user.id).maybeSingle();
+  if (!unchangedResubmit) await scheduleDiscordProgress(supabase, { kind: "checkin" });
   const [statusResult, weeksResult] = await Promise.all([
     supabase.rpc("squad_checkin_status"),
     character?.id ? supabase.rpc("weeks_showed_up", { p_character_id: character.id }) : Promise.resolve({ data: null }),

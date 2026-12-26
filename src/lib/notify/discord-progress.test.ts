@@ -20,6 +20,8 @@ import {
   notifyDiscordProgress,
   parseSquadChannelsJson,
   postDiscordProgress,
+  recentIdenticalBotMessage,
+  resetDiscordProgressMemory,
   resolveSquadChannelId,
   scheduleDiscordProgress,
   upsertMonthlyScoreboard,
@@ -170,19 +172,29 @@ function jsonResponse(status: number, payload: unknown = {}) {
 function discordFetch(options?: {
   pins?: unknown;
   pinStatus?: number;
+  pinsStatus?: number;
   postId?: string;
   squadStatus?: number;
+  messages?: unknown;
+  messagesStatus?: number;
+  patchStatus?: number;
+  patchBody?: unknown;
 }) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const method = String(init?.method ?? "GET").toUpperCase();
     const href = String(input);
-    if (href.endsWith("/pins") && method === "GET") {
-      return jsonResponse(200, options?.pins ?? []);
+    if (method === "GET" && (href.endsWith("/messages/pins") || href.endsWith("/pins"))) {
+      return jsonResponse(options?.pinsStatus ?? 200, options?.pins ?? []);
+    }
+    if (method === "GET" && href.includes("/messages")) {
+      return jsonResponse(options?.messagesStatus ?? 200, options?.messages ?? []);
     }
     if (href.includes("/pins/") && method === "PUT") {
       return jsonResponse(options?.pinStatus ?? 204);
     }
-    if (method === "PATCH") return jsonResponse(200, { id: SCOREBOARD_MESSAGE_ID });
+    if (method === "PATCH") {
+      return jsonResponse(options?.patchStatus ?? 200, options?.patchBody ?? { id: SCOREBOARD_MESSAGE_ID });
+    }
     if (method === "POST" && href.includes("/messages")) {
       if (options?.squadStatus && Object.values(SQUAD_CHANNELS).some((id) => href.includes(id))) {
         return jsonResponse(options.squadStatus);
@@ -356,11 +368,13 @@ describe("discord progress loading", () => {
 
 describe("discord progress posting", () => {
   beforeEach(() => {
+    resetDiscordProgressMemory();
     vi.spyOn(console, "info").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   afterEach(() => {
+    resetDiscordProgressMemory();
     vi.mocked(console.info).mockRestore();
     vi.mocked(console.error).mockRestore();
     vi.unstubAllGlobals();
@@ -431,7 +445,9 @@ describe("discord progress posting", () => {
     const client = fakeClient(SNAPSHOT);
     await notifyDiscordProgress(client, "user-1", { kind: "workout", type: "strength" }, DUAL_ENV, fetchImpl);
     const calls = recordedCalls(fetchImpl);
-    const squadPost = calls.find((call) => call.url.includes(SQUAD_CHANNELS["cold-cut-crew"]));
+    const squadPost = calls.find(
+      (call) => call.method === "POST" && call.url.includes(SQUAD_CHANNELS["cold-cut-crew"]),
+    );
     const monthly = monthlyCalls(calls);
     expect(squadPost).toBeTruthy();
     expect(squadPost?.url).toBe(`https://discord.com/api/v10/channels/${SQUAD_CHANNELS["cold-cut-crew"]}/messages`);
@@ -443,12 +459,13 @@ describe("discord progress posting", () => {
     expect(squadPost?.body?.content?.split("\n").length).toBeLessThanOrEqual(2);
     expect(squadPost?.body?.content).not.toContain("Supply run");
     expect(monthly.some((call) => call.method === "GET" && call.url.endsWith("/pins"))).toBe(true);
+    expect(monthly.some((call) => call.method === "GET" && call.url.includes("/messages?limit=25"))).toBe(true);
     const scoreboardPost = monthly.find((call) => call.method === "POST" && call.url.endsWith("/messages"));
     expect(scoreboardPost?.body?.embeds?.[0]?.title).toBe("Monthly Challenges Scoreboard");
     expect(embedText(scoreboardPost?.body ?? null)).toContain(renderProgressBar(12, 40, "reps"));
     expect(embedText(scoreboardPost?.body ?? null)).toContain(renderProgressBar(80, 200, "crates"));
     expect(embedText(scoreboardPost?.body ?? null)).toContain("Mira Greenmantle (CCC) logged a strength workout");
-    expect(monthly.some((call) => call.method === "PUT" && call.url.endsWith("/pins/msg-1"))).toBe(true);
+    expect(monthly.some((call) => call.method === "PUT" && call.url.includes("/pins/msg-1"))).toBe(true);
     expectUnpingedBodies(calls);
     expect(calls.every((call) => call.init.signal instanceof AbortSignal)).toBe(true);
   });
@@ -467,6 +484,7 @@ describe("discord progress posting", () => {
     await notifyDiscordProgress(client, "user-1", { kind: "workout", type: "strength" }, DUAL_ENV, fetchImpl);
     const monthly = monthlyCalls(recordedCalls(fetchImpl));
     expect(monthly.some((call) => call.method === "GET" && call.url.endsWith("/pins"))).toBe(true);
+    expect(monthly.some((call) => call.method === "GET" && call.url.includes("/messages?limit=25"))).toBe(false);
     const patch = monthly.find((call) => call.method === "PATCH");
     expect(patch?.url).toBe(
       `https://discord.com/api/v10/channels/${MONTHLY_CHANNEL_ID}/messages/${SCOREBOARD_MESSAGE_ID}`,
@@ -500,11 +518,211 @@ describe("discord progress posting", () => {
     );
     const calls = recordedCalls(fetchImpl);
     expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
-      `GET https://discord.com/api/v10/channels/${MONTHLY_CHANNEL_ID}/pins`,
+      `GET https://discord.com/api/v10/channels/${MONTHLY_CHANNEL_ID}/messages/pins`,
+      `GET https://discord.com/api/v10/channels/${MONTHLY_CHANNEL_ID}/messages?limit=25`,
       `POST https://discord.com/api/v10/channels/${MONTHLY_CHANNEL_ID}/messages`,
-      `PUT https://discord.com/api/v10/channels/${MONTHLY_CHANNEL_ID}/pins/fresh-scoreboard`,
+      `PUT https://discord.com/api/v10/channels/${MONTHLY_CHANNEL_ID}/messages/pins/fresh-scoreboard`,
     ]);
-    expect(calls[1]?.body?.allowed_mentions).toEqual({ parse: [] });
+    expect(calls[2]?.body?.allowed_mentions).toEqual({ parse: [] });
+  });
+
+  it("falls back to the legacy pins route when the current pins lookup fails", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const method = String(init?.method ?? "GET").toUpperCase();
+      const href = String(input);
+      if (method === "GET" && href.endsWith("/messages/pins")) return jsonResponse(404, { message: "Unknown Channel" });
+      if (method === "GET" && href.endsWith("/pins")) {
+        return jsonResponse(200, [
+          {
+            id: SCOREBOARD_MESSAGE_ID,
+            author: { bot: true },
+            embeds: [{ title: "Monthly Challenges Scoreboard" }],
+          },
+        ]);
+      }
+      if (method === "PATCH") return jsonResponse(200, { id: SCOREBOARD_MESSAGE_ID });
+      return jsonResponse(200, {});
+    }) as unknown as typeof fetch;
+    await upsertMonthlyScoreboard(
+      {
+        title: "Monthly Challenges Scoreboard",
+        description: "Shared progress.",
+        color: 1,
+        fields: [{ name: "Latest action", value: "Mira logged a workout" }],
+      },
+      { token: "test-bot-token", channelId: MONTHLY_CHANNEL_ID },
+      fetchImpl,
+    );
+    const calls = recordedCalls(fetchImpl);
+    expect(calls.some((call) => call.method === "GET" && call.url.endsWith("/pins") && !call.url.includes("/messages/pins"))).toBe(
+      true,
+    );
+    expect(calls.some((call) => call.method === "PATCH")).toBe(true);
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
+  it("finds an unpinned scoreboard in recent channel messages, patches it, and pins it", async () => {
+    const fetchImpl = discordFetch({
+      pins: [],
+      messages: [
+        {
+          id: SCOREBOARD_MESSAGE_ID,
+          author: { bot: true },
+          embeds: [{ title: "Monthly Challenges Scoreboard", footer: { text: "emc-monthly-scoreboard" } }],
+        },
+      ],
+    });
+    await upsertMonthlyScoreboard(
+      {
+        title: "Monthly Challenges Scoreboard",
+        description: "Shared progress.",
+        color: 1,
+        fields: [{ name: "Latest action", value: "Mira logged a workout" }],
+      },
+      { token: "test-bot-token", channelId: MONTHLY_CHANNEL_ID },
+      fetchImpl,
+    );
+    const calls = recordedCalls(fetchImpl);
+    expect(calls.some((call) => call.method === "GET" && call.url.includes("/messages?limit=25"))).toBe(true);
+    const patch = calls.find((call) => call.method === "PATCH");
+    expect(patch?.url).toBe(
+      `https://discord.com/api/v10/channels/${MONTHLY_CHANNEL_ID}/messages/${SCOREBOARD_MESSAGE_ID}`,
+    );
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+    expect(calls.some((call) => call.method === "PUT" && call.url.includes(`/pins/${SCOREBOARD_MESSAGE_ID}`))).toBe(true);
+  });
+
+  it("matches a previous-version scoreboard by footer marker or legacy title text", async () => {
+    const footerOnly = discordFetch({
+      pins: [],
+      messages: [
+        {
+          id: "legacy-footer",
+          author: { bot: true },
+          embeds: [{ title: "Company board", footer: { text: "emc-monthly-scoreboard" } }],
+        },
+      ],
+    });
+    await upsertMonthlyScoreboard(
+      {
+        title: "Monthly Challenges Scoreboard",
+        description: "Shared progress.",
+        color: 1,
+        fields: [],
+      },
+      { token: "test-bot-token", channelId: MONTHLY_CHANNEL_ID },
+      footerOnly,
+    );
+    expect(recordedCalls(footerOnly).some((call) => call.method === "PATCH" && call.url.endsWith("/legacy-footer"))).toBe(
+      true,
+    );
+    expect(recordedCalls(footerOnly).some((call) => call.method === "POST")).toBe(false);
+
+    const legacyText = discordFetch({
+      pins: [],
+      messages: [
+        {
+          id: "legacy-text",
+          author: { bot: true },
+          content: "Monthly Challenges Scoreboard\nShared company and squad progress.",
+        },
+      ],
+    });
+    await upsertMonthlyScoreboard(
+      {
+        title: "Monthly Challenges Scoreboard",
+        description: "Shared progress.",
+        color: 1,
+        fields: [],
+      },
+      { token: "test-bot-token", channelId: MONTHLY_CHANNEL_ID },
+      legacyText,
+    );
+    expect(recordedCalls(legacyText).some((call) => call.method === "PATCH" && call.url.endsWith("/legacy-text"))).toBe(true);
+    expect(recordedCalls(legacyText).some((call) => call.method === "POST")).toBe(false);
+  });
+
+  it("falls back to recent messages when the pins lookup fails", async () => {
+    const fetchImpl = discordFetch({
+      pinsStatus: 403,
+      messages: [
+        {
+          id: SCOREBOARD_MESSAGE_ID,
+          author: { bot: true },
+          embeds: [{ title: "Monthly Challenges Scoreboard" }],
+        },
+      ],
+    });
+    await upsertMonthlyScoreboard(
+      {
+        title: "Monthly Challenges Scoreboard",
+        description: "Shared progress.",
+        color: 1,
+        fields: [{ name: "Latest action", value: "Mira logged a workout" }],
+      },
+      { token: "test-bot-token", channelId: MONTHLY_CHANNEL_ID },
+      fetchImpl,
+    );
+    const calls = recordedCalls(fetchImpl);
+    expect(calls.some((call) => call.method === "GET" && call.url.includes("/messages?limit=25"))).toBe(true);
+    expect(calls.some((call) => call.method === "PATCH")).toBe(true);
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
+  it("does not post a duplicate scoreboard when PATCH fails with a transient error", async () => {
+    const fetchImpl = discordFetch({
+      pins: [
+        {
+          id: SCOREBOARD_MESSAGE_ID,
+          author: { bot: true },
+          embeds: [{ title: "Monthly Challenges Scoreboard" }],
+        },
+      ],
+      patchStatus: 429,
+    });
+    await upsertMonthlyScoreboard(
+      {
+        title: "Monthly Challenges Scoreboard",
+        description: "Shared progress.",
+        color: 1,
+        fields: [{ name: "Latest action", value: "Mira logged a workout" }],
+      },
+      { token: "test-bot-token", channelId: MONTHLY_CHANNEL_ID },
+      fetchImpl,
+    );
+    const calls = recordedCalls(fetchImpl);
+    expect(calls.some((call) => call.method === "PATCH")).toBe(true);
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+    expect(console.error).toHaveBeenCalledWith(JSON.stringify({ status: "failed", code: 429 }));
+  });
+
+  it("posts a new scoreboard only when PATCH returns 404 Unknown Message", async () => {
+    const fetchImpl = discordFetch({
+      pins: [
+        {
+          id: SCOREBOARD_MESSAGE_ID,
+          author: { bot: true },
+          embeds: [{ title: "Monthly Challenges Scoreboard" }],
+        },
+      ],
+      patchStatus: 404,
+      patchBody: { message: "Unknown Message", code: 10008 },
+      postId: "replacement-scoreboard",
+    });
+    await upsertMonthlyScoreboard(
+      {
+        title: "Monthly Challenges Scoreboard",
+        description: "Shared progress.",
+        color: 1,
+        fields: [{ name: "Latest action", value: "Mira logged a workout" }],
+      },
+      { token: "test-bot-token", channelId: MONTHLY_CHANNEL_ID },
+      fetchImpl,
+    );
+    const calls = recordedCalls(fetchImpl);
+    expect(calls.some((call) => call.method === "PATCH")).toBe(true);
+    expect(calls.some((call) => call.method === "POST" && call.url.endsWith("/messages"))).toBe(true);
+    expect(calls.some((call) => call.method === "PUT" && call.url.includes("/pins/replacement-scoreboard"))).toBe(true);
   });
 
   it("does not throw when pinning the scoreboard returns 403", async () => {
@@ -523,7 +741,7 @@ describe("discord progress posting", () => {
     ).resolves.toBeUndefined();
     const calls = recordedCalls(fetchImpl);
     expect(calls.some((call) => call.method === "POST")).toBe(true);
-    expect(calls.some((call) => call.method === "PUT" && call.url.endsWith("/pins/unpinned-scoreboard"))).toBe(true);
+    expect(calls.some((call) => call.method === "PUT" && call.url.includes("/pins/unpinned-scoreboard"))).toBe(true);
     expect(console.error).toHaveBeenCalledWith(JSON.stringify({ status: "failed", code: 403 }));
   });
 
@@ -532,10 +750,52 @@ describe("discord progress posting", () => {
     const client = fakeClient(SNAPSHOT);
     await notifyDiscordProgress(client, "user-1", { kind: "lifting" }, DUAL_ENV, fetchImpl);
     await notifyDiscordProgress(client, "user-1", { kind: "checkin" }, DUAL_ENV, fetchImpl);
-    const posts = recordedCalls(fetchImpl).filter((call) => call.url.includes(SQUAD_CHANNELS["cold-cut-crew"]));
+    const posts = recordedCalls(fetchImpl).filter(
+      (call) => call.method === "POST" && call.url.includes(SQUAD_CHANNELS["cold-cut-crew"]),
+    );
     expect(posts).toHaveLength(2);
     expect(posts.some((post) => post.body?.content?.includes("logged a lifting session"))).toBe(true);
     expect(posts.some((post) => post.body?.content?.includes("filed a weekly check-in"))).toBe(true);
+  });
+
+  it("does not post a second training-log message or scoreboard update for an identical recent check-in", async () => {
+    const content = formatSquadWorkoutReport({
+      characterName: "Mira Greenmantle",
+      logged: "filed a weekly check-in",
+      weekWorkouts: 3,
+      squadChallenges: [{ id: "obj-1", title: "Hold the gate", current: 12, target: 40, unit: "reps" }],
+    });
+    const fetchImpl = discordFetch({
+      messages: [
+        {
+          id: "already-posted",
+          author: { bot: true },
+          content,
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    });
+    await notifyDiscordProgress(fakeClient(SNAPSHOT), "user-1", { kind: "checkin" }, DUAL_ENV, fetchImpl);
+    const calls = recordedCalls(fetchImpl);
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+    expect(calls.some((call) => call.method === "PATCH")).toBe(false);
+    expect(console.error).toHaveBeenCalledWith(JSON.stringify({ status: "skipped", code: "duplicate" }));
+  });
+
+  it("treats an identical bot training-log line from the last few minutes as a duplicate", () => {
+    const content = "Mira Greenmantle · filed a weekly check-in · 3 workouts this week";
+    expect(
+      recentIdenticalBotMessage(
+        [{ author: { bot: true }, content, timestamp: new Date().toISOString() }],
+        content,
+      ),
+    ).toBe(true);
+    expect(
+      recentIdenticalBotMessage(
+        [{ author: { bot: true }, content, timestamp: new Date(Date.now() - 10 * 60 * 1000).toISOString() }],
+        content,
+      ),
+    ).toBe(false);
   });
 
   it("posts objective progress only to the monthly challenge channel", async () => {
@@ -868,6 +1128,7 @@ describe("discord progress wiring", () => {
     expect(activity).toContain('kind: "objective"');
     expect(journal).toContain('kind: "lifting"');
     expect(campaign).toContain('kind: "checkin"');
+    expect(campaign).toContain("weeklyCheckinUnchanged");
     expect(activity).not.toMatch(/scheduleDiscordProgress\([^)]*notes/);
     expect(journal).not.toMatch(/scheduleDiscordProgress\([^)]*notes/);
   });
