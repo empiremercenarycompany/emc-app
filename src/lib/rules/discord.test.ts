@@ -102,6 +102,7 @@ describe("monthly scoreboard embed", () => {
     expect(embed.fields[0]?.value).toContain("██████░░░░ 60% (12/20 workouts)");
     expect(embed.fields[1]?.value).toContain("Keep the Scholar Breathing");
     expect(embed.fields[2]?.value).toBe("Draven (RBM) logged a workout");
+    expect(embed.footer?.text).toBe("emc-monthly-scoreboard");
     expect(JSON.stringify(embed)).not.toMatch(/behind|rank|leader/i);
   });
 

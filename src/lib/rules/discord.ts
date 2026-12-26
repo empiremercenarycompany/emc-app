@@ -37,6 +37,9 @@ export type DiscordChallengeLine = {
 
 export const MONTHLY_SCOREBOARD_TITLE = "Monthly Challenges Scoreboard";
 
+/** Stable footer so later edits still find a scoreboard posted by this app. */
+export const MONTHLY_SCOREBOARD_MARKER = "emc-monthly-scoreboard";
+
 export type DiscordEmbedField = {
   name: string;
   value: string;
@@ -48,6 +51,7 @@ export type DiscordScoreboardEmbed = {
   description: string;
   color: number;
   fields: DiscordEmbedField[];
+  footer?: { text: string };
 };
 
 export type DiscordProgressPost = {
@@ -239,6 +243,7 @@ export function formatMonthlyScoreboardEmbed(input: DiscordMonthlyChallengeTotal
         ),
       },
     ],
+    footer: { text: MONTHLY_SCOREBOARD_MARKER },
   };
 }
 
