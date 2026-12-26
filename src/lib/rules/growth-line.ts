@@ -14,11 +14,17 @@ export function poolLabel(pool: string | null | undefined): string {
 }
 
 /** One honest line after a log. No red text. */
+export function backfillWindowLine(days: number): string {
+  const window = Math.max(0, Math.floor(days));
+  return `A log can earn Growth if its date is within the last ${window} days. Older logs still save, and your coach can see them.`;
+}
+
 export function growthLogLine(input: {
   outcome?: string | null;
   delta?: number | null;
   pool?: string | null;
   status?: string | null;
+  windowDays?: number | null;
 }): string {
   const outcome = input.outcome || (input.status === "pending" ? "pending" : input.status === "awarded" ? "awarded" : "");
   const label = poolLabel(input.pool);
@@ -31,6 +37,10 @@ export function growthLogLine(input: {
   }
   if (outcome === "before_launch" || outcome === "closed") {
     return "Logged. Growth starts January 1.";
+  }
+  if (outcome === "window") {
+    const days = input.windowDays && input.windowDays > 0 ? Math.floor(input.windowDays) : 14;
+    return `Logged. This date is outside the ${days}-day Growth window, so it does not earn Growth. ${backfillWindowLine(days)}`;
   }
   return "Logged. Your coach can see it.";
 }

@@ -90,6 +90,7 @@ export function buildQuickActions(input: QuickActionInput): QuickActionGroup[] {
         text: mystic
           ? "Bonus action: Disengage. Spend 1 Focus Point: Disengage and Dodge, then Drunken Technique gives +10 feet of Speed until the end of your turn and one unarmed strike as part of that bonus action."
           : "Bonus action: Disengage. Spend 1 Focus Point: Disengage and Dodge.",
+        badge: mystic ? "Homebrew" : undefined,
       });
       bonus.push({
         id: "step_of_the_wind",
@@ -138,6 +139,7 @@ export function buildQuickActions(input: QuickActionInput): QuickActionGroup[] {
         id: "wails",
         name: "Wails from the Grave",
         text: `After Sneak Attack damage, a second creature within 30 feet takes ${wailsDice(level)}d6 necrotic damage. Uses equal your Dexterity modifier (minimum 1).`,
+        badge: "Homebrew",
       });
       free.push({
         id: "whispers",
@@ -183,7 +185,7 @@ export function buildQuickActions(input: QuickActionInput): QuickActionGroup[] {
         text: input.lightningArmor
           ? `Galvanic Heart and Armor of Lightning Resistance. Incoming lightning is resisted, then reduced by ${extra}d6.`
           : "Galvanic Heart. You have resistance to lightning damage.",
-        badge: "Lightning resistance",
+        badge: "Homebrew",
       });
     }
     if (isStormGiant(input.species, input.speciesOption, input.traits)) {

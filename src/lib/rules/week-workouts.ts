@@ -28,8 +28,10 @@ export function workoutCountLine(count: number): string {
 }
 
 export function checkinWorkoutLine(count: number): string {
-  if (count <= 0) return "No workouts logged this week yet. Record one in Train, or pick the count that matches.";
-  return `${workoutCountLine(count)} Friday check-in uses this count.`;
+  if (count <= 0) {
+    return "No workouts logged this week yet. Record work in Train first. This Friday check-in uses that same weekly count, so you do not enter the workouts twice.";
+  }
+  return `${workoutCountLine(count)} This Friday check-in uses that same weekly count. You do not enter the workouts again.`;
 }
 
 export function loggedCheckinMark(count: number): 0 | 1 | 2 {

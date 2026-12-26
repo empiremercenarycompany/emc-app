@@ -4,7 +4,7 @@ import { useState } from "react";
 import { GAMING_SETS, TOOL_LABELS } from "@/lib/rules/backgrounds";
 import { FIGHTING_STYLES } from "@/lib/rules/feat-rules";
 import { FIGHTER_KITS, packageById, soldierKits } from "@/lib/rules/equipment-kits";
-import { rechargeCounters, refundUse, restorePool, spendUse } from "@/lib/rules/feature-uses";
+import { rechargeCounters, refundUse, restorePool, spendAmount, spendUse } from "@/lib/rules/feature-uses";
 import { formatModifier } from "@/lib/rules/modifiers";
 import { FIGHTER_SKILL_IDS, STANDARD_LANGUAGES, takeTwo } from "@/lib/rules/origin-picks";
 import type { PlayState } from "@/lib/rules/play-state";
@@ -327,7 +327,7 @@ export function QuickActions({ math, onPlay }: { math: CombatSheet; onPlay: (pla
                     {math.raging ? "End Rage" : "Enter Rage"}
                   </button>
                 ) : null}
-                {item.id === "flurry" || item.id === "patient_defense" || item.id === "step_of_the_wind" ? (
+                {item.id === "flurry" ? (
                   <button
                     type="button"
                     className="secondary"
@@ -339,6 +339,24 @@ export function QuickActions({ math, onPlay }: { math: CombatSheet; onPlay: (pla
                   >
                     Spend 1 Focus
                   </button>
+                ) : null}
+                {item.id === "patient_defense" || item.id === "step_of_the_wind" ? (
+                  <div className="pip-row">
+                    <button type="button" className="secondary">
+                      {item.id === "patient_defense" ? "Disengage, no Focus" : "Dash, no Focus"}
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={(math.counters.find((row) => row.id === "focus_points")?.remaining ?? 0) < 1}
+                      onClick={() => {
+                        const next = spendUse(play.featureUses, math.counters, "focus_points");
+                        if (next) onPlay(patchPlay(play, { featureUses: next }));
+                      }}
+                    >
+                      {item.id === "patient_defense" ? "Disengage and Dodge, spend 1 Focus" : "Disengage and Dash, spend 1 Focus"}
+                    </button>
+                  </div>
                 ) : null}
                 {item.id === "deflect_attacks" ? (
                   <button
@@ -471,6 +489,19 @@ function FeatureCounters({ math, onPlay }: { math: CombatSheet; onPlay: (play: P
                     Deflect Redirect
                   </button>
                 </>
+              ) : null}
+              {row.id === "lay_on_hands" ? (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={row.remaining < 5}
+                  onClick={() => {
+                    const next = spendAmount(play.featureUses, math.counters, "lay_on_hands", 5);
+                    if (next) onPlay(patchPlay(play, { featureUses: next }));
+                  }}
+                >
+                  Spend 5, end poisoned
+                </button>
               ) : null}
               {row.spends ? (
                 <button
@@ -752,9 +783,13 @@ export function StoryCombat({
           <ul className="feature-list">
             {math.features.map((feature) => (
               <li key={`${feature.source}-${feature.level}-${feature.name}`}>
-                <h3>{feature.name}</h3>
+                <h3>
+                  {feature.name}
+                  {math.subclassHomebrew && feature.source === math.subclassName ? <span className="trained-pill">Homebrew</span> : null}
+                </h3>
                 <p className="sheet-note">
                   {feature.source} · level {feature.level}
+                  {math.subclassHomebrew && feature.source === math.subclassName ? " · Homebrew, not SRD 5.2" : ""}
                 </p>
                 <p>{feature.text}</p>
               </li>

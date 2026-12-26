@@ -11,6 +11,7 @@ import { createSession } from "@/lib/actions/staff";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { embeddedTitle, postedSessionLine } from "@/lib/rules/adventures";
 import { createClient } from "@/lib/supabase/server";
+import { filterMissionsForSquad, MANUAL_PROGRESS_GUARD } from "@/lib/rules/missions";
 import { isStaff } from "@/lib/types";
 
 export default async function MissionsPage() {
@@ -33,7 +34,7 @@ export default async function MissionsPage() {
     }
     return query.limit(8).then((result) => result.data);
   };
-  const [missions, sessions, squads, people] = await Promise.all([
+  const [missionRows, sessions, squads, people] = await Promise.all([
     supabase && viewer.guildId
       ? supabase
           .from("missions")
@@ -55,12 +56,16 @@ export default async function MissionsPage() {
           .then((result) => result.data)
       : Promise.resolve([]),
   ]);
+  const missions = filterMissionsForSquad(missionRows ?? [], {
+    staff: isStaff(viewer.role),
+    playerSquadId: viewer.character?.squad_id ?? null,
+  });
 
   return (
     <Page tour="missions" title="Missions" lede="Contracts, barracks challenges, and table check-in.">
       {setup ? <Notice>{setup}</Notice> : null}
       {!viewer.userId ? <SignInPrompt /> : null}
-      {(missions ?? []).length === 0 ? (
+      {missions.length === 0 ? (
         <EmptyState
           title="No active missions."
           action={
@@ -72,7 +77,7 @@ export default async function MissionsPage() {
           <p>A posted contract shows up here.</p>
         </EmptyState>
       ) : null}
-      {(missions ?? []).map((mission) => (
+      {missions.map((mission) => (
         <Panel key={mission.id} title={mission.title}>
           <p className="text-mute">{mission.type}</p>
           {mission.description ? <p>{mission.description}</p> : null}
@@ -99,8 +104,9 @@ export default async function MissionsPage() {
                   {objective.target_value != null ? ` / ${objective.target_value}` : ""} {objective.unit ?? ""}
                 </p>
                 {viewer.character ? (
-                  <ResultForm action={logObjective} submit="Add progress">
+                  <ResultForm action={logObjective} submit="Add progress" confirmStep>
                     <input type="hidden" name="objective_id" value={objective.id} />
+                    <p className="text-sm text-mute">{MANUAL_PROGRESS_GUARD}</p>
                     <label>
                       Amount
                       <input name="amount" inputMode="numeric" defaultValue="1" aria-label="Amount" />

@@ -9,6 +9,8 @@ describe("growth line", () => {
     expect(growthLogLine({ outcome: "capped", pool: "physical" })).toContain("full for this week");
     expect(growthLogLine({ outcome: "before_launch" })).toBe("Logged. Growth starts January 1.");
     expect(growthLogLine({ outcome: "not_cohort" })).toBe("Logged. Your coach can see it.");
+    expect(growthLogLine({ outcome: "window", windowDays: 14 })).toContain("14-day Growth window");
+    expect(growthLogLine({ outcome: "window", windowDays: 14 })).toContain("within the last 14 days");
     expect(growthLogLine({ outcome: "awarded", delta: 1, pool: "physical" })).not.toMatch(/failed|points/i);
   });
 
