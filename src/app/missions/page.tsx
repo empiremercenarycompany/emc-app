@@ -17,44 +17,44 @@ export default async function MissionsPage() {
   const viewer = await loadViewer();
   const setup = setupMessage(viewer);
   const supabase = await createClient();
-  const missions =
+  const sessionsQuery = () => {
+    if (!supabase || !viewer.guildId) return Promise.resolve([]);
+    let query = supabase
+      .from("sessions")
+      .select("id, title, session_date, scheduled_at, squad_id, adventures(title)")
+      .eq("guild_id", viewer.guildId);
+    if (!isStaff(viewer.role)) {
+      const squadId = viewer.character?.squad_id;
+      query = squadId ? query.or(`squad_id.eq.${squadId},squad_id.is.null`) : query.is("squad_id", null);
+      if (viewer.today) query = query.gte("session_date", viewer.today);
+      query = query.order("session_date", { ascending: true });
+    } else {
+      query = query.order("scheduled_at", { ascending: false });
+    }
+    return query.limit(8).then((result) => result.data);
+  };
+  const [missions, sessions, squads, people] = await Promise.all([
     supabase && viewer.guildId
-      ? (
-          await supabase
-            .from("missions")
-            .select("id, squad_id, title, description, type, status, objectives(id, title, current_value, target_value, unit)")
-            .eq("guild_id", viewer.guildId)
-            .eq("status", "active")
-        ).data
-      : [];
-  const sessions =
-    supabase && viewer.guildId
-      ? await (async () => {
-          let query = supabase
-            .from("sessions")
-            .select("id, title, session_date, scheduled_at, squad_id, adventures(title)")
-            .eq("guild_id", viewer.guildId);
-          if (!isStaff(viewer.role)) {
-            const squadId = viewer.character?.squad_id;
-            query = squadId
-              ? query.or(`squad_id.eq.${squadId},squad_id.is.null`)
-              : query.is("squad_id", null);
-            if (viewer.today) query = query.gte("session_date", viewer.today);
-            query = query.order("session_date", { ascending: true });
-          } else {
-            query = query.order("scheduled_at", { ascending: false });
-          }
-          return (await query.limit(8)).data;
-        })()
-      : [];
-  const squads =
+      ? supabase
+          .from("missions")
+          .select("id, squad_id, title, description, type, status, objectives(id, title, current_value, target_value, unit)")
+          .eq("guild_id", viewer.guildId)
+          .eq("status", "active")
+          .then((result) => result.data)
+      : Promise.resolve([]),
+    sessionsQuery(),
     supabase && viewer.guildId && isStaff(viewer.role)
-      ? (await supabase.from("squads").select("id, name").eq("guild_id", viewer.guildId)).data
-      : [];
-  const people =
+      ? supabase.from("squads").select("id, name").eq("guild_id", viewer.guildId).then((result) => result.data)
+      : Promise.resolve([]),
     supabase && viewer.guildId && viewer.role === "dm"
-      ? (await supabase.from("characters").select("id, name").eq("guild_id", viewer.guildId).is("archived_at", null)).data
-      : [];
+      ? supabase
+          .from("characters")
+          .select("id, name")
+          .eq("guild_id", viewer.guildId)
+          .is("archived_at", null)
+          .then((result) => result.data)
+      : Promise.resolve([]),
+  ]);
 
   return (
     <Page tour="missions" title="Missions" lede="Contracts, barracks challenges, and table check-in.">

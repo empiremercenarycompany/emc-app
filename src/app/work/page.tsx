@@ -17,37 +17,33 @@ export default async function WorkPage() {
   const setup = setupMessage(viewer);
   const supabase = await createClient();
   const tier = viewer.character?.inducted_at ? "inducted" : "recruit";
-  const drills =
+  const [drills, recent, slotRows] = await Promise.all([
     supabase && viewer.guildId
-      ? (
-          await supabase
-            .from("workout_library")
-            .select("id, title, attribute, tier, workout_versions(equipment)")
-            .eq("guild_id", viewer.guildId)
-            .eq("published", true)
-            .eq("tier", tier)
-        ).data
-      : [];
-  const recent =
+      ? supabase
+          .from("workout_library")
+          .select("id, title, attribute, tier, workout_versions(equipment)")
+          .eq("guild_id", viewer.guildId)
+          .eq("published", true)
+          .eq("tier", tier)
+          .then((result) => result.data)
+      : Promise.resolve([]),
     supabase && viewer.character
-      ? (
-          await supabase
-            .from("workout_logs")
-            .select("id, date, exercise, type, points_awarded, status, award_track")
-            .eq("character_id", viewer.character.id)
-            .order("date", { ascending: false })
-            .limit(12)
-        ).data
-      : [];
-  const slotRows =
+      ? supabase
+          .from("workout_logs")
+          .select("id, date, exercise, type, points_awarded, status, award_track")
+          .eq("character_id", viewer.character.id)
+          .order("date", { ascending: false })
+          .limit(12)
+          .then((result) => result.data)
+      : Promise.resolve([]),
     supabase && viewer.character
-      ? (
-          await supabase
-            .from("attribute_point_ledger")
-            .select("pool, sealed_at, points_awarded, reversed_at")
-            .eq("character_id", viewer.character.id)
-        ).data
-      : [];
+      ? supabase
+          .from("attribute_point_ledger")
+          .select("pool, sealed_at, points_awarded, reversed_at")
+          .eq("character_id", viewer.character.id)
+          .then((result) => result.data)
+      : Promise.resolve([]),
+  ]);
 
   return (
     <Page tour="work" title="Work" lede="Record what you did. Your coach seals Growth at Saturday's table." leading={<TrainNav />}>

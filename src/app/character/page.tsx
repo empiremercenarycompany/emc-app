@@ -11,6 +11,7 @@ import { saveBuildPlan } from "@/lib/actions/campaign";
 import { useBuff } from "@/lib/actions/muster";
 import { saveNotes, spendIncrease } from "@/lib/actions/character";
 import { setSubclass } from "@/lib/actions/staff";
+import { CHARACTER_SHEET_COLUMNS } from "@/lib/character-columns";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
 import { preInductionHp } from "@/lib/rules/checkin";
@@ -241,7 +242,7 @@ export default async function CharacterPage({
         ? (
             await recruitClient
               .from("characters")
-              .select("*")
+              .select(CHARACTER_SHEET_COLUMNS)
               .eq("id", recruitId)
               .eq("guild_id", viewer.guildId)
               .is("archived_at", null)
@@ -352,70 +353,115 @@ export default async function CharacterPage({
     );
   }
 
-  const character = viewer.character;
+  const viewerCharacter = viewer.character;
   const supabase = await createClient();
-  const audit = supabase
-    ? (
-        await supabase
+  const weekStart = currentWeekStart(viewer.today);
+  const [
+    sheetResult,
+    audit,
+    ledger,
+    earnedRows,
+    weeksUp,
+    recentDays,
+    impactResult,
+    mobilityResult,
+    buffs,
+    npcs,
+    goalMarkResult,
+    stepQuery,
+    grewUp,
+    portraitSrc,
+  ] = await Promise.all([
+    supabase
+      ? supabase.from("characters").select(CHARACTER_SHEET_COLUMNS).eq("id", viewerCharacter.id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase
+      ? supabase
           .from("progression_audit")
           .select("id, kind, from_value, to_value, reason, created_at")
-          .eq("character_id", character.id)
+          .eq("character_id", viewerCharacter.id)
           .order("created_at", { ascending: false })
           .limit(20)
-      ).data
-    : [];
-  const ledger = supabase
-    ? (
-        await supabase
+          .then((result) => result.data)
+      : Promise.resolve([]),
+    supabase
+      ? supabase
           .from("attribute_point_ledger")
           .select("id, source, points_awarded, pool, reason, status, created_at, sealed_at, reversed_at")
-          .eq("character_id", character.id)
+          .eq("character_id", viewerCharacter.id)
           .order("created_at", { ascending: false })
           .limit(30)
-      ).data
-    : [];
-  const earnedRows = supabase
-    ? (
-        await supabase
+          .then((result) => result.data)
+      : Promise.resolve([]),
+    supabase
+      ? supabase
           .from("attribute_point_ledger")
           .select("points_awarded")
-          .eq("character_id", character.id)
+          .eq("character_id", viewerCharacter.id)
           .gt("points_awarded", 0)
-      ).data
-    : [];
+          .then((result) => result.data)
+      : Promise.resolve([]),
+    supabase ? supabase.rpc("weeks_showed_up", { p_character_id: viewerCharacter.id }) : Promise.resolve({ data: null }),
+    viewerCharacter.inducted_at && supabase
+      ? supabase.rpc("recent_show_up_days", { p_character_id: viewerCharacter.id })
+      : Promise.resolve({ data: null }),
+    supabase
+      ? supabase.rpc("character_impact", { p_character_id: viewerCharacter.id }).then((result) => result.data)
+      : Promise.resolve(null),
+    supabase
+      ? supabase.rpc("build_mobility", { p_character_id: viewerCharacter.id }).then((result) => result.data)
+      : Promise.resolve(null),
+    supabase
+      ? supabase
+          .from("character_buffs")
+          .select("id, status, buff_id, buff_catalog(name, duration)")
+          .eq("character_id", viewerCharacter.id)
+          .eq("status", "active")
+          .then((result) => result.data)
+      : Promise.resolve([]),
+    supabase
+      ? supabase
+          .from("character_npcs")
+          .select("id, name, relationship, likeness, status, review_note")
+          .eq("character_id", viewerCharacter.id)
+          .order("created_at", { ascending: false })
+          .then((result) => result.data)
+      : Promise.resolve([]),
+    supabase && viewerCharacter.constitution_goal_id
+      ? supabase
+          .from("constitution_goal_weeks")
+          .select("week_start, option_id")
+          .eq("character_id", viewerCharacter.id)
+          .eq("week_start", weekStart)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase && viewerCharacter.level === 3
+      ? supabase
+          .from("goals")
+          .select("id", { count: "exact", head: true })
+          .eq("character_id", viewerCharacter.id)
+          .not("parent_id", "is", null)
+          .not("completed_at", "is", null)
+      : Promise.resolve(null),
+    supabase
+      ? supabase
+          .from("grew_up_requests")
+          .select("id, kind, option_id, note, status, requester_character_id, partner_character_id")
+          .or(`requester_character_id.eq.${viewerCharacter.id},partner_character_id.eq.${viewerCharacter.id}`)
+          .in("status", ["pending", "approved"])
+          .limit(1)
+          .then((result) => result.data)
+      : Promise.resolve([]),
+    supabase ? signedPortraitUrl(supabase, viewerCharacter.portrait_url) : Promise.resolve(null),
+  ]);
+  const character = ((sheetResult.data as CharacterRow | null) ?? viewerCharacter) as CharacterRow;
   const earned = (earnedRows ?? []).reduce((sum, row) => sum + Number(row.points_awarded), 0);
-  const weeksUp = supabase ? await supabase.rpc("weeks_showed_up", { p_character_id: character.id }) : { data: null };
-  const recentDays = character.inducted_at && supabase
-    ? await supabase.rpc("recent_show_up_days", { p_character_id: character.id })
-    : { data: null };
   const pace = allowanceFor(viewer.week, earned);
-  const impact = supabase ? (await supabase.rpc("character_impact", { p_character_id: character.id })).data : null;
-  const mobility = supabase
-    ? (await supabase.rpc("build_mobility", { p_character_id: character.id })).data
-    : null;
+  const impact = impactResult;
+  const mobility = mobilityResult;
   const provisional = Array.isArray(mobility?.provisional) ? mobility.provisional : [];
   const ready = Array.isArray(mobility?.ready) ? mobility.ready : [];
   const locked = Array.isArray(mobility?.locked) ? mobility.locked : [];
-  const buffs =
-    supabase
-      ? (
-          await supabase
-            .from("character_buffs")
-            .select("id, status, buff_id, buff_catalog(name, duration)")
-            .eq("character_id", character.id)
-            .eq("status", "active")
-        ).data
-      : [];
-  const npcs =
-    supabase
-      ? (
-          await supabase
-            .from("character_npcs")
-            .select("id, name, relationship, likeness, status, review_note")
-            .eq("character_id", character.id)
-            .order("created_at", { ascending: false })
-        ).data
-      : [];
   const increases = Array.isArray(impact?.affordable_increases) ? impact.affordable_increases : [];
   const scores = {
     strength: character.strength,
@@ -425,18 +471,7 @@ export default async function CharacterPage({
     wisdom: character.wisdom,
     charisma: character.charisma,
   };
-  const weekStart = currentWeekStart(viewer.today);
-  const goalMark =
-    supabase && character.constitution_goal_id
-      ? (
-          await supabase
-            .from("constitution_goal_weeks")
-            .select("week_start, option_id")
-            .eq("character_id", character.id)
-            .eq("week_start", weekStart)
-            .maybeSingle()
-        ).data
-      : null;
+  const goalMark = goalMarkResult.data;
   const goalChoice = constitutionGoalOption(character.constitution_goal_id);
   const initiative = constitutionInitiative({
     dexModifier: 0,
@@ -452,27 +487,6 @@ export default async function CharacterPage({
     }),
     condition: goalChoice?.condition ?? null,
   });
-  const stepQuery =
-    supabase && character.level === 3
-      ? await supabase
-          .from("goals")
-          .select("id", { count: "exact", head: true })
-          .eq("character_id", character.id)
-          .not("parent_id", "is", null)
-          .not("completed_at", "is", null)
-      : null;
-
-  const portraitSrc = supabase ? await signedPortraitUrl(supabase, character.portrait_url) : null;
-  const grewUp = supabase
-    ? (
-        await supabase
-          .from("grew_up_requests")
-          .select("id, kind, option_id, note, status, requester_character_id, partner_character_id")
-          .or(`requester_character_id.eq.${character.id},partner_character_id.eq.${character.id}`)
-          .in("status", ["pending", "approved"])
-          .limit(1)
-      ).data
-    : [];
   const shared = (grewUp ?? [])[0] as
     | {
         id: string;

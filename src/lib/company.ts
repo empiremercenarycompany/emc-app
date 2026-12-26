@@ -7,7 +7,8 @@ import { beginnerHints, displaySlot, dndLabel, gymLabel } from "@/lib/rules/inta
 import { tableLabel } from "@/lib/rules/saturday-tables";
 import { gymMemberLabel, parseGymMember } from "@/lib/rules/public-copy";
 import { MISSING_ENV } from "@/lib/supabase/env";
-import { createClient, createClientWithAccessToken } from "@/lib/supabase/server";
+import { CHARACTER_VIEWER_COLUMNS } from "@/lib/character-columns";
+import { createClientWithAccessToken, getAuthUser } from "@/lib/supabase/server";
 import type { AppRole, CharacterRow, ScoringRow, SessionWindow, Viewer } from "@/lib/types";
 
 const INTAKE_MEMBER =
@@ -70,21 +71,22 @@ const EMPTY: Viewer = {
 export const loadViewer = cache(loadViewerOnce);
 
 async function loadViewerOnce(): Promise<Viewer> {
-  const supabase = await createClient();
+  const { supabase, user } = await getAuthUser();
   if (!supabase) return EMPTY;
-
-  const { data: auth } = await supabase.auth.getUser();
-  const user = auth.user;
   if (!user) {
     return { ...EMPTY, configured: true };
   }
 
-  await supabase.rpc("claim_paid_site_signup");
-
-  const [profileResult, membership, character, config, todayResult, intakeResult] = await Promise.all([
+  const [, profileResult, membership, character, config, todayResult, intakeResult] = await Promise.all([
+    supabase.rpc("claim_paid_site_signup"),
     supabase.from("profiles").select(PROFILE_WITH_NOTICE).eq("id", user.id).maybeSingle(),
     supabase.from("guild_memberships").select("guild_id, rank").eq("user_id", user.id).maybeSingle(),
-    supabase.from("characters").select("*").eq("user_id", user.id).maybeSingle(),
+    supabase
+      .from("characters")
+      .select(CHARACTER_VIEWER_COLUMNS)
+      .eq("user_id", user.id)
+      .is("archived_at", null)
+      .maybeSingle(),
     supabase.from("scoring_config").select("*").eq("id", 1).maybeSingle(),
     supabase.rpc("company_today"),
     supabase.from("player_intake").select(INTAKE_CHOICE).eq("user_id", user.id).maybeSingle(),
@@ -110,6 +112,10 @@ async function loadViewerOnce(): Promise<Viewer> {
   }
 
   let intakeQuery = intakeResult;
+  // A first paid visit can create intake while the parallel read is in flight.
+  if (!intakeQuery.data && !intakeQuery.error) {
+    intakeQuery = await supabase.from("player_intake").select(INTAKE_CHOICE).eq("user_id", user.id).maybeSingle();
+  }
   if (missingColumn(intakeQuery.error)) {
     intakeQuery = await supabase.from("player_intake").select(INTAKE_TABLE).eq("user_id", user.id).maybeSingle();
   }
