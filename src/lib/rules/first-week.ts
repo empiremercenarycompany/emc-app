@@ -28,7 +28,9 @@ export function firstWeekVisible(input: {
   return input.today <= addDays(anchor, 7);
 }
 
+/** True only when the prior company week has no workout log. */
 export function missedLastWeek(input: { today: string; lastLogDate: string | null; weekStart: string }): boolean {
+  const prevWeekStart = addDays(input.weekStart, -7);
   if (!input.lastLogDate) return true;
-  return input.lastLogDate < input.weekStart;
+  return input.lastLogDate < prevWeekStart;
 }

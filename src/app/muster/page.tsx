@@ -13,6 +13,7 @@ import { FIRST_COHORT_HELP, isFirstTimeRecruit } from "@/lib/rules/first-cohort"
 import { chosenSessionId } from "@/lib/dm/model";
 import { currentWeekEnd, currentWeekStart } from "@/lib/rules/dates";
 import { ConfirmAction } from "@/components/confirm-action";
+import { MusterFilters } from "@/components/muster-filters";
 import { isStaff } from "@/lib/types";
 
 const ABILITY: Record<string, string> = {
@@ -148,9 +149,16 @@ export default async function MusterPage({
   }));
   const sessionId = chosenSessionId(sessionChoices, params.session_id, viewer.today) ?? "";
   const selectedSession = (sessions ?? []).find((session) => session.id === sessionId) ?? null;
+  const requestedSquad =
+    params.squad_id && (squads ?? []).some((squad) => squad.id === params.squad_id) ? params.squad_id : null;
+  const sessionSquad =
+    selectedSession?.squad_id && (squads ?? []).some((squad) => squad.id === selectedSession.squad_id)
+      ? selectedSession.squad_id
+      : null;
   const squadId =
-    (params.squad_id && (squads ?? []).some((squad) => squad.id === params.squad_id) ? params.squad_id : null) ??
-    selectedSession?.squad_id ??
+    (params.session_id && sessionSquad ? sessionSquad : null) ??
+    requestedSquad ??
+    sessionSquad ??
     viewer.character?.squad_id ??
     (squads ?? [])[0]?.id ??
     "";
@@ -196,33 +204,16 @@ export default async function MusterPage({
       {setup ? <Notice>{setup}</Notice> : null}
       {loadErrors.length > 0 ? <Notice>{loadErrors.join(" ")}</Notice> : null}
       <Panel title="Session and squad">
-        <form method="get" action="/muster" className="flex flex-col gap-3" id="muster-filters">
-          <label>
-            Session
-            <select name="session_id" defaultValue={sessionId}>
-              <option value="">Choose a session</option>
-              {(sessions ?? []).map((session) => (
-                <option key={session.id} value={session.id}>
-                  {sessionLabel(session)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Squad
-            <select name="squad_id" defaultValue={squadId}>
-              <option value="">Choose a squad</option>
-              {(squads ?? []).map((squad) => (
-                <option key={squad.id} value={squad.id}>
-                  {squad.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="secondary" type="submit">
-            Show this table
-          </button>
-        </form>
+        <MusterFilters
+          sessionId={sessionId}
+          squadId={squadId}
+          sessions={(sessions ?? []).map((session) => ({
+            id: session.id,
+            label: sessionLabel(session),
+            squadId: session.squad_id ?? null,
+          }))}
+          squads={(squads ?? []).map((squad) => ({ id: squad.id, name: squad.name }))}
+        />
       </Panel>
       <Panel title="Week at a glance">
         {summaryRows.map((row) => (

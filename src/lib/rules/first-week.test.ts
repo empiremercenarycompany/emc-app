@@ -34,7 +34,8 @@ describe("first week window", () => {
 
   it("flags a missing log from the prior company week", () => {
     expect(missedLastWeek({ today: "2027-01-12", lastLogDate: null, weekStart: "2027-01-11" })).toBe(true);
-    expect(missedLastWeek({ today: "2027-01-12", lastLogDate: "2027-01-08", weekStart: "2027-01-11" })).toBe(true);
+    expect(missedLastWeek({ today: "2027-01-12", lastLogDate: "2027-01-08", weekStart: "2027-01-11" })).toBe(false);
+    expect(missedLastWeek({ today: "2027-01-12", lastLogDate: "2027-01-03", weekStart: "2027-01-11" })).toBe(true);
     expect(missedLastWeek({ today: "2027-01-12", lastLogDate: "2027-01-11", weekStart: "2027-01-11" })).toBe(false);
   });
 });

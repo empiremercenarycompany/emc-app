@@ -219,7 +219,11 @@ export async function loadDmTable(
 
   const [priorNotes, shoutRows, challengeRows, missionRows] = await Promise.all([
     supabase.from("dm_notes").select("id, body, created_at").order("created_at", { ascending: false }).limit(5),
-    supabase.from("character_achievements").select("id, character_id, shout_out_at").is("shout_out_at", null).limit(8),
+    supabase
+      .from("character_achievements")
+      .select("id, character_id, achievement_id, shout_out_at, characters(name), achievements(name, slug)")
+      .is("shout_out_at", null)
+      .limit(8),
     supabase.from("missions").select("id, title, type, status").eq("guild_id", guildId).eq("status", "active").eq("type", "barracks").limit(6),
     supabase.from("missions").select("id, title, type, status").eq("guild_id", guildId).eq("status", "active").limit(6),
   ]);
@@ -230,7 +234,7 @@ export async function loadDmTable(
           ...note,
           createdAt: note.createdAt ? formatCompanyInstant(note.createdAt) : "",
         })),
-    shoutOuts: shoutRows.error ? [] : (shoutRows.data ?? []).map((row) => String(row.character_id ?? "Recruit")),
+    shoutOuts: shoutRows.error ? [] : (shoutRows.data ?? []).map((row) => shoutOutLine(row)),
     challenges: challengeRows.error ? [] : (challengeRows.data ?? []).map((row) => String(row.title)),
     missions: missionRows.error ? [] : (missionRows.data ?? []).map((row) => String(row.title)),
   };
@@ -284,4 +288,27 @@ export async function loadDmTable(
 function npcLoadState(error: { code?: string; message?: string } | null): DmTable["npcState"] {
   if (!error) return "ready";
   return relationMissing(error) ? "missing" : "failed";
+}
+
+function embeddedName(value: unknown): string {
+  const row = Array.isArray(value) ? value[0] : value;
+  if (!row || typeof row !== "object") return "";
+  const name = (row as { name?: unknown }).name;
+  return typeof name === "string" ? name.trim() : "";
+}
+
+function embeddedSlug(value: unknown): string {
+  const row = Array.isArray(value) ? value[0] : value;
+  if (!row || typeof row !== "object") return "";
+  const slug = (row as { slug?: unknown }).slug;
+  return typeof slug === "string" ? slug.trim() : "";
+}
+
+function shoutOutLine(row: {
+  characters?: unknown;
+  achievements?: unknown;
+}): string {
+  const name = embeddedName(row.characters) || "Recruit";
+  const title = embeddedName(row.achievements) || embeddedSlug(row.achievements);
+  return title ? `${name} · ${title}` : name;
 }
