@@ -13,7 +13,7 @@ test("barracks shows the company lines", async ({ page }) => {
   await expect(page.locator("footer a[href='/terms']")).toContainText("effective January 2, 2027");
   await expect(page.locator("img[src='/brand/EMC_logo_small-mark_2026-11-13_FINAL.svg']").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Join the Company" })).toBeVisible();
-  await expect(page.getByText(/Times .+7.10 PM\./)).toBeVisible();
+  await expect(page.getByText("Times 9 AM–12 PM · 1–4 PM · 7–10 PM.")).toBeVisible();
   await expect(page.getByText("(16+)")).toHaveCount(0);
 });
 
@@ -199,7 +199,7 @@ test("the old calendar route opens the schedule", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Sign in to continue" })).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Sign in to see the calendar" })).toHaveCount(1);
   await expect(page.getByRole("link", { name: /Saturday mornings, 9 AM to 12 PM, first game Jan 2, 2027/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Saturday afternoons, 2 PM to 5 PM, first game Jan 2, 2027/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Saturday afternoons, 1 PM to 4 PM, first game Jan 2, 2027/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Saturday evenings, 7 PM to 10 PM, first game Jan 9, 2027/ })).toBeVisible();
   await expect(page.getByText("Every table is 16 and up.")).toBeVisible();
   await expect(page.getByText("(16+)")).toHaveCount(0);

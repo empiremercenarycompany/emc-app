@@ -4,6 +4,7 @@ import { dayPartFromHour, sessionStartLabel } from "./session-time";
 describe("session start labels", () => {
   it("names morning, afternoon, and evening from the hour", () => {
     expect(dayPartFromHour(9)).toBe("Morning");
+    expect(dayPartFromHour(13)).toBe("Afternoon");
     expect(dayPartFromHour(14)).toBe("Afternoon");
     expect(dayPartFromHour(19)).toBe("Evening");
   });

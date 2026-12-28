@@ -4,7 +4,7 @@ import { formatMuster } from "@/lib/rules/dates";
 /**
  * Slot ids.
  * The app stores morning, afternoon, and evening on session_timeslots.
- * The public site uses daytime for the 2 to 5 PM block. daytime is accepted
+ * The public site uses daytime for the 1 to 4 PM block. daytime is accepted
  * and stored as afternoon. It is not a fourth slot, and this does not rewrite
  * rows that are already saved.
  */
@@ -47,7 +47,7 @@ export function fillCopy(template: string, values: Record<string, string | numbe
   return template.replace(/\{(\w+)\}/g, (_match, key: string) => String(values[key] ?? ""));
 }
 
-/** Site id daytime and app id afternoon are the same 2 to 5 PM block. */
+/** Site id daytime and app id afternoon are the same 1 to 4 PM block. */
 export function normalizeTimeslotId(value: string | null | undefined): TableSlotId | null {
   const key = (value ?? "").trim().toLowerCase();
   if (!key) return null;

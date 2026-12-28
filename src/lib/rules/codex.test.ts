@@ -49,7 +49,9 @@ describe("company codex", () => {
     expect(visibleCodex().some((term) => term.id === "faq-every-saturday")).toBe(false);
     johnChoices.faqShowEverySaturday = true;
     const saturday = visibleCodex().find((term) => term.id === "faq-every-saturday")?.plain ?? "";
+    expect(saturday).toMatch(/1 to 4 PM/);
     expect(saturday).toMatch(/7 to 10 PM/);
+    expect(saturday).not.toMatch(/2 to 5 PM/);
     expect(saturday).toContain("If you're 16 or 17, Empire Strength and Fitness may ask you to sign the gym's waiver.");
     expect(saturday).not.toMatch(/18\+|18 and up|adults-only|adults only/i);
   });

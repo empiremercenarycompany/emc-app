@@ -94,7 +94,7 @@ export default async function PersonaPreviewPage() {
         />
       </section>
       <section id="second-open">
-        <Notice>{firstFullCopy("Saturday afternoons, 2 PM to 5 PM, first game Jan 2, 2027")}</Notice>
+        <Notice>{firstFullCopy("Saturday afternoons, 1 PM to 4 PM, first game Jan 2, 2027")}</Notice>
         <MembershipPanel
           billing={billing}
           wanderlustEnabled={false}
@@ -106,7 +106,7 @@ export default async function PersonaPreviewPage() {
           teenWaitlist={false}
           hasIntake
           heldChoice="second"
-          secondTableLabel="Saturday afternoons, 2 PM to 5 PM, first game Jan 2, 2027"
+          secondTableLabel="Saturday afternoons, 1 PM to 4 PM, first game Jan 2, 2027"
         />
       </section>
       <section id="waitlist">
