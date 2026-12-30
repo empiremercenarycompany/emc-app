@@ -41,8 +41,8 @@ describe("Saturday first and second choice", () => {
   });
 
   it("uses the second-choice sentence and the lock-in button", () => {
-    expect(firstFullCopy("Saturday afternoons, 2 PM to 5 PM, first game Jan 2, 2027")).toBe(
-      "Your first choice is full, but your second choice has a seat: Saturday afternoons, 2 PM to 5 PM, first game Jan 2, 2027. Pay to lock it in.",
+    expect(firstFullCopy("Saturday afternoons, 1 PM to 4 PM, first game Jan 2, 2027")).toBe(
+      "Your first choice is full, but your second choice has a seat: Saturday afternoons, 1 PM to 4 PM, first game Jan 2, 2027. Pay to lock it in.",
     );
     expect(LOCK_IN_BUTTON).toBe("Lock in my seat");
     expect(WAIT_FOR_FIRST).toBe("I'd rather wait for my first choice");

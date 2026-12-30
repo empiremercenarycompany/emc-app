@@ -14,6 +14,16 @@ begin
   if exists (select 1 from public.session_timeslots where time_zone is distinct from 'America/Denver') then
     raise exception 'a timeslot is not on company time';
   end if;
+  if not exists (
+    select 1 from public.session_timeslots
+    where id = 'afternoon'
+      and label = '1–4'
+      and start_time = time '13:00'
+      and end_time = time '16:00'
+      and time_zone = 'America/Denver'
+  ) then
+    raise exception 'afternoon is not 1-4 PM America/Denver';
+  end if;
   select c.relrowsecurity into v_rls
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace

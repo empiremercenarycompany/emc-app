@@ -30,15 +30,21 @@ export const EVENING_SLOT_LABEL = "7–10 PM";
 
 export const TIMESLOT_FALLBACK = [
   { id: "morning", label: "9 AM–12 PM" },
-  { id: "afternoon", label: "2–5 PM" },
+  { id: "afternoon", label: "1–4 PM" },
   { id: "evening", label: EVENING_SLOT_LABEL },
 ] as const;
 
 const KNOWN_SLOTS: Record<string, string> = {
   "9–12": "9 AM–12 PM",
   "9-12": "9 AM–12 PM",
-  "2–5": "2–5 PM",
-  "2-5": "2–5 PM",
+  "1–4": "1–4 PM",
+  "1-4": "1–4 PM",
+  "1–4 PM": "1–4 PM",
+  "1-4 PM": "1–4 PM",
+  "2–5": "1–4 PM",
+  "2-5": "1–4 PM",
+  "2–5 PM": "1–4 PM",
+  "2-5 PM": "1–4 PM",
   "7–10": EVENING_SLOT_LABEL,
   "7-10": EVENING_SLOT_LABEL,
   "7–10 PM": EVENING_SLOT_LABEL,

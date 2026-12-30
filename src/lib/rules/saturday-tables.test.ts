@@ -24,17 +24,23 @@ describe("saturday table copy", () => {
   it("keeps Strategy's locked labels and sentences", () => {
     expect(Object.values(SATURDAY_TABLE_COPY.labels)).toEqual([
       "Saturday mornings, 9 AM to 12 PM, first game Jan 2, 2027",
-      "Saturday afternoons, 2 PM to 5 PM, first game Jan 2, 2027",
+      "Saturday afternoons, 1 PM to 4 PM, first game Jan 2, 2027",
       "Saturday evenings, 7 PM to 10 PM, first game Jan 2, 2027",
       "Saturday mornings, 9 AM to 12 PM, first game Jan 9, 2027",
-      "Saturday afternoons, 2 PM to 5 PM, first game Jan 9, 2027",
+      "Saturday afternoons, 1 PM to 4 PM, first game Jan 9, 2027",
       "Saturday evenings, 7 PM to 10 PM, first game Jan 9, 2027",
     ]);
     expect(SATURDAY_TABLE_COPY.timeHead).toEqual({
       morning: "9 AM to 12 PM",
-      afternoon: "2 PM to 5 PM",
+      afternoon: "1 PM to 4 PM",
       evening: "7 PM to 10 PM",
     });
+    expect(SATURDAY_TABLE_COPY.labels["morning:2027-01-02"]).toBe(
+      "Saturday mornings, 9 AM to 12 PM, first game Jan 2, 2027",
+    );
+    expect(SATURDAY_TABLE_COPY.labels["afternoon:2027-01-02"]).toBe(
+      "Saturday afternoons, 1 PM to 4 PM, first game Jan 2, 2027",
+    );
     expect(SATURDAY_TABLE_COPY.subhead).toContain("Every table is 16 and up.");
     const slotCopy = [
       ...Object.values(SATURDAY_TABLE_COPY.labels),
@@ -73,7 +79,7 @@ describe("slot ids", () => {
 
 describe("saturday hall", () => {
   const squads = [
-    { id: "ccc", name: "CCC", timeslotId: "morning", startsOn: "2027-01-02", placed: 2 },
+    { id: "ccc", name: "CCC", timeslotId: "afternoon", startsOn: "2027-01-02", placed: 2 },
     { id: "rbm", name: "RBM", timeslotId: "evening", startsOn: "2027-01-02", placed: 6 },
     { id: "blank", name: "  ", timeslotId: "afternoon", startsOn: "2027-01-09", placed: 0 },
   ];
@@ -82,11 +88,11 @@ describe("saturday hall", () => {
     const hall = hallForApp(squads, true);
     expect(hall.map((table) => table.label)).toEqual(Object.values(SATURDAY_TABLE_COPY.labels));
     expect(hall).toHaveLength(6);
-    expect(hall[0]?.squadLine).toBe("CCC");
-    expect(hall[0]?.seatsLeft).toBe(4);
+    expect(hall[0]?.squadLine).toBe("Squad forming");
+    expect(hall[0]?.seatsLeft).toBe(6);
+    expect(hall[1]?.squadLine).toBe("CCC");
+    expect(hall[1]?.seatsLeft).toBe(4);
     expect(seatLine(4)).toBe("4 of 6 seats left");
-    expect(hall[1]?.squadLine).toBe("Squad forming");
-    expect(hall[1]?.seatsLeft).toBe(6);
     expect(hall[2]?.squadLine).toBe("RBM");
     expect(hall[2]?.seatsLeft).toBe(0);
     expect(seatLine(0)).toBe("Full");
@@ -98,7 +104,8 @@ describe("saturday hall", () => {
   it("hides squad names when the caller is outside the signed-in app", () => {
     const hall = hallForApp(squads, false);
     expect(hall.every((table) => table.squadLine === null && table.squadId === null)).toBe(true);
-    expect(hall[0]?.seatsLeft).toBe(4);
+    expect(hall[0]?.seatsLeft).toBe(6);
+    expect(hall[1]?.seatsLeft).toBe(4);
     expect(hall[2]?.seatsLeft).toBe(0);
   });
 

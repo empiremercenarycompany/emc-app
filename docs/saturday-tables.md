@@ -6,7 +6,7 @@ The app picker is on `/schedule` and `/intake`. The public site `/signup` dropdo
 
 The app stores three ids on `session_timeslots`: `morning`, `afternoon`, and `evening`.
 
-The public site uses `daytime` for the 2 to 5 PM block. `public.normalize_timeslot_id` and `normalizeTimeslotId` accept `daytime` and store `afternoon`. `daytime` is not inserted as its own slot. Saving one person's table does not rewrite anyone else's row.
+The public site uses `daytime` for the 1 to 4 PM block. `public.normalize_timeslot_id` and `normalizeTimeslotId` accept `daytime` and store `afternoon`. `daytime` is not inserted as its own slot. Saving one person's table does not rewrite anyone else's row.
 
 ## Seats
 

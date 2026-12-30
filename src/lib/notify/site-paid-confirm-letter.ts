@@ -11,9 +11,9 @@ export type ConfirmRec = {
 
 const SLOT_WORDS: Record<string, string> = {
   morning: "9 AM to 12 PM",
-  daytime: "2 to 5 PM",
+  daytime: "1 to 4 PM",
   evening: "7 to 10 PM",
-  afternoon: "2 to 5 PM",
+  afternoon: "1 to 4 PM",
 };
 
 const APP_URL = "https://emc.thegiantdungeonmaster.com";
