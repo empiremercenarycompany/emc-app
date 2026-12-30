@@ -3,11 +3,11 @@ import { COMPANY_ZONE, calendarDate, formatDate } from "./dates";
 const TABLE_SLOTS = ["morning", "afternoon", "evening"] as const;
 type TableSlotId = (typeof TABLE_SLOTS)[number];
 
-/** Saturday table clocks in America/Denver. Evening is 8 PM to 11 PM. */
+/** Saturday table clocks in America/Denver. Morning is 8 AM to 11 AM. Evening is 7 PM to 10 PM. */
 export const SLOT_CLOCK: Record<TableSlotId, { startHour: number; endHour: number }> = {
-  morning: { startHour: 9, endHour: 12 },
+  morning: { startHour: 8, endHour: 11 },
   afternoon: { startHour: 13, endHour: 16 },
-  evening: { startHour: 20, endHour: 23 },
+  evening: { startHour: 19, endHour: 22 },
 };
 
 const FIRST_UPCOMING_SATURDAY = "2027-01-02";
@@ -71,7 +71,7 @@ export function slotEndInstant(day: string, slot: TableSlotId): Date {
   return companyClockInstant(day, SLOT_CLOCK[slot].endHour);
 }
 
-/** Company Saturday for an instant. Evening 8 PM and 11 PM stay on that Saturday after UTC rolls to Sunday. */
+/** Company Saturday for an instant. Evening 7 PM and 10 PM stay on that Saturday after UTC rolls to Sunday. */
 export function companySessionDay(value: string | null | undefined): string | null {
   const raw = (value ?? "").trim();
   if (!raw) return null;
@@ -94,6 +94,7 @@ export function slotIdFromCompanyHour(hour: number): TableSlotId | null {
     const clock = SLOT_CLOCK[slot];
     if (hour >= clock.startHour && hour < clock.endHour) return slot;
   }
+  if (hour === SLOT_CLOCK.morning.endHour) return "morning";
   if (hour === SLOT_CLOCK.evening.endHour) return "evening";
   return null;
 }
@@ -104,14 +105,14 @@ export function slotIdForInstant(iso: string): TableSlotId | null {
   return slotIdFromCompanyHour(denverParts(instant).hour);
 }
 
-/** Table check-in stays open through the Saturday company date, including 11 PM Denver. */
+/** Table check-in stays open through the Saturday company date, including 10 PM Denver. */
 export function tableCheckinOpen(sessionDate: string | null | undefined, now: Date = new Date()): boolean {
   const sessionDay = companySessionDay(sessionDate);
   if (!sessionDay) return false;
   return sessionDay === formatDate(calendarDate(now, COMPANY_ZONE));
 }
 
-export function isUpcomingEveningSession(sessionDate: string | null | undefined): boolean {
+export function isUpcomingSaturdaySession(sessionDate: string | null | undefined): boolean {
   const day = companySessionDay(sessionDate);
   return Boolean(day && day >= FIRST_UPCOMING_SATURDAY);
 }

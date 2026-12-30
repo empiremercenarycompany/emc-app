@@ -13,7 +13,7 @@ test("barracks shows the company lines", async ({ page }) => {
   await expect(page.locator("footer a[href='/terms']")).toContainText("effective January 2, 2027");
   await expect(page.locator("img[src='/brand/EMC_logo_small-mark_2026-11-13_FINAL.svg']").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Join the Company" })).toBeVisible();
-  await expect(page.getByText("Times 9 AM–12 PM · 1–4 PM · 8–11 PM.")).toBeVisible();
+  await expect(page.getByText("Times 8–11 AM · 1–4 PM · 7–10 PM.")).toBeVisible();
   await expect(page.getByText("(16+)")).toHaveCount(0);
 });
 
@@ -198,9 +198,9 @@ test("the old calendar route opens the schedule", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Company calendar" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in to continue" })).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Sign in to see the calendar" })).toHaveCount(1);
-  await expect(page.getByRole("link", { name: /Saturday mornings, 9 AM to 12 PM, first game Jan 2, 2027/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Saturday mornings, 8 AM to 11 AM, first game Jan 2, 2027/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Saturday afternoons, 1 PM to 4 PM, first game Jan 2, 2027/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Saturday evenings, 8 PM to 11 PM, first game Jan 9, 2027/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Saturday evenings, 7 PM to 10 PM, first game Jan 9, 2027/ })).toBeVisible();
   await expect(page.getByText("Every table is 16 and up.")).toBeVisible();
   await expect(page.getByText("(16+)")).toHaveCount(0);
   await expect(page.getByText(/Each week, \d+ can count/)).toHaveCount(0);
@@ -208,7 +208,7 @@ test("the old calendar route opens the schedule", async ({ page }) => {
   await expect(page.getByText("Founding Recruit Rate: $120/month")).toBeVisible();
   await expect(page.getByText("Squad forming")).toHaveCount(0);
   await expect(page.getByText("CCC")).toHaveCount(0);
-  await expect(page.getByText("8–11 PM (18+)")).toHaveCount(0);
+  await expect(page.getByText("8–11 AM (18+)")).toHaveCount(0);
   await expect(page.getByText("7–10 PM (18+)")).toHaveCount(0);
   await expect(page.getByText(/18\+|18 and up|adults-only|adults only/i)).toHaveCount(0);
   await expect(page.getByText("Nothing else marked.")).toBeVisible();
@@ -399,10 +399,11 @@ test("about you shows enlist details", async ({ page }) => {
   await expect(page.getByLabel("Pick a second choice")).toBeVisible();
   await expect(page.getByText("If your first choice is full, we'll seat you here.")).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Joining with a friend?" })).toBeVisible();
-  await expect(page.getByRole("radio", { name: /Saturday evenings, 8 PM to 11 PM, first game Jan 2, 2027/ })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Saturday mornings, 8 AM to 11 AM, first game Jan 2, 2027/ })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Saturday evenings, 7 PM to 10 PM, first game Jan 2, 2027/ })).toBeVisible();
   await expect(page.getByText("(16+)")).toHaveCount(0);
   await expect(page.getByText("Every table is 16 and up.")).toBeVisible();
-  await expect(page.getByText("8–11 PM (18+)")).toHaveCount(0);
+  await expect(page.getByText("8–11 AM (18+)")).toHaveCount(0);
   await expect(page.getByText("7–10 PM (18+)")).toHaveCount(0);
   await expect(page.getByText(/18\+|18 and up|adults-only|adults only/i)).toHaveCount(0);
   await expect(page.getByLabel("Species idea")).toBeVisible();

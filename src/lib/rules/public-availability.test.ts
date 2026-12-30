@@ -22,15 +22,15 @@ describe("public Saturday availability", () => {
     ]);
     expect(Object.keys(body)).toEqual(["slots"]);
     expect(Object.keys(body.slots)).toEqual(["morning", "afternoon", "evening"]);
-    expect(body.slots.morning).toEqual({ open: true, label: "9 AM–12 PM", seats_open: 8 });
+    expect(body.slots.morning).toEqual({ open: true, label: "8–11 AM", seats_open: 8 });
     expect(body.slots.afternoon).toEqual({ open: true, label: "1–4 PM", seats_open: 1 });
-    expect(body.slots.evening).toEqual({ open: false, label: "8–11 PM", seats_open: 0 });
+    expect(body.slots.evening).toEqual({ open: false, label: "7–10 PM", seats_open: 0 });
     expect(JSON.stringify(body)).not.toMatch(/email|squad|name|@/i);
-    expect(body.slots.morning.label).toBe("9 AM\u201312 PM");
+    expect(body.slots.morning.label).toBe("8\u201311 AM");
   });
 
   it("stays closed when the count is missing", () => {
-    expect(emptyPublicAvailability().slots.morning).toEqual({ open: false, label: "9 AM–12 PM", seats_open: 0 });
+    expect(emptyPublicAvailability().slots.morning).toEqual({ open: false, label: "8–11 AM", seats_open: 0 });
   });
 
   it("allows the company site and that team's Vercel previews", () => {
