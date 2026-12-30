@@ -1568,6 +1568,7 @@ button.weapon-row {
   border: 1px solid rgba(210, 176, 122, 0.35);
   border-radius: 12px;
   background: #161310;
+  color: #f4f1e8;
 }
 
 .sheet-sticky-id {
@@ -1584,6 +1585,7 @@ button.weapon-row {
   letter-spacing: 0.03em;
   text-transform: uppercase;
   line-height: 1.05;
+  color: #f4f1e8;
 }
 
 .sheet-sticky-level,
@@ -1617,6 +1619,12 @@ button.weapon-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.4rem;
+}
+
+.sheet-sticky-rest button.secondary {
+  color: #f4f1e8;
+  border-color: rgba(210, 176, 122, 0.55);
+  background: #1c1916;
 }
 
 .sheet-play-backdrop {
@@ -1705,14 +1713,13 @@ button.weapon-row {
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .sheet-sticky-vitals {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .segmented.sheet-tabs {
-    overflow-x: auto;
-    grid-template-columns: repeat(6, minmax(4.4rem, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -3765,4 +3772,12 @@ html[data-theme="dark"] .world-map-frame.is-full .world-map-toolbar button.is-on
 .world-map-frame.is-full .world-map-toolbar button.is-on {
   background: #f4f1e8;
   color: #1c1916;
+}
+
+html[data-theme="light"] .sheet-sticky .sheet-sticky-rest button.secondary,
+html[data-theme="dark"] .sheet-sticky .sheet-sticky-rest button.secondary,
+.sheet-sticky .sheet-sticky-rest button.secondary {
+  color: #f4f1e8;
+  border-color: rgba(210, 176, 122, 0.55);
+  background: #1c1916;
 }

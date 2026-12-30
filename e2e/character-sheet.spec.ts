@@ -14,7 +14,13 @@ test("the table sheet keeps vitals, tabs, and an HP drawer", async ({ page }) =>
   await expect(page.getByRole("tab", { name: "Gear" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Features" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Growth" })).toBeVisible();
-  await page.screenshot({ path: `${ARTIFACTS}/character-sheet-mobile-stats.png`, fullPage: true });
+  await expect(page.getByRole("button", { name: "Short rest" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Long rest" })).toBeVisible();
+  const growthTab = page.getByRole("tab", { name: "Growth" });
+  const growthBox = await growthTab.boundingBox();
+  expect(growthBox).not.toBeNull();
+  expect(growthBox!.x + growthBox!.width).toBeLessThanOrEqual(391);
+  await page.screenshot({ path: `${ARTIFACTS}/character-sheet-mobile-stats.png` });
 
   await page.getByRole("button", { name: "HP" }).click();
   await expect(page.getByRole("dialog", { name: "HP" })).toBeVisible();
@@ -29,7 +35,7 @@ test("the table sheet keeps vitals, tabs, and an HP drawer", async ({ page }) =>
   await page.getByRole("button", { name: /Unarmed strike/ }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
-  await page.screenshot({ path: `${ARTIFACTS}/character-sheet-mobile-actions.png`, fullPage: true });
+  await page.screenshot({ path: `${ARTIFACTS}/character-sheet-mobile-actions.png` });
 
   await page.getByRole("button", { name: "Short rest" }).click();
   await expect(page.getByRole("dialog", { name: "Rest" })).toBeVisible();
@@ -44,7 +50,7 @@ test("the table sheet keeps vitals, tabs, and an HP drawer", async ({ page }) =>
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/character");
   await expect(page.getByRole("tab", { name: "Stats" })).toBeVisible();
-  await page.screenshot({ path: `${ARTIFACTS}/character-sheet-desktop-stats.png`, fullPage: true });
+  await page.screenshot({ path: `${ARTIFACTS}/character-sheet-desktop-stats.png` });
   await page.getByRole("tab", { name: "Actions" }).click();
-  await page.screenshot({ path: `${ARTIFACTS}/character-sheet-desktop-actions.png`, fullPage: true });
+  await page.screenshot({ path: `${ARTIFACTS}/character-sheet-desktop-actions.png` });
 });
