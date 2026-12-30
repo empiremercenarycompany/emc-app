@@ -94,7 +94,7 @@ describe("paid confirmation send", () => {
     expect(rec.seat_slot).toBe("evening");
     expect(rec.company_call_you).toBe("Jo");
     expect(rec.second_choice).toBe("daytime");
-    expect(paidSlotLine(rec)).toBe("7 to 10 PM");
+    expect(paidSlotLine(rec)).toBe("8 to 11 PM");
   });
 });
 
