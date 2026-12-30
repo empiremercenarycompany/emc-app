@@ -145,8 +145,15 @@ function collectText(nodes: unknown, runs: RichRun[], inherited: Partial<RichRun
         if (embed?.[1] && rels.get(embed[1])) images.push(rels.get(embed[1]) as string);
       }
       const text =
-        kids.filter((child) => tagName(child) === "t" || tagName(child) === "instrText").map(textOf).join("") +
-        (kids.some((child) => tagName(child) === "tab") ? "\t" : "");
+        kids
+          .map((child) => {
+            const childName = tagName(child);
+            if (childName === "t" || childName === "instrText") return textOf(child);
+            if (childName === "br" || childName === "cr") return "\n";
+            if (childName === "tab") return "\t";
+            return "";
+          })
+          .join("");
       if (text) {
         runs.push({
           text,

@@ -14,9 +14,9 @@ One-shots: Metal latch
 
 `Nova Board` is ambience. `Music` is one music cue. `One-shots` is a comma-separated list. `None` or a missing line means silence. Matching ignores capitalization and extra spaces. The document-level soundboard note is not a playback cue.
 
-## Load the starter library
+## Local starter tones
 
-On `/dm/live`, open a session, then **Sound settings**, then **Load starter sounds**. That adds four short original WAV files and maps the fictional Copper Workshop cues. The files are dedicated to CC0. Credits are listed in the same panel.
+The short WAV files in `src/fixtures/dm-sound/` are placeholder tones for local testing. They are not offered in production. On a local dashboard, **Sound settings** can load them and map the fictional Copper Workshop cues. Production uses uploaded files or the operator preload.
 
 ## Upload and map
 

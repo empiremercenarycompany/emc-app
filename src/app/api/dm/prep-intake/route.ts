@@ -51,6 +51,7 @@ export async function POST(request: Request) {
     p_session_date: snapshot?.header.sessionDate ?? null,
     p_squad_names: snapshot?.header.squads ?? [],
     p_start_time: snapshot?.header.startTime ?? null,
+    p_sessions_all: snapshot?.header.sessionsAll === true,
   });
 
   if (error) {
@@ -66,6 +67,7 @@ export async function POST(request: Request) {
       reused: result.reused === true,
       inbox: result.inbox === true,
       session_id: result.session_id ?? null,
+      session_ids: result.session_ids ?? null,
       version_id: result.version_id ?? null,
       status: result.status ?? null,
       warnings: result.warnings ?? snapshot?.warnings ?? [],

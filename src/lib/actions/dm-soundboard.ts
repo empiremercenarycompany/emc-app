@@ -102,6 +102,7 @@ export async function saveCombatTrack(formData: FormData): Promise<ActionResult>
 export async function loadStarterSounds(): Promise<ActionResult> {
   const gate = await requireDashboardDm();
   if (gate.error || !gate.supabase || !gate.guildId || !gate.user) return { error: gate.error ?? "Sign in first." };
+  if (process.env.NODE_ENV === "production") return { error: "Starter tones are not available in production." };
   const ids = new Map<string, string>();
   for (const sound of STARTER_SOUNDS) {
     const { data: existing } = await gate.supabase

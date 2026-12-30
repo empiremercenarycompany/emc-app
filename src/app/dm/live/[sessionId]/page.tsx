@@ -92,8 +92,9 @@ export default async function LiveSessionPage({ params }: { params: Promise<{ se
           ? active.squad_ids
           : session.squad_id
             ? [session.squad_id]
-            : (live ?? []).map((row) => row.squad_id)
+            : []
       }
+      allowStarterSounds={process.env.NODE_ENV !== "production"}
       savedPortraits={(portraits ?? [])
         .filter((row) => row.npc_name)
         .map((row) => ({

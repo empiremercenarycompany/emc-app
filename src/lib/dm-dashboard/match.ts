@@ -10,8 +10,8 @@ export function matchName(name: string, records: NamedRecord[]): NamedRecord | n
   const needle = key(name);
   if (!needle) return null;
   const hits = records.filter((record) => {
-    const names = [record.name, ...(record.aliases ?? [])].map(key);
-    return names.includes(needle);
+    const names = [record.name, ...(record.aliases ?? []), ...squadAliases(record.name)].map(key);
+    return names.includes(needle) || squadAliases(name).map(key).includes(key(record.name));
   });
   return hits.length === 1 ? hits[0] : null;
 }
@@ -28,7 +28,18 @@ export type SessionCandidate = {
   squadId: string | null;
 };
 
-export type SquadCandidate = { id: string; name: string };
+export type SquadCandidate = { id: string; name: string; aliases?: string[] };
+
+const SQUAD_ALIASES: Record<string, string[]> = {
+  ccc: ["ccc", "cold cut crew", "cold cut"],
+  "cold cut crew": ["ccc", "cold cut crew", "cold cut"],
+  rbm: ["rbm", "red bull monster", "red bull"],
+  "red bull monster": ["rbm", "red bull monster", "red bull"],
+};
+
+export function squadAliases(name: string): string[] {
+  return SQUAD_ALIASES[key(name)] ?? [name];
+}
 
 export function denverClockMinutes(iso: string | null | undefined): number | null {
   if (!iso) return null;
@@ -47,11 +58,16 @@ export function denverClockMinutes(iso: string | null | undefined): number | nul
 }
 
 export function matchSession(
-  input: { sessionDate: string | null; startTime: string | null; squads: string[] },
+  input: { sessionDate: string | null; startTime: string | null; squads: string[]; sessionsAll?: boolean },
   sessions: SessionCandidate[],
   squads: SquadCandidate[],
-): { sessionId: string; squadIds: string[] } | { error: string } {
+): { sessionId: string; squadIds: string[] } | { sessionIds: string[]; squadIds: string[] } | { error: string } {
   if (!input.sessionDate) return { error: "The prep has no session date to match." };
+  if (input.sessionsAll) {
+    const hits = sessions.filter((session) => session.sessionDate === input.sessionDate);
+    if (hits.length === 0) return { error: "No session matches that date." };
+    return { sessionIds: hits.map((session) => session.id), squadIds: [] };
+  }
   const startMinutes = parseClockMinutes(input.startTime);
   if (startMinutes == null) return { error: "The prep has no start time to match." };
   const squadIds = input.squads

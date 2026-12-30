@@ -33,6 +33,7 @@ export function Soundboard(props: {
   assets: SoundAsset[];
   mappings: SavedMapping[];
   combatAssetId: string | null;
+  allowStarterSounds: boolean;
 }) {
   const backend = useRef<WebAudioBackend | null>(null);
   const controller = useRef<SoundController | null>(null);
@@ -196,15 +197,17 @@ export function Soundboard(props: {
               Open Syrinscape Nova
             </a>
           </p>
-          <form
-            action={async () => {
-              const result = await loadStarterSounds();
-              setStatus("error" in result ? result.error : "Starter sounds loaded.");
-              if (!("error" in result)) window.location.reload();
-            }}
-          >
-            <button type="submit">Load starter sounds</button>
-          </form>
+          {props.allowStarterSounds ? (
+            <form
+              action={async () => {
+                const result = await loadStarterSounds();
+                setStatus("error" in result ? result.error : "Starter sounds loaded.");
+                if (!("error" in result)) window.location.reload();
+              }}
+            >
+              <button type="submit">Load starter sounds</button>
+            </form>
+          ) : null}
           <form
             className="mt-2 flex flex-col gap-2"
             action={async (formData) => {

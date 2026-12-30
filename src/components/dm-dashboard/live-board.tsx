@@ -18,7 +18,7 @@ import { actualStartMinutes, elapsedPlayMinutes, paceForScene, parseClockMinutes
 import type { PrepNpc, PrepSnapshot } from "@/lib/dm-dashboard/types";
 
 type LiveRow = {
-  squadId: string;
+  squadId: string | null;
   sceneId: string | null;
   startedAt: string | null;
   pausedAt: string | null;
@@ -45,10 +45,11 @@ export function LiveBoard(props: {
   soundAssets: SoundAsset[];
   soundMappings: SavedMapping[];
   combatAssetId: string | null;
+  allowStarterSounds: boolean;
 }) {
   const tables = props.squads.filter((squad) => props.sessionSquadIds.includes(squad.id));
-  const [squadId, setSquadId] = useState(tables[0]?.id ?? props.sessionSquadIds[0] ?? "");
-  const live = props.live.find((row) => row.squadId === squadId);
+  const [squadId, setSquadId] = useState(tables[0]?.id ?? "");
+  const live = props.live.find((row) => (squadId ? row.squadId === squadId : row.squadId == null));
   const [sceneId, setSceneId] = useState(live?.sceneId ?? props.snapshot.scenes[0]?.id ?? "");
   const [hidden, setHidden] = useState(false);
   const [drawer, setDrawer] = useState<PrepNpc | null>(null);
@@ -72,7 +73,7 @@ export function LiveBoard(props: {
     now,
   );
   const pace = scene ? paceForScene(elapsed, scene) : "unknown";
-  const noteKey = squadId && scene ? `${squadId}:${scene.id}` : scene?.id;
+  const noteKey = scene ? `${squadId || "open"}:${scene.id}` : "";
   const currentNote = props.notes.find((item) => item.sceneId === noteKey || item.sceneId === scene?.id);
 
   useEffect(() => {
@@ -226,6 +227,7 @@ export function LiveBoard(props: {
       assets={props.soundAssets}
       mappings={props.soundMappings}
       combatAssetId={props.combatAssetId}
+      allowStarterSounds={props.allowStarterSounds}
     />
   );
 
@@ -481,7 +483,7 @@ export function LiveBoard(props: {
             <p>Ready to reveal: {fact.text}</p>
             <button type="submit">Reveal to attending characters</button>
             {props.characters
-              .filter((person) => person.squadId === squadId && props.attendance.includes(person.id))
+              .filter((person) => (!squadId || person.squadId === squadId) && props.attendance.includes(person.id))
               .map((person) => (
                 <button key={person.id} type="submit" name="character_id" value={person.id} className="secondary">
                   Reveal to {person.name}

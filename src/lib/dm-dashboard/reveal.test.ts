@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { revealRecipients } from "./reveal";
-import { matchSession } from "./match";
+import { matchName, matchSession } from "./match";
 
 describe("attendee reveals", () => {
   it("reveals only to present characters at the selected table", () => {
@@ -47,5 +47,24 @@ describe("session match", () => {
     ];
     expect("error" in matchSession({ sessionDate: "2032-01-03", startTime: "1:00 PM", squads: ["Missing"] }, sessions, [{ id: "sq", name: "Test Squad" }])).toBe(true);
     expect("error" in matchSession({ sessionDate: "2032-01-03", startTime: "1:00 PM", squads: [] }, sessions, [])).toBe(true);
+  });
+
+  it("matches a squad by full name or abbreviation, ignoring case", () => {
+    const squads = [{ id: "ccc", name: "CCC" }, { id: "rbm", name: "RBM" }];
+    expect(matchName("cold cut crew", squads)?.id).toBe("ccc");
+    expect(matchName("RED BULL MONSTER", squads)?.id).toBe("rbm");
+    expect(matchName("rbm", squads)?.id).toBe("rbm");
+  });
+
+  it("attaches Sessions all to every session that day", () => {
+    const result = matchSession(
+      { sessionDate: "2032-01-03", startTime: null, squads: [], sessionsAll: true },
+      [
+        { id: "a", title: "A", sessionDate: "2032-01-03", scheduledAt: "2032-01-03T20:00:00.000Z", squadId: "sq" },
+        { id: "b", title: "B", sessionDate: "2032-01-03", scheduledAt: "2032-01-04T02:00:00.000Z", squadId: null },
+      ],
+      [],
+    );
+    expect(result).toEqual({ sessionIds: ["a", "b"], squadIds: [] });
   });
 });

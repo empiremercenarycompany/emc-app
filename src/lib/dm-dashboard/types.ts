@@ -153,6 +153,7 @@ export type PrepHeader = {
   squads: string[];
   characters: string[];
   locked: boolean;
+  sessionsAll: boolean;
 };
 
 export type PrepSnapshot = {

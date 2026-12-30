@@ -72,4 +72,30 @@ describe("prep sections the review named", () => {
     expect(result.snapshot.signoffs[0]?.suggestion).toMatch(/thank-you/);
     expect(result.snapshot.tabs.some((tab) => tab.title === "Stat Blocks & NPCs")).toBe(true);
   });
+
+  it("splits soft line breaks and reads Sessions all from the first tab", () => {
+    const bytes = docx(
+      [
+        p("DM Knowledge", "Heading1"),
+        `<w:p><w:r><w:t>Status: LOCKED</w:t><w:br/><w:t>Session date: 2032-01-03</w:t><w:br/><w:t>Sessions: all</w:t></w:r></w:p>`,
+        p("Episode Flow", "Heading1"),
+        p("Scene 1 · Gate", "Heading3"),
+        `<w:p><w:r><w:t>Who: Mira Latch</w:t><w:br/><w:t>Encounter: Clockwork guard</w:t><w:br/><w:t>From: the gate</w:t><w:br/><w:t>Next: Scene 2</w:t><w:br/><w:t>Nova Board: Copper Workshop</w:t><w:br/><w:t>Music: Steady gears</w:t><w:br/><w:t>One-shots: Metal latch</w:t></w:r></w:p>`,
+        p("People in the room: Mira"),
+        p("Environment: Copper"),
+      ].join(""),
+    );
+    const result = parsePrepDocx(bytes);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.snapshot.header.sessionsAll).toBe(true);
+    expect(result.snapshot.header.sessionDate).toBe("2032-01-03");
+    expect(result.snapshot.scenes[0]?.who).toBe("Mira Latch");
+    expect(result.snapshot.scenes[0]?.encounter).toBe("Clockwork guard");
+    expect(result.snapshot.scenes[0]?.from).toBe("the gate");
+    expect(result.snapshot.scenes[0]?.next).toBe("Scene 2");
+    expect(result.snapshot.scenes[0]?.nova).toBe("Copper Workshop");
+    expect(result.snapshot.scenes[0]?.music).toBe("Steady gears");
+    expect(result.snapshot.scenes[0]?.oneShots).toBe("Metal latch");
+  });
 });

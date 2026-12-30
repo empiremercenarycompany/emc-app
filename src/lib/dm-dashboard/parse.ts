@@ -28,6 +28,7 @@ const HEADER_LABELS = [
   "Rules",
   "Squads",
   "Characters",
+  "Sessions",
   "Session",
 ];
 
@@ -107,19 +108,26 @@ function applyLinks(paragraphs: RichParagraph[], bookmarks: Record<string, strin
   }
 }
 
+function paragraphLines(paragraph: RichParagraph): string[] {
+  return paragraph.text.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+}
+
 function fieldMap(paragraphs: RichParagraph[]): Map<string, string> {
   const map = new Map<string, string>();
   for (const paragraph of paragraphs) {
-    const found = stripLabel(paragraph.text, [...HEADER_LABELS, ...SCENE_LABELS, "Never cut", "Landing Checkpoint", "Start", "Goal", "Must land", "Remember", "Minis", "Before play"]);
-    if (found) map.set(found.label.toLowerCase(), found.rest);
+    for (const line of paragraphLines(paragraph)) {
+      const found = stripLabel(line, [...HEADER_LABELS, ...SCENE_LABELS, "Never cut", "Landing Checkpoint", "Start", "Goal", "Must land", "Remember", "Minis", "Before play"]);
+      if (found) map.set(found.label.toLowerCase(), found.rest);
+    }
   }
   return map;
 }
 
 function parseHeader(tab: PrepTab): PrepHeader {
   const fields = fieldMap(tab.paragraphs);
-  const sessionLine = tab.paragraphs.map((p) => p.text).find((text) => /^session:/i.test(text.trim())) ?? "";
-  const squadLine = tab.paragraphs.map((p) => p.text).find((text) => /squads:/i.test(text)) ?? "";
+  const lines = tab.paragraphs.flatMap((paragraph) => paragraphLines(paragraph));
+  const sessionLine = lines.find((text) => /^session:/i.test(text.trim())) ?? "";
+  const squadLine = lines.find((text) => /squads:/i.test(text)) ?? "";
   const dateFromTitle = tab.title.match(/([A-Z][a-z]{2}\s+[A-Z][a-z]{2}\s+\d{1,2},\s+\d{4})/);
   const timeFromSession = sessionLine.match(/(\d{1,2}:\d{2}\s*[AP]M)\s*[–-]\s*(\d{1,2}:\d{2}\s*[AP]M)/i);
   const squadsFromLine = (fields.get("squads") ?? squadLine.split(/squads:/i)[1] ?? "")
@@ -152,6 +160,7 @@ function parseHeader(tab: PrepTab): PrepHeader {
     squads: fields.get("squads") ? splitList(fields.get("squads")) : squadsFromLine,
     characters: fields.get("characters") ? splitList(fields.get("characters")) : charactersFromLine,
     locked: /^locked$/i.test(status ?? ""),
+    sessionsAll: /^all$/i.test(fields.get("sessions") ?? ""),
   };
 }
 
@@ -225,8 +234,9 @@ function parseScenes(paragraphs: RichParagraph[], warnings: PrepWarning[]): Prep
     if (!current) continue;
     current.paragraphs.push(paragraph);
     current.imageIds.push(...paragraph.imageIds);
-    const labeled = stripLabel(text, SCENE_LABELS);
-    if (labeled) {
+    for (const line of paragraphLines(paragraph)) {
+      const labeled = stripLabel(line, SCENE_LABELS);
+      if (!labeled) continue;
       const key = labeled.label.toLowerCase();
       if (key === "scene id") current.stableId = labeled.rest;
       else if (key === "planned minutes") current.plannedMinutes = Number(labeled.rest) || null;
@@ -455,7 +465,7 @@ export function parsePrepDocx(bytes: Uint8Array): ParseResult {
       warnings.push({ code: "missing-tab", message: `Missing tab: ${needed}.` });
     }
   }
-  const header = parseHeader(knowledge);
+  const header = parseHeader(tabs[0] ?? knowledge);
   const scenes = parseScenes(flow.paragraphs, warnings);
   attachRevealMeta(scenes);
   const npcs = npcTab ? parseNpcs(npcTab.paragraphs, warnings) : [];

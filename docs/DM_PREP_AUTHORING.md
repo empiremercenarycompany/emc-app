@@ -21,7 +21,11 @@ Squads: Test Squad
 Characters: Piper Vale, Rowan Mox
 ```
 
-`Status: LOCKED` is required before intake will accept the file. Session date, start time, and squads are how intake finds the session. Use the squad name as it appears in the app.
+`Status: LOCKED` is required before intake will accept the file. Session date, start time, and squads are how intake finds the session. A squad may be written as its full name or its abbreviation, in any capitalization, such as `Cold Cut Crew` or `CCC`.
+
+When one prep doc is shared by every session that day, write `Sessions: all` with the session date. Intake attaches that doc to each session that day. Each session keeps its own scene, clock, notes, and reveals. Sending the file again updates every one of those sessions.
+
+Header labels can sit anywhere on the first tab. A session with no squad still runs: the dashboard keeps that session's scene, clock, notes, and reveals to the people marked present.
 
 ## Scenes
 
@@ -43,6 +47,8 @@ Nova Board: Copper Workshop
 Music: Steady gears
 One-shots: Metal latch
 ```
+
+Who, Encounter, From, Next, Nova Board, Music, and One-shots may share one paragraph when the lines are separated by a line break. Music and One-shots may be indented and do not need bold text.
 
 Nova Board is one ambience cue. Music is one music cue. Keep the whole line, including `/`, `&`, or parentheses. One-shots are separated by commas. Use `None` or omit a line for silence. Copy a cue name exactly when reusing a sound. The dashboard soundboard matches those names.
 

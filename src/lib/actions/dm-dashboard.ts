@@ -181,14 +181,21 @@ export async function saveLiveScene(formData: FormData): Promise<ActionResult> {
   const sessionId = String(formData.get("session_id") ?? "");
   const squadId = String(formData.get("squad_id") ?? "");
   const sceneId = String(formData.get("scene_id") ?? "");
-  if (!UUID.test(sessionId) || !UUID.test(squadId) || !sceneId) return { error: "Choose a scene." };
-  const { error } = await gate.supabase.from("dm_dashboard_live").upsert({
+  if (!UUID.test(sessionId) || !sceneId) return { error: "Choose a scene." };
+  const tableId = UUID.test(squadId) ? squadId : null;
+  const existing = tableId
+    ? await gate.supabase.from("dm_dashboard_live").select("id").eq("session_id", sessionId).eq("squad_id", tableId).maybeSingle()
+    : await gate.supabase.from("dm_dashboard_live").select("id").eq("session_id", sessionId).is("squad_id", null).maybeSingle();
+  const patch = {
     session_id: sessionId,
-    squad_id: squadId,
+    squad_id: tableId,
     guild_id: gate.guildId,
     current_scene_id: sceneId,
     updated_at: new Date().toISOString(),
-  });
+  };
+  const { error } = existing.data?.id
+    ? await gate.supabase.from("dm_dashboard_live").update(patch).eq("id", existing.data.id)
+    : await gate.supabase.from("dm_dashboard_live").insert(patch);
   if (error) return { error: "The scene could not be saved." };
   touch(sessionId);
   return { ok: true };
@@ -200,17 +207,19 @@ export async function saveLiveClock(formData: FormData): Promise<ActionResult> {
   const sessionId = String(formData.get("session_id") ?? "");
   const squadId = String(formData.get("squad_id") ?? "");
   const action = String(formData.get("clock") ?? "");
-  if (!UUID.test(sessionId) || !UUID.test(squadId)) return { error: "Choose a table." };
-  const { data: current } = await gate.supabase
+  if (!UUID.test(sessionId)) return { error: "Choose a table." };
+  const tableId = UUID.test(squadId) ? squadId : null;
+  const currentQuery = gate.supabase
     .from("dm_dashboard_live")
-    .select("clock_started_at, clock_paused_at, clock_paused_ms, clock_running")
-    .eq("session_id", sessionId)
-    .eq("squad_id", squadId)
-    .maybeSingle();
+    .select("id, clock_started_at, clock_paused_at, clock_paused_ms, clock_running")
+    .eq("session_id", sessionId);
+  const { data: current } = tableId
+    ? await currentQuery.eq("squad_id", tableId).maybeSingle()
+    : await currentQuery.is("squad_id", null).maybeSingle();
   const now = new Date().toISOString();
   const patch: Record<string, unknown> = {
     session_id: sessionId,
-    squad_id: squadId,
+    squad_id: tableId,
     guild_id: gate.guildId,
     updated_at: now,
   };
@@ -229,7 +238,9 @@ export async function saveLiveClock(formData: FormData): Promise<ActionResult> {
   } else {
     return { error: "Choose start, pause, or resume." };
   }
-  const { error } = await gate.supabase.from("dm_dashboard_live").upsert(patch);
+  const { error } = current?.id
+    ? await gate.supabase.from("dm_dashboard_live").update(patch).eq("id", current.id)
+    : await gate.supabase.from("dm_dashboard_live").insert(patch);
   if (error) return { error: "The clock could not be saved." };
   touch(sessionId);
   return { ok: true };
@@ -244,7 +255,7 @@ export async function saveDashboardNote(formData: FormData): Promise<ActionResul
   const body = String(formData.get("body") ?? "");
   const noteId = String(formData.get("note_id") ?? "");
   if (!UUID.test(sessionId) || !sceneKey) return { error: "Choose a scene." };
-  const noteKey = UUID.test(squadId) ? `${squadId}:${sceneKey}` : sceneKey;
+  const noteKey = `${UUID.test(squadId) ? squadId : "open"}:${sceneKey}`;
   if (noteId && UUID.test(noteId)) {
     const { error } = await gate.supabase.from("dm_notes").update({ body, updated_at: new Date().toISOString() }).eq("id", noteId);
     if (error) return { error: "The note could not be saved." };
@@ -316,10 +327,10 @@ export async function revealFact(formData: FormData): Promise<ActionResult> {
   const factId = String(formData.get("fact_id") ?? "");
   const squadId = String(formData.get("squad_id") ?? "");
   const characterId = String(formData.get("character_id") ?? "");
-  if (!UUID.test(factId) || !UUID.test(squadId)) return { error: "Choose a fact." };
+  if (!UUID.test(factId)) return { error: "Choose a fact." };
   const { error } = await gate.supabase.rpc("dm_dashboard_reveal_fact", {
     p_fact_id: factId,
-    p_squad_id: squadId,
+    p_squad_id: UUID.test(squadId) ? squadId : null,
     p_character_id: UUID.test(characterId) ? characterId : null,
   });
   if (error) return { error: error.message.replace(/^.*?:\s*/, "") || "The reveal did not save." };
