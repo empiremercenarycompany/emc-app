@@ -5,7 +5,7 @@ const ARTIFACTS = "/tmp/emc-sheet-shots";
 
 test("the table sheet keeps vitals, tabs, and an HP drawer", async ({ page }) => {
   mkdirSync(ARTIFACTS, { recursive: true });
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/character");
   await expect(page.getByRole("button", { name: "HP" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Stats" })).toBeVisible();
@@ -19,7 +19,14 @@ test("the table sheet keeps vitals, tabs, and an HP drawer", async ({ page }) =>
   const growthTab = page.getByRole("tab", { name: "Growth" });
   const growthBox = await growthTab.boundingBox();
   expect(growthBox).not.toBeNull();
-  expect(growthBox!.x + growthBox!.width).toBeLessThanOrEqual(391);
+  expect(growthBox!.x + growthBox!.width).toBeLessThanOrEqual(376);
+  const chrome = page.locator(".sheet-chrome");
+  const chromeBox = await chrome.boundingBox();
+  const navBox = await page.locator("nav.tab-bar").boundingBox();
+  expect(chromeBox).not.toBeNull();
+  expect(navBox).not.toBeNull();
+  expect(chromeBox!.height).toBeLessThan(320);
+  expect(navBox!.y - (chromeBox!.y + chromeBox!.height)).toBeGreaterThan(80);
   await page.screenshot({ path: `${ARTIFACTS}/character-sheet-mobile-stats.png` });
 
   await page.getByRole("button", { name: "HP" }).click();

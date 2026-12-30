@@ -595,11 +595,8 @@ export function CharacterSheet({
         <div className="sheet-sticky-vitals">
           <button type="button" className="vital-chip vital-hp" aria-label="HP" onClick={() => (math ? setDrawer({ kind: "hp" }) : undefined)}>
             <span className="stat-value">{currentHp}</span>
-            <span className="stat-sub">HP</span>
-            <span className="stat-sub">
-              of {math?.maxHp ?? hp}
-              {math && math.play.tempHp > 0 ? ` · ${math.play.tempHp} temp` : ""}
-            </span>
+            <span className="stat-sub">HP of {math?.maxHp ?? hp}</span>
+            {math && math.play.tempHp > 0 ? <span className="stat-sub">{math.play.tempHp} temp</span> : null}
           </button>
           <button
             type="button"

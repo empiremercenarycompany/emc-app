@@ -1723,6 +1723,49 @@ button.weapon-row {
   }
 }
 
+@media (max-width: 400px) {
+  .sheet-sticky {
+    gap: 0.35rem;
+    padding: 0.45rem 0.45rem 0.5rem;
+  }
+
+  .sheet-sticky-name {
+    font-size: 1.15rem;
+  }
+
+  .sheet-sticky-vitals {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.2rem;
+  }
+
+  .vital-chip {
+    min-height: 44px;
+    padding: 0.2rem 0.05rem 0.25rem;
+  }
+
+  .vital-chip .stat-value {
+    font-size: 1.05rem;
+  }
+
+  .vital-chip .stat-sub {
+    font-size: 0.62rem;
+    line-height: 1.15;
+  }
+
+  .sheet-sticky-rest button.secondary {
+    padding: 0.3rem 0.35rem;
+    font-size: 0.85rem;
+  }
+
+  .hp-panel .sheet-split {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hp-panel .sheet-split label:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .feature-list {
   display: flex;
   flex-direction: column;
@@ -3780,4 +3823,13 @@ html[data-theme="dark"] .sheet-sticky .sheet-sticky-rest button.secondary,
   color: #f4f1e8;
   border-color: rgba(210, 176, 122, 0.55);
   background: #1c1916;
+}
+
+button.pip.is-on,
+html[data-theme="light"] button.pip.is-on,
+html[data-theme="dark"] button.pip.is-on,
+html[data-theme="light"] .paper button.pip.is-on,
+html[data-theme="dark"] .paper button.pip.is-on {
+  background: var(--color-bronze);
+  border-color: var(--color-bronze);
 }

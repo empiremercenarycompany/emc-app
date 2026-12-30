@@ -14,6 +14,7 @@ import { saveNotes, spendIncrease } from "@/lib/actions/character";
 import { setSubclass } from "@/lib/actions/staff";
 import { CHARACTER_SHEET_COLUMNS } from "@/lib/character-columns";
 import { sheetTabIndex } from "@/components/sheet/tabs";
+import { sheetPreviewFixture } from "@/lib/sheet-preview-fixtures";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
 import { preInductionHp } from "@/lib/rules/checkin";
@@ -121,6 +122,37 @@ export default async function CharacterPage({
   const previewName = params?.preview;
   const host = (await headers()).get("host");
   if (!viewer.userId && previewName && devLoginAllowed(process.env.NEXT_PUBLIC_DEV_LOGIN, host)) {
+    const fixture = sheetPreviewFixture(previewName);
+    if (fixture) {
+      return (
+        <Page title="Character" mark={false}>
+          <CharacterSheet
+            initialTab={initialTab}
+            name={fixture.name}
+            classLabel={fixture.classLabel}
+            level={fixture.level}
+            scores={fixture.scores}
+            hp={fixture.hp}
+            skillId={null}
+            skillIds={fixture.skillIds}
+            combat={fixture.combat}
+            features={<p className="text-mute">{fixture.features}</p>}
+            inventory={<GearInventory play={fixture.combat.play} />}
+            npcs={<p className="text-mute">No notes yet.</p>}
+            progress={<p className="text-mute">{fixture.progress}</p>}
+            subclass={
+              fixture.level >= 3
+                ? {
+                    name: fixture.combat.subclassName,
+                    features: null,
+                    spells: null,
+                  }
+                : null
+            }
+          />
+        </Page>
+      );
+    }
     const row = roster.characters.find((item) => item.name === previewName);
     if (row) {
       const scores = row.scores;
