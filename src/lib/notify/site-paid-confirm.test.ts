@@ -31,6 +31,8 @@ describe("paid confirmation letter", () => {
     expect(firstName({ email: "x@example.test" })).toBe("Recruit");
     expect(paidSlotLine(rec)).toBe("8 AM to 11 AM");
     expect(paidSlotLine({ seat_slot: "daytime", preferred_slot: "morning" })).toBe("1 to 4 PM");
+    expect(paidSlotLine({ seat_slot: "daytime:2027-01-02", preferred_slot: "morning:2027-01-02" })).toBe("1 to 4 PM");
+    expect(paidSlotLine({ preferred_slot: "evening:2027-01-09" })).toBe("7 to 10 PM");
     const letter = renderPaid(rec);
     expect(letter.subject).toBe("Your enlistment is accepted, Jordan");
     expect(letter.preview).toMatch(/^Your spot is locked in\./);

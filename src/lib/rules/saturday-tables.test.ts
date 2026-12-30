@@ -74,6 +74,8 @@ describe("slot ids", () => {
     expect(normalizeTimeslotId("evening")).toBe("evening");
     expect(normalizeTimeslotId("noon")).toBeNull();
     expect(normalizeTimeslotId("")).toBeNull();
+    expect(normalizeTimeslotId("daytime:2027-01-02")).toBe("afternoon");
+    expect(normalizeTimeslotId("evening:2027-01-09")).toBe("evening");
   });
 });
 

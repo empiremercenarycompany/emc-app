@@ -48,3 +48,31 @@ export async function recordBillingEvent(
   }
   return { applied: appliedFlag(data), invite };
 }
+
+/** Records a paid site checkout without applying a billing event. Used for async payment success. */
+export async function recordSiteCheckoutOnly(
+  secret: string,
+  write: NonNullable<BillingWrite["site"]>,
+): Promise<{ invite: boolean }> {
+  const supabase = createAnonClient();
+  if (!supabase) throw new Error("Supabase is not configured");
+  const site = await supabase.rpc("record_site_checkout", {
+    p_secret: secret,
+    p_record: {
+      email: write.email,
+      status: write.status,
+      plan: write.plan,
+      metadata: write.metadata,
+      stripe_customer_id: write.stripeCustomerId,
+      stripe_subscription_id: write.stripeSubscriptionId,
+      checkout_session_id: write.checkoutSessionId,
+      invite: write.invite,
+    },
+  });
+  if (site.error) throw new Error(site.error.message);
+  return {
+    invite: Boolean(
+      site.data && typeof site.data === "object" && "invite" in site.data && (site.data as { invite?: unknown }).invite === true,
+    ),
+  };
+}

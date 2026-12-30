@@ -42,6 +42,7 @@ run_sql -f supabase/tests/intake.test.sql
 run_sql -f supabase/tests/saturday_tables.test.sql
 run_sql -f supabase/tests/evening_slot.test.sql
 run_sql -f supabase/tests/saturday_choice.test.sql
+run_sql -f supabase/tests/site_seat_holds.test.sql
 run_sql -f supabase/tests/signup_lookup_secret.test.sql
 run_sql -f supabase/tests/signup_notice.test.sql
 run_sql -f supabase/tests/staff_edit.test.sql

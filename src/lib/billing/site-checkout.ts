@@ -42,6 +42,9 @@ export const SITE_CHECKOUT_METADATA_KEYS = [
   "signup_src",
   "writ_number",
   "heard_from",
+  "hold_token",
+  "starts_on",
+  "seat_slot",
 ] as const;
 
 export type SiteMetadataKey = (typeof SITE_CHECKOUT_METADATA_KEYS)[number];
@@ -73,6 +76,9 @@ export function emptySiteMetadata(): SiteMetadata {
     signup_src: "",
     writ_number: "",
     heard_from: "",
+    hold_token: "",
+    starts_on: "",
+    seat_slot: "",
   };
 }
 
@@ -128,6 +134,9 @@ export function buildSiteMetadata(input: {
   signupSrc?: string | null;
   writNumber?: string | null;
   heardFrom?: string | null;
+  holdToken?: string | null;
+  startsOn?: string | null;
+  seatSlot?: string | null;
 }): SiteMetadata {
   const plan = sitePlanFor(input.gymMember);
   const email = normalizeSignupEmail(input.email) ?? "";
@@ -149,6 +158,9 @@ export function buildSiteMetadata(input: {
     signup_src: input.signupSrc ?? "",
     writ_number: input.writNumber ?? "",
     heard_from: input.heardFrom ?? "",
+    hold_token: input.holdToken ?? "",
+    starts_on: input.startsOn ?? "",
+    seat_slot: input.seatSlot ?? "",
   });
 }
 

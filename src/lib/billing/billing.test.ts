@@ -676,6 +676,69 @@ describe("stripe webhook", () => {
     expect(response.status).toBe(200);
   });
 
+  it("converts a hold after a paid site checkout and does not fail on paid_unseated", async () => {
+    const payload = JSON.stringify({
+      id: "evt_hold",
+      object: "event",
+      type: "checkout.session.completed",
+      created: 1763760000,
+      data: {
+        object: {
+          object: "checkout.session",
+          id: "cs_hold",
+          customer: "cus_hold",
+          customer_email: "hold@example.test",
+          payment_status: "paid",
+          status: "complete",
+          metadata: {
+            surface: "site",
+            plan: "emc_gym_monthly",
+            signup_email: "hold@example.test",
+            preferred_slot: "evening:2027-01-02",
+            seat_slot: "evening:2027-01-02",
+            hold_token: "hld_paid",
+            starts_on: "2027-01-02",
+          },
+        },
+      },
+    });
+    const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: SECRET });
+    const convertHold = vi.fn().mockResolvedValue({ ok: true, result: "paid_unseated" });
+    const notifyUnseated = vi.fn().mockResolvedValue(undefined);
+    const response = await handleStripeWebhook(
+      signedRequest(payload, signature),
+      deps({
+        record: vi.fn().mockResolvedValue({ applied: true }),
+        convertHold,
+        notifyUnseated,
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(convertHold).toHaveBeenCalledWith(SECRET, "hld_paid", "cs_hold");
+    expect(notifyUnseated).toHaveBeenCalledWith({
+      email: "hold@example.test",
+      slot: "evening:2027-01-02",
+      holdToken: "hld_paid",
+    });
+  });
+
+  it("releases a hold when checkout expires", async () => {
+    const payload = JSON.stringify({
+      id: "evt_hold_expired",
+      object: "event",
+      type: "checkout.session.expired",
+      created: 1763760000,
+      data: { object: { object: "checkout.session", id: "cs_hold_expired" } },
+    });
+    const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: SECRET });
+    const expireHold = vi.fn().mockResolvedValue(true);
+    const record = vi.fn();
+    const response = await handleStripeWebhook(signedRequest(payload, signature), deps({ record, expireHold }));
+    expect(response.status).toBe(200);
+    expect(expireHold).toHaveBeenCalledWith(SECRET, "cs_hold_expired");
+    expect(record).not.toHaveBeenCalled();
+  });
+
   it("ignores events outside the six billing types", async () => {
     const payload = JSON.stringify({ id: "evt_other", object: "event", type: "charge.succeeded", created: 1, data: { object: {} } });
     const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: SECRET });
