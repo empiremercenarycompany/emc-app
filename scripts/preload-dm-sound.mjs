@@ -1,81 +1,48 @@
 #!/usr/bin/env node
-// Load private DM sounds and cue mappings from a local JSON file.
-// Uses DATABASE_URL, or the local postgres socket. Does not print audio bytes.
+// Preload private DM sounds through the intake secret. One file per request.
+// Does not need a database URL or a service role key.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
 
 const manifestPath = process.argv[2];
-if (!manifestPath) {
-  console.error("Pass a preload JSON file.");
+const origin = process.env.APP_ORIGIN?.replace(/\/$/, "");
+const secret = process.env.EMC_DM_PREP_INTAKE_SECRET?.trim();
+if (!manifestPath || !origin || !secret) {
+  console.error("Set APP_ORIGIN and EMC_DM_PREP_INTAKE_SECRET, then pass a preload JSON file.");
   process.exit(1);
 }
 
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 const root = process.cwd();
 
-function sqlLiteral(value) {
-  return `'${String(value).replace(/'/g, "''")}'`;
-}
-
-function run(sql) {
-  const url = process.env.DATABASE_URL;
-  const result = url
-    ? spawnSync("psql", [url, "-v", "ON_ERROR_STOP=1", "-c", sql], { encoding: "utf8" })
-    : spawnSync("sudo", ["-u", "postgres", "psql", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c", sql], { encoding: "utf8" });
-  if (result.status !== 0) {
-    console.error(result.stderr || result.stdout);
-    process.exit(result.status ?? 1);
-  }
-  return result.stdout;
-}
-
-const guild = run(`select id from public.guilds where slug = ${sqlLiteral(manifest.guildSlug || "emc")} limit 1;`)
-  .split("\n")
-  .map((line) => line.trim())
-  .find((line) => /^[0-9a-f-]{36}$/i.test(line));
-if (!guild) {
-  console.error("Company not found.");
-  process.exit(1);
-}
-
-const ids = new Map();
 for (const file of manifest.files ?? []) {
-  const bytes = readFileSync(path.join(root, manifest.directory, file.file));
+  const filePath = path.join(root, manifest.directory, file.file);
+  const bytes = readFileSync(filePath);
   if (bytes.byteLength > 4 * 1024 * 1024) {
-    console.error(`${file.file} is over 4 MB.`);
+    console.error(`${file.file} is over 4 MB. Split or shorten it before preload.`);
     process.exit(1);
   }
-  const hex = `\\x${bytes.toString("hex")}`;
-  run(`
-    insert into public.dm_sound_assets (guild_id, title, author, license, license_url, mime, byte_size, bytes, starter_key)
-    values (${sqlLiteral(guild)}, ${sqlLiteral(file.title)}, ${sqlLiteral(file.author || "")}, ${sqlLiteral(file.license)}, ${sqlLiteral(file.licenseUrl || "")}, 'audio/wav', ${bytes.byteLength}, '${hex}', ${sqlLiteral(file.key)})
-    on conflict (guild_id, starter_key) do update set title = excluded.title, bytes = excluded.bytes, byte_size = excluded.byte_size;
-  `);
-  const id = run(`select id from public.dm_sound_assets where guild_id = ${sqlLiteral(guild)} and starter_key = ${sqlLiteral(file.key)};`)
-    .split("\n")
-    .map((line) => line.trim())
-    .find((line) => /^[0-9a-f-]{36}$/i.test(line));
-  ids.set(file.key, id);
+  const body = new FormData();
+  body.set("key", file.key);
+  body.set("title", file.title);
+  body.set("author", file.author ?? "");
+  body.set("source", file.source ?? file.sourceUrl ?? "");
+  body.set("license", file.license ?? "");
+  body.set("license_url", file.licenseUrl ?? "");
+  body.set("attribution", file.attribution ?? "");
+  body.set("file", new Blob([bytes]), file.file);
+  const response = await fetch(`${origin}/api/dm/sound-preload`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${secret}` },
+    body,
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.ok === false) {
+    console.error(`${file.file}: ${result.error ?? response.status}`);
+    process.exit(1);
+  }
+  console.log(`Stored ${file.key}`);
 }
 
-for (const mapping of manifest.mappings ?? []) {
-  const asset = ids.get(mapping.file);
-  const key = String(mapping.cue).trim().replace(/\s+/g, " ").toLowerCase();
-  run(`
-    insert into public.dm_sound_mappings (guild_id, cue_type, cue_key, cue_label, asset_id)
-    values (${sqlLiteral(guild)}, ${sqlLiteral(mapping.type)}, ${sqlLiteral(key)}, ${sqlLiteral(mapping.cue)}, ${sqlLiteral(asset)})
-    on conflict (guild_id, cue_type, cue_key) do update set asset_id = excluded.asset_id, cue_label = excluded.cue_label, updated_at = now();
-  `);
-}
-
-if (manifest.combat && ids.get(manifest.combat)) {
-  run(`
-    insert into public.dm_sound_settings (guild_id, combat_asset_id)
-    values (${sqlLiteral(guild)}, ${sqlLiteral(ids.get(manifest.combat))})
-    on conflict (guild_id) do update set combat_asset_id = excluded.combat_asset_id, updated_at = now();
-  `);
-}
-
-console.log(`Loaded ${ids.size} sounds.`);
+console.log(`Loaded ${(manifest.files ?? []).length} sounds.`);

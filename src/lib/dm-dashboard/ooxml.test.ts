@@ -98,4 +98,50 @@ describe("prep sections the review named", () => {
     expect(result.snapshot.scenes[0]?.music).toBe("Steady gears");
     expect(result.snapshot.scenes[0]?.oneShots).toBe("Metal latch");
   });
+
+  it("reads a Google Docs export with a tab label heading and a title heading", () => {
+    const bytes = docx(
+      [
+        p("1 · DM Knowledge", "Heading1"),
+        p("Copper Hall", "Heading1"),
+        p("Status: LOCKED"),
+        p("Session date: 2032-01-03"),
+        p("Start time: 1:00 PM"),
+        p("Squads: Red Bull Monster Squad"),
+        p("2 · Episode Flow", "Heading1"),
+        p("Episode Flow · Copper Hall", "Heading1"),
+        p("Act I · Briefing", "Heading2"),
+        p("Scene 1 · The hall", "Heading3"),
+        p("Where: The hall. Who: The captain. Encounter: None (5 min). From: Start of play. Next: Scene 2 · The Office. 🎵 Nova Board: Castle (Briefing Room) Music: Mission planning / tense low strings One-shots: Heavy door slam, parchment rustle"),
+        p("The captain waits by the door and does not mention the next room."),
+        p("People in the room: The captain"),
+        p("Environment: Lamps"),
+        p("3 · Stat Blocks & NPCs", "Heading1"),
+        p("Stat Blocks & NPCs", "Heading1"),
+        p("The captain (briefing)", "Heading2"),
+        p("Look: grey coat"),
+        p("Voice: low"),
+        p("What Actually Happened", "Heading1"),
+        p("What Actually Happened · Copper Hall", "Heading1"),
+        p("Status: DRAFT"),
+      ].join(""),
+    );
+    const result = parsePrepDocx(bytes);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.snapshot.header.locked).toBe(true);
+    expect(result.snapshot.header.status).toBe("LOCKED");
+    expect(result.snapshot.header.squads).toEqual(["Red Bull Monster Squad"]);
+    expect(result.snapshot.tabs.map((tab) => tab.kind)).toEqual(["knowledge", "flow", "npcs", "history"]);
+    expect(result.snapshot.scenes).toHaveLength(1);
+    expect(result.snapshot.scenes[0]?.where).toBe("The hall.");
+    expect(result.snapshot.scenes[0]?.who).toBe("The captain.");
+    expect(result.snapshot.scenes[0]?.encounter).toBe("None (5 min).");
+    expect(result.snapshot.scenes[0]?.from).toBe("Start of play.");
+    expect(result.snapshot.scenes[0]?.next).toBe("Scene 2 · The Office.");
+    expect(result.snapshot.scenes[0]?.nova).toBe("Castle (Briefing Room)");
+    expect(result.snapshot.scenes[0]?.music).toBe("Mission planning / tense low strings");
+    expect(result.snapshot.scenes[0]?.oneShots).toBe("Heavy door slam, parchment rustle");
+    expect(result.snapshot.npcs[0]?.name).toBe("The captain");
+  });
 });

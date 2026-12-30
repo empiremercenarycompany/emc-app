@@ -55,7 +55,7 @@ const SCENE_LABELS = [
 ];
 
 function tabKind(title: string): PrepTab["kind"] {
-  const key = normalizeLabel(title);
+  const key = normalizeLabel(title).replace(/^\d+\s*[·.:\-]\s*/, "");
   if (key.startsWith("episode flow")) return "flow";
   if (key.startsWith("stat blocks")) return "npcs";
   if (key.includes("one-page") || key.includes("co-dm")) return "sheet";
@@ -112,12 +112,60 @@ function paragraphLines(paragraph: RichParagraph): string[] {
   return paragraph.text.split(/\n+/).map((line) => line.trim()).filter(Boolean);
 }
 
+const INLINE_LABELS = [
+  "Scene ID",
+  "Planned minutes",
+  "Priority",
+  "Trim",
+  "Where",
+  "Who",
+  "Encounter",
+  "From",
+  "Next",
+  "Nova Board",
+  "Music",
+  "One-shots",
+  "NPCs",
+  "Stat blocks",
+  "Maps",
+  "Handouts",
+];
+
+function splitInlineLabels(line: string): string[] {
+  const pattern = new RegExp(
+    `(?:^|[\\s.])((?:🎵\\s*)?(?:${INLINE_LABELS.map((label) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\s*:)`,
+    "gi",
+  );
+  const hits = [...line.matchAll(pattern)];
+  if (hits.length < 2 && !(hits.length === 1 && hits[0].index === 0)) {
+    if (hits.length === 1 && (hits[0].index ?? 0) > 0) {
+      const start = (hits[0].index ?? 0) + (hits[0][0].startsWith(" ") || hits[0][0].startsWith(".") ? 1 : 0);
+      return [line.slice(0, start).trim(), line.slice(start).trim()].filter(Boolean);
+    }
+    return [line];
+  }
+  const parts: string[] = [];
+  for (let index = 0; index < hits.length; index += 1) {
+    const hit = hits[index];
+    const rawStart = hit.index ?? 0;
+    const start = rawStart + (hit[0].length - hit[1].length);
+    if (index === 0 && start > 0) parts.push(line.slice(0, start).trim());
+    const end = index + 1 < hits.length ? (hits[index + 1].index ?? line.length) + ((hits[index + 1][0].length - hits[index + 1][1].length)) : line.length;
+    parts.push(line.slice(start, end).trim());
+  }
+  return parts.filter(Boolean);
+}
+
+function sceneLines(paragraph: RichParagraph): string[] {
+  return paragraphLines(paragraph).flatMap((line) => splitInlineLabels(line));
+}
+
 function fieldMap(paragraphs: RichParagraph[]): Map<string, string> {
   const map = new Map<string, string>();
   for (const paragraph of paragraphs) {
     for (const line of paragraphLines(paragraph)) {
       const found = stripLabel(line, [...HEADER_LABELS, ...SCENE_LABELS, "Never cut", "Landing Checkpoint", "Start", "Goal", "Must land", "Remember", "Minis", "Before play"]);
-      if (found) map.set(found.label.toLowerCase(), found.rest);
+      if (found && !map.has(found.label.toLowerCase())) map.set(found.label.toLowerCase(), found.rest);
     }
   }
   return map;
@@ -234,7 +282,7 @@ function parseScenes(paragraphs: RichParagraph[], warnings: PrepWarning[]): Prep
     if (!current) continue;
     current.paragraphs.push(paragraph);
     current.imageIds.push(...paragraph.imageIds);
-    for (const line of paragraphLines(paragraph)) {
+    for (const line of sceneLines(paragraph)) {
       const labeled = stripLabel(line, SCENE_LABELS);
       if (!labeled) continue;
       const key = labeled.label.toLowerCase();
@@ -437,6 +485,12 @@ export function parsePrepDocx(bytes: Uint8Array): ParseResult {
   let current: PrepTab | null = null;
   for (const paragraph of paragraphs) {
     if (paragraph.heading === 1) {
+      const onlyLabel = current && current.paragraphs.length === 1 && current.paragraphs[0]?.heading === 1;
+      if (onlyLabel && current) {
+        current.paragraphs.push(paragraph);
+        if (current.kind === "unknown") current.kind = tabKind(paragraph.text);
+        continue;
+      }
       current = {
         id: paragraph.bookmark ?? paragraph.id,
         title: paragraph.text.trim(),

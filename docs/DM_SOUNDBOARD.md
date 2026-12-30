@@ -31,12 +31,14 @@ Mappings are saved for the company and survive a prep re-import.
 
 ## Operator preload
 
-An operator can load a folder of files and a mapping file without using the dashboard. On a machine that already has the local database URL:
+An operator can preload audio with the intake bearer secret. No database URL and no service role key are required. Each file is sent in its own request, so a library of about 27 MP3s stays under the host request limit. Each file must be 4 MB or smaller. Running the command again updates the same keys.
 
 ```bash
-node scripts/preload-dm-sound.mjs src/fixtures/dm-sound/preload.example.json
+APP_ORIGIN="https://example.test" \
+EMC_DM_PREP_INTAKE_SECRET="$EMC_DM_PREP_INTAKE_SECRET" \
+node scripts/preload-dm-sound.mjs path/to/preload.json
 ```
 
-The example file names the fictional starter sounds and cue mappings. Copy it, point `files` at the audio folder, and list each mapping. Do not commit private campaign audio or a preload file that names private cues.
+The JSON names a `directory` and a `files` list. Each file needs `key`, `file`, `title`, `source`, `author`, `license`, and `attribution`. `licenseUrl` is optional. The script sets the MIME type from the file extension, including `audio/mpeg` for MP3. Do not commit private campaign audio or a preload file that names private cues.
 
 The manual fallback is [Open Syrinscape Nova](https://nova.syrinscape.com). This release does not control Syrinscape.

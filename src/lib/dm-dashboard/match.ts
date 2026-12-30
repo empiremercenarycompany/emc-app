@@ -6,14 +6,24 @@ function key(value: string): string {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+function squadKey(value: string): string {
+  return key(value).replace(/\s+squad$/, "");
+}
+
+function recordNames(record: NamedRecord, loose: boolean): string[] {
+  const names = [record.name, ...(record.aliases ?? []), ...squadAliases(record.name)];
+  return names.map((item) => (loose ? squadKey(item) : key(item)));
+}
+
 export function matchName(name: string, records: NamedRecord[]): NamedRecord | null {
-  const needle = key(name);
-  if (!needle) return null;
-  const hits = records.filter((record) => {
-    const names = [record.name, ...(record.aliases ?? []), ...squadAliases(record.name)].map(key);
-    return names.includes(needle) || squadAliases(name).map(key).includes(key(record.name));
-  });
-  return hits.length === 1 ? hits[0] : null;
+  const exact = key(name);
+  if (!exact) return null;
+  const exactHits = records.filter((record) => recordNames(record, false).includes(exact) || squadAliases(name).map(key).includes(key(record.name)));
+  if (exactHits.length === 1) return exactHits[0];
+  if (exactHits.length > 1) return null;
+  const loose = squadKey(name);
+  const looseHits = records.filter((record) => recordNames(record, true).includes(loose));
+  return looseHits.length === 1 ? looseHits[0] : null;
 }
 
 export function unmatchedNames(names: string[], records: NamedRecord[]): string[] {
