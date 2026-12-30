@@ -161,8 +161,8 @@ export const TOUR_STOPS: TourStop[] = [
     route: "/missions",
     target: "missions",
     show: "The contract board. When the Company posts a job or a barracks challenge, it hangs here. Under Table, I'm here is only on the day you sit down.",
-    why: "You can see the job, add a little progress when you did the work, and record that you made the session. Attendance is its own kind of growth, counted outside the week's other work.",
-    how: "Open Goals on the bottom bar, then Missions. Open a contract, enter an amount and an optional note, tap Add progress. Under Table, tap I'm here on the session day. If you see No active missions, open the Schedule. Nothing's posted yet.",
+    why: "You can see the job. Some missions count logged workouts, goal completions, or weekly check-ins on their own. Other missions still take a manual Add progress. Attendance is its own kind of growth, counted outside the week's other work.",
+    how: "Open Goals on the bottom bar, then Missions. If a contract says logged work counts automatically, record that work in Train, Goals, or Friday check-in. If you still see Add progress, enter an amount and an optional note. Under Table, tap I'm here on the session day. If you see No active missions, open the Schedule. Nothing's posted yet.",
   },
   {
     id: "sirath",

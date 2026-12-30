@@ -64,15 +64,17 @@ describe("point buy and the starting array", () => {
     expect(() => totalPointBuyCost([15, 16])).toThrow(/not on the point-buy table/);
   });
 
-  it("extends Growth costs through 20 on the same +2 step", () => {
+  it("extends Growth costs through 20 with steps 3, 3, 4, 4, 5", () => {
     expect(GROWTH_SCORE_COSTS).toEqual({
       8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9,
-      16: 11, 17: 13, 18: 15, 19: 17, 20: 19,
+      16: 12, 17: 15, 18: 19, 19: 23, 20: 28,
     });
-    expect(growthScoreCost(16)).toBe(11);
-    expect(growthRaiseCost(15, 16)).toBe(2);
-    expect(growthRaiseCost(16, 17)).toBe(2);
-    expect(growthRaiseCost(19, 20)).toBe(2);
+    expect(growthScoreCost(16)).toBe(12);
+    expect(growthRaiseCost(15, 16)).toBe(3);
+    expect(growthRaiseCost(16, 17)).toBe(3);
+    expect(growthRaiseCost(17, 18)).toBe(4);
+    expect(growthRaiseCost(18, 19)).toBe(4);
+    expect(growthRaiseCost(19, 20)).toBe(5);
     expect(growthScoreCost(21)).toBeNull();
   });
 
@@ -239,8 +241,8 @@ describe("attribute pools", () => {
 
   it("lists a combined-pool raise from 19 to 20", () => {
     const scores: AbilityScores = { ...baseScores, strength: 19 };
-    expect(affordableIncreases(scores, { physical: 1, constitution: 0, mental: 0, social: 0, free: 1 })).toContainEqual(
-      { ability: "strength", from: 19, to: 20, cost: 2, pool: "physical", from_pool: 1, from_free: 1 },
+    expect(affordableIncreases(scores, { physical: 1, constitution: 0, mental: 0, social: 0, free: 4 })).toContainEqual(
+      { ability: "strength", from: 19, to: 20, cost: 5, pool: "physical", from_pool: 1, from_free: 4 },
     );
     expect(
       affordableIncreases({ ...scores, strength: 20 }, { physical: 4, constitution: 0, mental: 0, social: 0, free: 4 }).some(

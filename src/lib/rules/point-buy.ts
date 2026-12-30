@@ -18,15 +18,15 @@ export const GROWTH_SCORE_MAX = 20;
 
 /**
  * Cumulative Growth costs. 8 through 15 match creation.
- * 16 through 20 continue the +2 step that already applies at 14 and 15.
+ * 16 through 20 use steps 3, 3, 4, 4, 5.
  */
 export const GROWTH_SCORE_COSTS: Record<number, number> = {
   ...POINT_BUY_COSTS,
-  16: 11,
-  17: 13,
-  18: 15,
-  19: 17,
-  20: 19,
+  16: 12,
+  17: 15,
+  18: 19,
+  19: 23,
+  20: 28,
 };
 
 export function pointBuyCost(score: number): number | null {
