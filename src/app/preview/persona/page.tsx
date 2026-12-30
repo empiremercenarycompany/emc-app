@@ -20,7 +20,7 @@ export default async function PersonaPreviewPage() {
   return (
     <Page title="Persona preview" lede="Local only.">
       <section id="post-save">
-        <Notice>Seat request received: Saturday mornings, 9 AM to 12 PM, first game Jan 2, 2027. {PAYMENT_STEP}</Notice>
+        <Notice>Seat request received: Saturday mornings, 8 AM to 11 AM, first game Jan 2, 2027. {PAYMENT_STEP}</Notice>
       </section>
       <section id="checkout-120">
         <MembershipPanel

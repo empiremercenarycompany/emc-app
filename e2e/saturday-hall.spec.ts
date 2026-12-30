@@ -39,7 +39,7 @@ test("the desktop hall shows all six tables", async ({ page }) => {
   await page.goto("/schedule");
   await expect(page.getByRole("link", { name: /first game Jan 2, 2027/ })).toHaveCount(3);
   await expect(page.getByRole("link", { name: /first game Jan 9, 2027/ })).toHaveCount(3);
-  await expect(page.getByText("9 AM to 12 PM").first()).toBeVisible();
+  await expect(page.getByText("8 AM to 11 AM").first()).toBeVisible();
   await expect(page.getByText("Jan 2, 2027").first()).toBeVisible();
   const card = page.getByRole("link", { name: /Saturday afternoons, 1 PM to 4 PM, first game Jan 2, 2027/ });
   const box = await card.boundingBox();
