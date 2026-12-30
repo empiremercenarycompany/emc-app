@@ -10,6 +10,11 @@ function touch() {
   revalidatePath("/character");
   revalidatePath("/check-in");
   revalidatePath("/schedule");
+  revalidatePath("/missions");
+  revalidatePath("/");
+  revalidatePath("/work");
+  revalidatePath("/goals");
+  revalidatePath("/squad");
 }
 
 export async function recordMuster(formData: FormData): Promise<ActionResult> {

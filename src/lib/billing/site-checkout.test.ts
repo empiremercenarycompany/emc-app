@@ -4,6 +4,7 @@ import {
   buildSiteMetadata,
   isTeenWaitlist,
   siteCheckoutSessionParams,
+  siteMetadataFromUnknown,
   sitePlanFor,
   SITE_CHECKOUT_METADATA_KEYS,
 } from "@/lib/billing/site-checkout";
@@ -45,11 +46,28 @@ describe("site checkout contract", () => {
       friendName: "",
       invitedBy: "",
       waitlistFor: "",
+      holdToken: "hld_keep_me",
+      startsOn: "2027-01-02",
+      seatSlot: "daytime:2027-01-02",
     });
     expect(metadata.signup_email).toBe("member@example.test");
     expect(metadata.preferred_slot).toBe("morning:2027-01-02");
     expect(metadata.preferred_slot_2).toBe("evening:2027-01-09");
     expect(metadata.checkout_slot).toBe("second");
+    expect(metadata.hold_token).toBe("hld_keep_me");
+    expect(metadata.starts_on).toBe("2027-01-02");
+    expect(metadata.seat_slot).toBe("daytime:2027-01-02");
+    const readBack = siteMetadataFromUnknown({
+      ...metadata,
+      signup_id: "should-drop",
+      hold_token: "hld_keep_me",
+      starts_on: "2027-01-02",
+      seat_slot: "evening:2027-01-09",
+    });
+    expect(readBack.hold_token).toBe("hld_keep_me");
+    expect(readBack.starts_on).toBe("2027-01-02");
+    expect(readBack.seat_slot).toBe("evening:2027-01-09");
+    expect(readBack).not.toHaveProperty("signup_id");
     expect(metadata.plan).toBe(EMC_MONTHLY);
     expect(metadata.surface).toBe("site");
     expect(Object.keys(metadata).sort()).toEqual([...SITE_CHECKOUT_METADATA_KEYS].sort());

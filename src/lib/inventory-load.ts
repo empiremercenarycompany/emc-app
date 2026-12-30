@@ -9,6 +9,7 @@ import {
 import { LOCKED_DOWNTIME_TIERS } from "@/lib/rules/downtime";
 import { mondayOfCompanyDate } from "@/lib/rules/downtime-earn";
 import { COMPANY_ZONE, calendarDate, formatDate } from "@/lib/rules/dates";
+import { lootImageSrc, signedLootImageUrl } from "@/lib/loot-images";
 import { normalizePlay } from "@/lib/rules/play-state";
 
 export type InventoryRequestRow = {
@@ -119,7 +120,9 @@ export async function loadSheetInventory(
     supabase.from("coin_transactions").select("cp, sp, ep, gp, pp").eq("character_id", character.id).eq("purse", "personal"),
     supabase
       .from("character_items")
-      .select("id, quantity, equipped, attuned, container_id, status, content_items(name, source, payload)")
+      .select(
+        "id, quantity, equipped, attuned, container_id, status, award_quote, award_time, acceptance_quote, acceptance_time, image_url, image_path, dndbeyond_url, dndbeyond_kind, content_items(name, source, payload)",
+      )
       .eq("character_id", character.id),
     supabase.from("content_items").select("id, name, source").eq("source", "srd-5.2").order("name"),
     supabase.from("inventory_requests").select("id, kind, status, payload").eq("character_id", character.id).order("created_at", { ascending: false }),
@@ -130,12 +133,22 @@ export async function loadSheetInventory(
   ]);
   const settings = settingsFrom((settingsRow.data as Record<string, unknown> | null) ?? null);
   const coinRows = coins.data ?? [];
-  const sheetItems: SheetItem[] = (items.data ?? []).flatMap((row) => {
+  let itemRows = (items.data ?? []) as Record<string, unknown>[];
+  if (items.error) {
+    const fallback = await supabase
+      .from("character_items")
+      .select("id, quantity, equipped, attuned, container_id, status, content_items(name, source, payload)")
+      .eq("character_id", character.id);
+    itemRows = (fallback.data ?? []) as Record<string, unknown>[];
+  }
+  const sheetItems: SheetItem[] = [];
+  for (const row of itemRows) {
     const item = row.content_items as { name?: string; source?: string; payload?: unknown } | { name?: string; source?: string; payload?: unknown }[] | null;
     const content = Array.isArray(item) ? item[0] : item;
-    if (!content?.name) return [];
+    if (!content?.name) continue;
     const payload = parseItemPayload(content.payload);
-    return [{
+    const signed = await signedLootImageUrl(supabase, row.image_path ? String(row.image_path) : null);
+    sheetItems.push({
       id: String(row.id),
       name: content.name,
       quantity: Number(row.quantity) || 0,
@@ -144,9 +157,16 @@ export async function loadSheetInventory(
       containerId: row.container_id ? String(row.container_id) : null,
       status: String(row.status ?? "held"),
       source: content.source === "homebrew" ? "homebrew" : "srd-5.2",
+      awardQuote: row.award_quote ? String(row.award_quote) : null,
+      awardTime: row.award_time ? String(row.award_time) : null,
+      acceptanceQuote: row.acceptance_quote ? String(row.acceptance_quote) : null,
+      acceptanceTime: row.acceptance_time ? String(row.acceptance_time) : null,
+      imageSrc: lootImageSrc(row.image_url ? String(row.image_url) : null, signed),
+      dndbeyondUrl: row.dndbeyond_url ? String(row.dndbeyond_url) : null,
+      dndbeyondKind: row.dndbeyond_kind ? String(row.dndbeyond_kind) : null,
       ...payload,
-    }];
-  });
+    });
+  }
   let holdings: SheetHoldings | null = null;
   if (settings.playerHoldingsVisible) {
     const [squadCoins, companyCoins, squadItems, companyItems] = await Promise.all([

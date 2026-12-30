@@ -72,6 +72,8 @@ export default async function DmPage({
         <Link href="/dm/signups">Sign-ups</Link>
         {" · "}
         <Link href="/dm/characters">Officer sheets</Link>
+        {" · "}
+        <Link href="/dm/loot">Session loot</Link>
       </p>
       <DmBoard action={saveDmSessionNote} {...table} />
       {settingsRow.error ? null : (

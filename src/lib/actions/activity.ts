@@ -68,15 +68,23 @@ export async function logWorkout(formData: FormData): Promise<ActionResult> {
   });
   const message = dbError(rpcError);
   if (message) return { error: message };
-  const objectiveDelta = payload.objective_id
+  const mappedObjective = payload.objective_id
+    ? await supabase
+        .from("mission_progress_mappings")
+        .select("objective_id")
+        .eq("objective_id", payload.objective_id)
+        .maybeSingle()
+    : { data: null, error: null };
+  const skipManualObjective = Boolean(payload.objective_id && !mappedObjective.error && mappedObjective.data);
+  const objectiveDelta = payload.objective_id && !skipManualObjective
     ? Number(formData.get("objective_amount") ?? 1)
     : null;
   await scheduleDiscordProgress(supabase, {
     kind: "workout",
     type: payload.type ?? null,
     libraryWorkoutId: payload.library_workout_id ?? null,
-    objectiveId: payload.objective_id ?? null,
-    delta: objectiveDelta != null && Number.isFinite(objectiveDelta) ? objectiveDelta : payload.objective_id ? 1 : null,
+    objectiveId: skipManualObjective ? null : (payload.objective_id ?? null),
+    delta: objectiveDelta != null && Number.isFinite(objectiveDelta) ? objectiveDelta : payload.objective_id && !skipManualObjective ? 1 : null,
   });
   touch();
   const impact = await withWorkoutGoalProgress(supabase, asImpact(data), {

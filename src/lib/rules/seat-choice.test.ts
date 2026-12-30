@@ -58,5 +58,11 @@ describe("Saturday first and second choice", () => {
         checkout_slot: "second",
       }),
     ).toBe("evening:2027-01-09");
+    expect(
+      soldSlotKey({
+        preferred_slot: "morning",
+        seat_slot: "daytime:2027-01-02",
+      }),
+    ).toBe("afternoon:2027-01-02");
   });
 });

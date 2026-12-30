@@ -21,8 +21,11 @@ begin
     raise exception 'creation point_buy_max moved off 15';
   end if;
   if (select cost from public.point_buy_costs where score = 15) <> 9
-     or (select cost from public.point_buy_costs where score = 16) <> 11
-     or (select cost from public.point_buy_costs where score = 20) <> 19
+     or (select cost from public.point_buy_costs where score = 16) <> 12
+     or (select cost from public.point_buy_costs where score = 17) <> 15
+     or (select cost from public.point_buy_costs where score = 18) <> 19
+     or (select cost from public.point_buy_costs where score = 19) <> 23
+     or (select cost from public.point_buy_costs where score = 20) <> 28
   then
     raise exception 'Growth cost rows are wrong';
   end if;
@@ -71,7 +74,7 @@ reset role;
 
 select set_config('emc.progression_write', 'on', false);
 update public.characters
-set physical_points = 2
+set physical_points = 3
 where user_id = '88888888-8888-4888-8888-888888888881';
 select set_config('emc.progression_write', 'off', false);
 
@@ -89,7 +92,7 @@ begin
     raise exception 'Growth did not raise 16 to 17, dexterity is %', v_dex;
   end if;
   if (select physical_points from public.characters where id = v_id) <> 0 then
-    raise exception '16 to 17 did not cost 2 Growth';
+    raise exception '16 to 17 did not cost 3 Growth';
   end if;
 end $$;
 reset role;

@@ -40,6 +40,8 @@ Set:
 
 The app never reads a service-role key. Leave it out.
 
+The public site reserves temporary Saturday seats through `POST /api/site-seat-holds/reserve`, `/get`, `/release`, and `/attach`. Those routes require `Authorization: Bearer $EMC_SITE_SEAT_HOLD_SECRET`. Convert and expire stay on the Stripe webhook. After applying `supabase/migrations/20261230220000_site_seat_holds.sql`, set `site_seat_hold_runtime.write_secret` to the same value. Do not apply that migration until John approves it.
+
 Without those two values the shell, dice roller, and About page still open. Sign-in and the company book stay closed.
 
 ## Dev login

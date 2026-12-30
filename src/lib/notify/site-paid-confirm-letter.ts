@@ -36,7 +36,8 @@ export function firstName(rec: ConfirmRec): string {
 }
 
 export function paidSlotLine(rec: ConfirmRec): string {
-  const key = rec.seat_slot || rec.preferred_slot || "";
+  const raw = rec.seat_slot || rec.preferred_slot || "";
+  const key = raw.trim().toLowerCase().split(":")[0] ?? "";
   return SLOT_WORDS[key] || "";
 }
 
