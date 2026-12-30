@@ -1,5 +1,6 @@
 import { COMPANY_ZONE } from "./dates";
 import { displaySlot } from "./intake";
+import { slotIdForInstant } from "./slot-window";
 
 const SLOT_LABEL: Record<string, string> = {
   morning: "Morning",
@@ -13,6 +14,11 @@ export function dayPartFromHour(hour: number): "Morning" | "Afternoon" | "Evenin
   if (hour < 12) return "Morning";
   if (hour < 17) return "Afternoon";
   return "Evening";
+}
+
+/** Slot id from a stored instant, using the company clock. */
+export function slotIdFromScheduledAt(iso: string): "morning" | "afternoon" | "evening" | null {
+  return slotIdForInstant(iso);
 }
 
 function hourInCompanyZone(iso: string): number | null {

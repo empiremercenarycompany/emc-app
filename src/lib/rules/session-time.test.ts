@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dayPartFromHour, sessionStartLabel } from "./session-time";
+import { dayPartFromHour, sessionStartLabel, slotIdFromScheduledAt } from "./session-time";
+import { slotEndInstant, slotStartInstant } from "./slot-window";
 
 describe("session start labels", () => {
   it("names morning, afternoon, and evening from the hour", () => {
@@ -7,6 +8,17 @@ describe("session start labels", () => {
     expect(dayPartFromHour(13)).toBe("Afternoon");
     expect(dayPartFromHour(14)).toBe("Afternoon");
     expect(dayPartFromHour(19)).toBe("Evening");
+    expect(dayPartFromHour(20)).toBe("Evening");
+    expect(dayPartFromHour(23)).toBe("Evening");
+  });
+
+  it("matches the evening slot from 8 PM and 11 PM Denver, including the UTC Sunday", () => {
+    expect(slotIdFromScheduledAt(slotStartInstant("2027-01-02", "evening").toISOString())).toBe("evening");
+    expect(slotIdFromScheduledAt(slotEndInstant("2027-01-02", "evening").toISOString())).toBe("evening");
+    expect(slotIdFromScheduledAt(slotStartInstant("2027-03-20", "evening").toISOString())).toBe("evening");
+    expect(sessionStartLabel({ scheduledAt: slotStartInstant("2027-01-02", "evening").toISOString() })).toMatch(
+      /8:00 PM/,
+    );
   });
 
   it("prefers a squad slot so two Saturday tables stay distinct", () => {

@@ -45,16 +45,17 @@ describe("player intake", () => {
     expect(displaySlot("9–12")).toBe("9 AM–12 PM");
     expect(displaySlot("1–4")).toBe("1–4 PM");
     expect(displaySlot("2–5")).toBe("1–4 PM");
-    expect(displaySlot("7–10")).toBe("7–10 PM");
-    expect(displaySlot("7–10 PM")).toBe("7–10 PM");
-    expect(displaySlot("7–10 PM (18+)")).toBe("7–10 PM");
-    expect(displaySlot("7-10 PM (18+)")).toBe("7–10 PM");
-    expect(displaySlot("7–10 PM (16+)")).toBe("7–10 PM");
-    expect(displaySlot("7 PM to 10 PM (16+)")).toBe("7 PM to 10 PM");
+    expect(displaySlot("8–11")).toBe("8–11 PM");
+    expect(displaySlot("7–10")).toBe("8–11 PM");
+    expect(displaySlot("7–10 PM")).toBe("8–11 PM");
+    expect(displaySlot("7–10 PM (18+)")).toBe("8–11 PM");
+    expect(displaySlot("7-10 PM (18+)")).toBe("8–11 PM");
+    expect(displaySlot("7–10 PM (16+)")).toBe("8–11 PM");
+    expect(displaySlot("7 PM to 10 PM (16+)")).toBe("8 PM to 11 PM");
     expect(displaySlot("9 AM–12 PM (18+)")).toBe("9 AM–12 PM");
     expect(displaySlot("9 AM–12 PM")).toBe("9 AM–12 PM");
     const times = TIMESLOT_FALLBACK.map((slot) => displaySlot(slot.label)).join(" · ");
-    expect(times).toBe("9 AM–12 PM · 1–4 PM · 7–10 PM");
+    expect(times).toBe("9 AM–12 PM · 1–4 PM · 8–11 PM");
     expect(times).not.toMatch(/\(16\+\)|\(18\+\)/);
   });
 

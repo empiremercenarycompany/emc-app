@@ -12,16 +12,16 @@ export const SATURDAY_TABLE_COPY = {
   labels: {
     "morning:2027-01-02": "Saturday mornings, 9 AM to 12 PM, first game Jan 2, 2027",
     "afternoon:2027-01-02": "Saturday afternoons, 1 PM to 4 PM, first game Jan 2, 2027",
-    "evening:2027-01-02": "Saturday evenings, 7 PM to 10 PM, first game Jan 2, 2027",
+    "evening:2027-01-02": "Saturday evenings, 8 PM to 11 PM, first game Jan 2, 2027",
     "morning:2027-01-09": "Saturday mornings, 9 AM to 12 PM, first game Jan 9, 2027",
     "afternoon:2027-01-09": "Saturday afternoons, 1 PM to 4 PM, first game Jan 9, 2027",
-    "evening:2027-01-09": "Saturday evenings, 7 PM to 10 PM, first game Jan 9, 2027",
+    "evening:2027-01-09": "Saturday evenings, 8 PM to 11 PM, first game Jan 9, 2027",
   },
   /** Fragments of the labels, used as hall headers. Age stays in the page subhead. */
   timeHead: {
     morning: "9 AM to 12 PM",
     afternoon: "1 PM to 4 PM",
-    evening: "7 PM to 10 PM",
+    evening: "8 PM to 11 PM",
   },
   dateHead: {
     "2027-01-02": "Jan 2, 2027",
