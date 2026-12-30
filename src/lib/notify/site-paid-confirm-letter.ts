@@ -12,7 +12,7 @@ export type ConfirmRec = {
 const SLOT_WORDS: Record<string, string> = {
   morning: "9 AM to 12 PM",
   daytime: "1 to 4 PM",
-  evening: "7 to 10 PM",
+  evening: "8 to 11 PM",
   afternoon: "1 to 4 PM",
 };
 

@@ -37,6 +37,16 @@ describe("posted table sessions", () => {
     expect(attendanceOpen("2026-11-14", "2026-11-07")).toBe(false);
     expect(attendanceOpen(null, "2026-11-07")).toBe(false);
   });
+
+  it("keeps an evening instant on that Saturday after the UTC date rolls over", () => {
+    expect(attendanceOpen("2027-01-03T03:00:00.000Z", "2027-01-02")).toBe(true);
+    expect(attendanceOpen("2027-01-03T06:00:00.000Z", "2027-01-02")).toBe(true);
+    expect(attendanceOpen("2027-03-21T02:00:00.000Z", "2027-03-20")).toBe(true);
+    expect(attendanceOpen("2027-03-21T05:00:00.000Z", "2027-03-20")).toBe(true);
+    expect(earliestTableSession([{ session_date: "2027-01-03T03:00:00.000Z", squad_id: null }], "2027-01-02", null)).toBe(
+      "2027-01-02",
+    );
+  });
 });
 
 describe("adventure labels", () => {

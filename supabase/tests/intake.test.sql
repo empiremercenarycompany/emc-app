@@ -24,6 +24,25 @@ begin
   ) then
     raise exception 'afternoon is not 1-4 PM America/Denver';
   end if;
+  if not exists (
+    select 1 from public.session_timeslots
+    where id = 'evening'
+      and label = '8–11'
+      and start_time = time '20:00'
+      and end_time = time '23:00'
+      and time_zone = 'America/Denver'
+      and adults_only is not true
+  ) then
+    raise exception 'evening is not 8-11 PM America/Denver';
+  end if;
+  if not exists (
+    select 1 from public.session_timeslots
+    where id = 'morning'
+      and start_time = time '09:00'
+      and end_time = time '12:00'
+  ) then
+    raise exception 'morning slot times changed';
+  end if;
   select c.relrowsecurity into v_rls
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace

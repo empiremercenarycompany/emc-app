@@ -26,7 +26,7 @@ export const ENLIST_LIMITS = {
 const PHONE_PATTERN = /^[0-9+(). -]{7,40}$/;
 
 /** Every Saturday slot is 16 and up. The page says so. The slot is the clock time. */
-export const EVENING_SLOT_LABEL = "7–10 PM";
+export const EVENING_SLOT_LABEL = "8–11 PM";
 
 export const TIMESLOT_FALLBACK = [
   { id: "morning", label: "9 AM–12 PM" },
@@ -45,6 +45,10 @@ const KNOWN_SLOTS: Record<string, string> = {
   "2-5": "1–4 PM",
   "2–5 PM": "1–4 PM",
   "2-5 PM": "1–4 PM",
+  "8–11": EVENING_SLOT_LABEL,
+  "8-11": EVENING_SLOT_LABEL,
+  "8–11 PM": EVENING_SLOT_LABEL,
+  "8-11 PM": EVENING_SLOT_LABEL,
   "7–10": EVENING_SLOT_LABEL,
   "7-10": EVENING_SLOT_LABEL,
   "7–10 PM": EVENING_SLOT_LABEL,
@@ -53,6 +57,9 @@ const KNOWN_SLOTS: Record<string, string> = {
   "7-10 PM (18+)": EVENING_SLOT_LABEL,
   "7–10 PM (16+)": EVENING_SLOT_LABEL,
   "7-10 PM (16+)": EVENING_SLOT_LABEL,
+  "7 PM to 10 PM": "8 PM to 11 PM",
+  "7 PM to 10 PM (16+)": "8 PM to 11 PM",
+  "7 PM to 10 PM (18+)": "8 PM to 11 PM",
 };
 
 /**

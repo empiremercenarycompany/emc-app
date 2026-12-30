@@ -12,6 +12,7 @@ import { createSession } from "@/lib/actions/staff";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { embeddedTitle, postedSessionLine } from "@/lib/rules/adventures";
 import { sessionStartLabel } from "@/lib/rules/session-time";
+import { attendanceOpen } from "@/lib/rules/table-sessions";
 import { createClient } from "@/lib/supabase/server";
 import { filterMissionsForSquad, MANUAL_PROGRESS_GUARD } from "@/lib/rules/missions";
 import { canAddMissionProgress, missionGroup, missionTypeLabel } from "@/lib/rules/mission-copy";
@@ -172,7 +173,7 @@ export default async function MissionsPage() {
                 }),
               })}
             </p>
-            {viewer.character && viewer.today && String(session.session_date ?? "").slice(0, 10) === viewer.today ? (
+            {viewer.character && attendanceOpen(session.session_date, viewer.today) ? (
               <ResultForm action={markAttendance} submit="I'm here">
                 <input type="hidden" name="session_id" value={session.id} />
                 <p className="text-sm">Tap when you sit down. Your coach confirms.</p>

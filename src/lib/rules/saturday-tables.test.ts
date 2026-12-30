@@ -25,15 +25,15 @@ describe("saturday table copy", () => {
     expect(Object.values(SATURDAY_TABLE_COPY.labels)).toEqual([
       "Saturday mornings, 9 AM to 12 PM, first game Jan 2, 2027",
       "Saturday afternoons, 1 PM to 4 PM, first game Jan 2, 2027",
-      "Saturday evenings, 7 PM to 10 PM, first game Jan 2, 2027",
+      "Saturday evenings, 8 PM to 11 PM, first game Jan 2, 2027",
       "Saturday mornings, 9 AM to 12 PM, first game Jan 9, 2027",
       "Saturday afternoons, 1 PM to 4 PM, first game Jan 9, 2027",
-      "Saturday evenings, 7 PM to 10 PM, first game Jan 9, 2027",
+      "Saturday evenings, 8 PM to 11 PM, first game Jan 9, 2027",
     ]);
     expect(SATURDAY_TABLE_COPY.timeHead).toEqual({
       morning: "9 AM to 12 PM",
       afternoon: "1 PM to 4 PM",
-      evening: "7 PM to 10 PM",
+      evening: "8 PM to 11 PM",
     });
     expect(SATURDAY_TABLE_COPY.labels["morning:2027-01-02"]).toBe(
       "Saturday mornings, 9 AM to 12 PM, first game Jan 2, 2027",
@@ -178,8 +178,8 @@ describe("saturday hall", () => {
   });
 
   it("uses the locked email sentence", () => {
-    expect(emailAskedLine("Saturday evenings, 7 PM to 10 PM, first game Jan 9, 2027")).toBe(
-      "You asked for Saturday evenings, 7 PM to 10 PM, first game Jan 9, 2027, at Empire Strength and Fitness, 1539 E Piper St, Idaho Falls. Your squad is set by the session time you choose. Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.",
+    expect(emailAskedLine("Saturday evenings, 8 PM to 11 PM, first game Jan 9, 2027")).toBe(
+      "You asked for Saturday evenings, 8 PM to 11 PM, first game Jan 9, 2027, at Empire Strength and Fitness, 1539 E Piper St, Idaho Falls. Your squad is set by the session time you choose. Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.",
     );
   });
 });
