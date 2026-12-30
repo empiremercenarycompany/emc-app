@@ -60,6 +60,14 @@ export function InventoryStaff({
           <input name="downtime_per_session" inputMode="numeric" defaultValue={settings.downtimePerSession} />
         </label>
         <label>
+          Downtime per mental or social goal log
+          <input name="downtime_per_log" inputMode="numeric" defaultValue={settings.downtimePerLog} />
+        </label>
+        <label>
+          Weekly cap on downtime from goal logs
+          <input name="downtime_log_week_cap" inputMode="numeric" defaultValue={settings.downtimeLogWeekCap} />
+        </label>
+        <label>
           Who records a downtime result
           <select name="downtime_resolver" defaultValue={settings.downtimeResolver}>
             <option value="staff">Staff</option>

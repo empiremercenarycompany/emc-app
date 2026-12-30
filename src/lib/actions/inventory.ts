@@ -173,6 +173,8 @@ export async function staffSaveInventorySettings(formData: FormData): Promise<Ac
       split_squad: Number(formData.get("split_squad") ?? 40),
       split_company: Number(formData.get("split_company") ?? 20),
       downtime_per_session: Number(formData.get("downtime_per_session") ?? 1),
+      downtime_per_log: Number(formData.get("downtime_per_log") ?? 1),
+      downtime_log_week_cap: Number(formData.get("downtime_log_week_cap") ?? 2),
       downtime_resolver: String(formData.get("downtime_resolver") ?? "staff"),
     },
   });

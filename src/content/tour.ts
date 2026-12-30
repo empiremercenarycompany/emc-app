@@ -72,7 +72,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "character",
     show: "And here you are. Stats, Actions, Spells, Inventory, Features, Downtime, Growth. The whole person in one sheet, with a likeness if you want one. This is the one sheet you'll bring to the table.",
     why: "When you sit down, you're not hunting through three rooms for your numbers. This is the page you open.",
-    how: "Character is on the bottom bar. The bar at the top of the sheet keeps HP, armor, initiative, speed, and rest close. Tap the tabs under that bar. Save a portrait if you like. JPEG, PNG, or WebP. Stats has a Roll button that opens the dice right here. Features is where you can submit people you've met: name, how you know them, what they're like, then Submit for review. Inventory lists coins, carried items, and personal notes. Downtime tracks goals and stakes. An empty list is a space waiting to be filled as you pick things up, not a missing room.",
+    how: "Character is on the bottom bar. The bar at the top of the sheet keeps HP, armor, initiative, speed, and rest close. Tap the tabs under that bar. Save a portrait if you like. JPEG, PNG, or WebP. Stats has a Roll button that opens the dice right here. Features is where you can submit people you've met: name, how you know them, what they're like, then Submit for review. Inventory lists coins, carried items, and personal notes. Downtime is training between adventures. An empty list is a space waiting to be filled as you pick things up, not a missing room.",
   },
   {
     id: "shieldmate",

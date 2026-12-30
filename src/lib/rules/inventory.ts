@@ -29,6 +29,8 @@ export type InventorySettings = {
   splitSquad: number;
   splitCompany: number;
   downtimePerSession: number;
+  downtimePerLog: number;
+  downtimeLogWeekCap: number;
   downtimeResolver: "staff" | "player";
 };
 
@@ -41,6 +43,8 @@ export const DEFAULT_INVENTORY_SETTINGS: InventorySettings = {
   splitSquad: 40,
   splitCompany: 20,
   downtimePerSession: 1,
+  downtimePerLog: 1,
+  downtimeLogWeekCap: 2,
   downtimeResolver: "staff",
 };
 

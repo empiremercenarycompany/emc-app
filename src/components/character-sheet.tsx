@@ -569,6 +569,7 @@ export function CharacterSheet({
     goals: sheetInventory?.goals ?? [],
     downtimeRequests: sheetInventory?.downtimeRequests ?? [],
     tiers: sheetInventory?.tiers ?? LOCKED_DOWNTIME_TIERS,
+    goalAwardsThisWeek: sheetInventory?.goalAwardsThisWeek ?? 0,
   };
 
   const gear = (
@@ -605,7 +606,7 @@ export function CharacterSheet({
   );
 
   const downtime = (
-    <DowntimePanel characterId={characterId} inventory={liveInventory} readOnly={readOnly} staff={staff} />
+    <DowntimePanel characterId={characterId} characterName={name} inventory={liveInventory} readOnly={readOnly} staff={staff} />
   );
 
   const featuresPanel = (

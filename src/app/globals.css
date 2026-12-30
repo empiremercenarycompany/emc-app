@@ -4212,3 +4212,32 @@ html[data-theme="dark"] .sheet-sticky .sheet-status-row button.secondary,
   gap: 0.15rem;
   min-width: 8rem;
 }
+
+.downtime-panel details.paper {
+  padding: 0.55rem 0.65rem;
+}
+
+.downtime-panel summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.downtime-pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.25rem 0;
+}
+
+.downtime-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.downtime-table th,
+.downtime-table td {
+  text-align: left;
+  padding: 0.25rem 0.2rem;
+  border-bottom: 1px solid rgba(107, 79, 39, 0.28);
+}

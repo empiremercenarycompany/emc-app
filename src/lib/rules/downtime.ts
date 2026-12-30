@@ -34,3 +34,19 @@ export function downtimeSucceeds(stake: number, roll: number | null): boolean {
 export function downtimeAvailable(balance: number, reserved: number): number {
   return Math.max(0, balance - reserved);
 }
+
+/** Percent chance for a plain d20. A spend of 5 is guaranteed. */
+export function downtimeChance(spend: number): number {
+  if (spend === 5) return 100;
+  const dc = downtimeDc(spend);
+  if (dc == null) return 0;
+  return Math.round(((21 - dc) / 20) * 100);
+}
+
+export function downtimeNeedLine(spend: number): string {
+  if (spend === 5) return "No roll needed";
+  const dc = downtimeDc(spend);
+  if (dc == null) return "";
+  if (dc === 20) return "You need 20";
+  return `You need ${dc} or higher`;
+}

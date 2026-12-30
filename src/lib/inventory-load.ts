@@ -7,6 +7,8 @@ import {
   type SheetItem,
 } from "@/lib/rules/inventory";
 import { LOCKED_DOWNTIME_TIERS } from "@/lib/rules/downtime";
+import { mondayOfCompanyDate } from "@/lib/rules/downtime-earn";
+import { COMPANY_ZONE, calendarDate, formatDate } from "@/lib/rules/dates";
 import { normalizePlay } from "@/lib/rules/play-state";
 
 export type InventoryRequestRow = {
@@ -54,6 +56,7 @@ export type SheetInventory = {
   goals: DowntimeGoalRow[];
   downtimeRequests: DowntimeRequestRow[];
   tiers: { id: string; name: string; successesRequired: number }[];
+  goalAwardsThisWeek: number;
 };
 
 function settingsFrom(row: Record<string, unknown> | null): InventorySettings {
@@ -67,6 +70,8 @@ function settingsFrom(row: Record<string, unknown> | null): InventorySettings {
     splitSquad: Number(row.split_squad ?? 40),
     splitCompany: Number(row.split_company ?? 20),
     downtimePerSession: Number(row.downtime_per_session ?? 1),
+    downtimePerLog: Number(row.downtime_per_log ?? 1),
+    downtimeLogWeekCap: Number(row.downtime_log_week_cap ?? 2),
     downtimeResolver: row.downtime_resolver === "player" ? "player" : "staff",
   };
 }
@@ -88,6 +93,7 @@ export async function loadSheetInventory(
   supabase: SupabaseClient,
   character: { id: string; squad_id: string | null; play: unknown },
 ): Promise<SheetInventory> {
+  await supabase.rpc("sync_downtime_awards", { p_character_id: character.id });
   const adopted = await supabase.rpc("adopt_legacy_coins", { p_character_id: character.id });
   const play = normalizePlay(character.play);
   if (adopted.error) {
@@ -104,6 +110,7 @@ export async function loadSheetInventory(
       goals: [],
       downtimeRequests: [],
       tiers: LOCKED_DOWNTIME_TIERS,
+      goalAwardsThisWeek: 0,
     };
   }
   const [settingsRow, coins, items, catalog, requests, goals, downtimeRows, downtimeLog, squad] = await Promise.all([
@@ -117,7 +124,7 @@ export async function loadSheetInventory(
     supabase.from("inventory_requests").select("id, kind, status, payload").eq("character_id", character.id).order("created_at", { ascending: false }),
     supabase.from("downtime_goals").select("id, title, successes, required, status").eq("character_id", character.id),
     supabase.from("downtime_requests").select("id, goal_id, stake, status, roll, succeeded").eq("character_id", character.id).order("created_at", { ascending: false }),
-    supabase.from("downtime_ledger").select("delta").eq("character_id", character.id),
+    supabase.from("downtime_ledger").select("delta, source_kind, week_start").eq("character_id", character.id),
     character.squad_id ? supabase.from("squads").select("id, name").eq("id", character.squad_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const settings = settingsFrom((settingsRow.data as Record<string, unknown> | null) ?? null);
@@ -165,6 +172,7 @@ export async function loadSheetInventory(
       companyItems: named(companyItems.data),
     };
   }
+  const weekStart = mondayOfCompanyDate(formatDate(calendarDate(new Date(), COMPANY_ZONE)));
   const reserved = (downtimeRows.data ?? [])
     .filter((row) => row.status === "pending")
     .reduce((sum, row) => sum + Number(row.stake ?? 0), 0);
@@ -199,5 +207,6 @@ export async function loadSheetInventory(
       succeeded: row.succeeded == null ? null : Boolean(row.succeeded),
     })),
     tiers: LOCKED_DOWNTIME_TIERS,
+    goalAwardsThisWeek: (downtimeLog.data ?? []).filter((row) => row.source_kind === "goal" && row.week_start === weekStart).length,
   };
 }

@@ -67,6 +67,7 @@ function previewInventory(play: PlayState, items: SheetItem[], downtime: Partial
     goals: [{ id: "goal-1", title: "Longsword training", successes: 2, required: 6, status: "open" }],
     downtimeRequests: [{ id: "down-1", goalId: "goal-1", stake: 1, status: "pending", roll: null, succeeded: null }],
     tiers: LOCKED_DOWNTIME_TIERS,
+    goalAwardsThisWeek: 0,
     ...downtime,
   };
 }
