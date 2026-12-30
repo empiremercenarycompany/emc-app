@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   experimental: {
     serverActions: {
-      bodySizeLimit: "2mb",
+      bodySizeLimit: "4.5mb",
     },
   },
   poweredByHeader: false,
@@ -34,6 +34,18 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/dm/sirath",
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+      {
+        source: "/dm/live",
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+      {
+        source: "/dm/live/:path*",
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+      {
+        source: "/api/dm/:path*",
         headers: [{ key: "Cache-Control", value: "no-store" }],
       },
       {

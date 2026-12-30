@@ -1,0 +1,46 @@
+{
+  "guildSlug": "emc",
+  "directory": "src/fixtures/dm-sound",
+  "files": [
+    {
+      "key": "workshop-ambience",
+      "file": "workshop-ambience.wav",
+      "title": "Workshop ambience",
+      "author": "EMC fixture",
+      "source": "local fixture",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "EMC fixture, CC0"
+    },
+    {
+      "key": "steady-gears",
+      "file": "steady-gears.wav",
+      "title": "Steady gears",
+      "author": "EMC fixture",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "key": "metal-latch",
+      "file": "metal-latch.wav",
+      "title": "Metal latch",
+      "author": "EMC fixture",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "key": "combat-drums",
+      "file": "combat-drums.wav",
+      "title": "Combat drums",
+      "author": "EMC fixture",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  "mappings": [
+    { "type": "ambience", "cue": "Copper Workshop", "file": "workshop-ambience" },
+    { "type": "music", "cue": "Steady gears", "file": "steady-gears" },
+    { "type": "one-shot", "cue": "Metal latch", "file": "metal-latch" }
+  ],
+  "combat": "combat-drums"
+}
