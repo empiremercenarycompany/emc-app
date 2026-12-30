@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { safeNextPath } from "@/lib/auth-next";
 import { devLoginAllowed, devRosterAccounts } from "@/lib/dev-login";
 
-export function DevLogin() {
+export function DevLogin({ nextPath = "/" }: { nextPath?: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const flagOn = process.env.NEXT_PUBLIC_DEV_LOGIN === "1";
@@ -40,7 +41,8 @@ export function DevLogin() {
       setMessage(body?.error ?? "Dev login did not open a session. No mail was sent.");
       return;
     }
-    window.location.assign("/character");
+    const next = safeNextPath(nextPath);
+    window.location.assign(next === "/" ? "/character" : next);
   }
 
   return (

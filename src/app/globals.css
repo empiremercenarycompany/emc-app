@@ -1040,6 +1040,22 @@ p.cmart-name {
   color: var(--color-bronze-lt);
 }
 
+.run-table-bar {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0.5rem 1rem 0;
+}
+
+.run-table-bar .button {
+  width: 100%;
+}
+
+@media (min-width: 40rem) {
+  .run-table-bar .button {
+    width: auto;
+  }
+}
+
 .app-header {
   display: flex;
   align-items: center;

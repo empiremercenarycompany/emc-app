@@ -1,3 +1,8 @@
+/** Sign-in URL that returns to a same-origin path after the session opens. */
+export function signInHref(next: string): string {
+  return `/sign-in?next=${encodeURIComponent(safeNextPath(next))}`;
+}
+
 /** Same-origin path only. `//host` and `/\host` are not paths. */
 export function safeNextPath(next: string | null | undefined): string {
   if (!next) return "/";

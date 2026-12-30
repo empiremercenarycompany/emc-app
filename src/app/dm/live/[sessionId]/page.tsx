@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { LiveBoard } from "@/components/dm-dashboard/live-board";
 import { Notice } from "@/components/ui";
 import { roleMayOpen } from "@/lib/access";
+import { signInHref } from "@/lib/auth-next";
 import { loadViewer, setupMessage } from "@/lib/company";
 import type { PrepSnapshot } from "@/lib/dm-dashboard/types";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +18,7 @@ function portraitBase64(value: unknown): string {
 export default async function LiveSessionPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;
   const viewer = await loadViewer();
-  if (!viewer.userId) redirect("/sign-in");
+  if (!viewer.userId) redirect(signInHref(`/dm/live/${sessionId}`));
   if (!roleMayOpen(viewer.role, "/dm/live")) redirect("/");
   const setup = setupMessage(viewer);
   const supabase = await createClient();

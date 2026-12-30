@@ -2,6 +2,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { Term } from "@/components/term";
 import { Notice, Page, Panel } from "@/components/ui";
+import { roleMayOpen } from "@/lib/access";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
 import { cohortAdventure, cohortBeginsLine, embeddedTitle, postedSessionLine } from "@/lib/rules/adventures";
@@ -286,9 +287,15 @@ export default async function BarracksPage({
       {!viewer.character && isStaff(viewer.role) ? (
         <Panel title="Staff" wide>
           <p>The table, sign-ups, and the schedule are the staff pages.</p>
-          <Link className="button primary" href="/dm">
-            Open the table
-          </Link>
+          {roleMayOpen(viewer.role, "/dm/live") ? (
+            <Link className="button primary" href="/dm/live">
+              Run a table
+            </Link>
+          ) : (
+            <Link className="button primary" href="/dm">
+              Open the table
+            </Link>
+          )}
         </Panel>
       ) : !viewer.character ? (
         <Panel title="Start here" wide>

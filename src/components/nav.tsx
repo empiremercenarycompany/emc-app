@@ -10,12 +10,14 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { TourReplay } from "@/components/tour";
 import { signOut } from "@/lib/actions/staff";
 import { isPrimaryTabActive, PRIMARY_TABS, type PrimaryTabIcon } from "@/lib/nav";
+import { roleMayOpen } from "@/lib/access";
 import { isDmOrAdmin, isLogApprover, isStaff, type AppRole } from "@/lib/types";
 
 type Item = { href: string; label: string };
 
 function menuGroups(role: AppRole | null): { title: string; items: Item[] }[] {
   const staff: Item[] = [];
+  if (roleMayOpen(role, "/dm/live")) staff.push({ href: "/dm/live", label: "Run a table" });
   if (isDmOrAdmin(role)) staff.push({ href: "/dm", label: "Table" });
   if (isStaff(role)) staff.push({ href: "/dm/signups", label: "Sign-ups" });
   if (isStaff(role)) staff.push({ href: "/muster", label: "Table Muster" });
