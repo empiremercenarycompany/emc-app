@@ -4,6 +4,9 @@
  */
 
 import { EMPTY_PLAY, type PlayState } from "@/lib/rules/play-state";
+import type { SheetInventory } from "@/lib/inventory-load";
+import { DEFAULT_INVENTORY_SETTINGS, type SheetItem } from "@/lib/rules/inventory";
+import { LOCKED_DOWNTIME_TIERS } from "@/lib/rules/downtime";
 import type { CombatInput } from "@/lib/rules/sheet-math";
 import type { PoolBalances } from "@/lib/rules/pools";
 import type { AbilityScores } from "@/lib/rules/starting-array";
@@ -19,7 +22,54 @@ export type SheetPreviewFixture = {
   features: string;
   progress: string;
   growthPools?: PoolBalances;
+  inventory: SheetInventory;
 };
+
+function item(partial: Partial<SheetItem> & Pick<SheetItem, "id" | "name">): SheetItem {
+  return {
+    quantity: 1,
+    equipped: false,
+    attuned: false,
+    containerId: null,
+    status: "held",
+    source: "srd-5.2",
+    kind: "mundane",
+    weight: 1,
+    requiresAttunement: false,
+    container: false,
+    armorId: null,
+    weaponId: null,
+    shield: false,
+    ...partial,
+  };
+}
+
+function previewInventory(play: PlayState, items: SheetItem[], downtime: Partial<SheetInventory> = {}): SheetInventory {
+  return {
+    settings: DEFAULT_INVENTORY_SETTINGS,
+    coins: { cp: play.cp, sp: play.sp, ep: play.ep, gp: play.gp, pp: play.pp },
+    items,
+    catalog: [
+      { id: "torch", name: "Torch" },
+      { id: "rope", name: "Rope" },
+    ],
+    notes: play.gear,
+    requests: [],
+    holdings: {
+      squadName: "Table squad",
+      squadPurse: { cp: 0, sp: 0, ep: 0, gp: 12, pp: 0 },
+      companyPurse: { cp: 0, sp: 0, ep: 0, gp: 30, pp: 0 },
+      squadItems: [{ name: "Rope", quantity: 1 }],
+      companyItems: [{ name: "Backpack", quantity: 2 }],
+    },
+    downtime: 3,
+    downtimeReserved: 1,
+    goals: [{ id: "goal-1", title: "Longsword training", successes: 2, required: 6, status: "open" }],
+    downtimeRequests: [{ id: "down-1", goalId: "goal-1", stake: 1, status: "pending", roll: null, succeeded: null }],
+    tiers: LOCKED_DOWNTIME_TIERS,
+    ...downtime,
+  };
+}
 
 function play(partial: Partial<PlayState>): PlayState {
   return { ...EMPTY_PLAY, ...partial };
@@ -99,6 +149,30 @@ export const SHEET_PREVIEW_FIXTURES: SheetPreviewFixture[] = [
     features: "Soldier background. Local table fixture, not a company character.",
     progress: "Growth stays on this tab. This fixture does not spend Growth.",
     growthPools: { physical: 1, constitution: 0, mental: 0, social: 0, free: 1 },
+    inventory: previewInventory(
+      play({
+        gear: ["Chain mail", "Greatsword", "Flail", "8 javelins", "Dungeoneer's pack", "Potion vial"],
+        gp: 14,
+        sp: 6,
+        cp: 3,
+      }),
+      [
+        item({ id: "pack", name: "Backpack", container: true, weight: 5 }),
+        item({ id: "mail", name: "Chain mail", equipped: true, weight: 55, armorId: "chain_mail" }),
+        item({ id: "sword", name: "Greatsword", equipped: true, weight: 6, weaponId: "greatsword", containerId: "pack" }),
+        item({ id: "flail", name: "Flail", weight: 2, weaponId: "flail" }),
+        item({ id: "potion", name: "Potion of healing", kind: "consumable", weight: 0.5 }),
+        item({
+          id: "signet",
+          name: "Company signet",
+          source: "homebrew",
+          kind: "magic",
+          weight: 0,
+          requiresAttunement: true,
+          attuned: true,
+        }),
+      ],
+    ),
   },
   {
     name: "Sera Moss",
@@ -148,6 +222,19 @@ export const SHEET_PREVIEW_FIXTURES: SheetPreviewFixture[] = [
     },
     features: "Hermit background. Local table fixture, not a company character.",
     progress: "Growth stays on this tab. This fixture does not spend Growth.",
+    inventory: previewInventory(
+      play({
+        gear: ["Leather armor", "Shield", "Quarterstaff", "Herbalism kit", "Healer pouch"],
+        gp: 9,
+        sp: 2,
+      }),
+      [
+        item({ id: "leather", name: "Leather armor", equipped: true, weight: 10, armorId: "leather" }),
+        item({ id: "shield", name: "Shield", equipped: true, weight: 6, shield: true }),
+        item({ id: "staff", name: "Quarterstaff", equipped: true, weight: 4, weaponId: "quarterstaff" }),
+      ],
+      { downtime: 2, downtimeReserved: 0, goals: [], downtimeRequests: [] },
+    ),
   },
 ];
 

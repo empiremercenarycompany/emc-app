@@ -287,6 +287,7 @@ export function RestPanel({
         dead: play.deathFailures >= 3,
         featureUses: rechargeCounters(math.counters, play.featureUses, "long"),
         slotsUsed: [],
+        concentration: null,
         inspiration: human ? true : play.inspiration,
       }),
     );
@@ -626,11 +627,10 @@ export function AttackList({
             type="button"
             onClick={() => (onOpen ? onOpen(attack.key) : onRoll(attack.attackRoll))}
           >
-            <span>
-              {attack.name}
-            </span>
-            <span>{formatModifier(attack.toHit)}</span>
-            <span>
+            <span className="attack-name">{attack.name}</span>
+            <span className="attack-range">{attack.range}</span>
+            <span className="attack-hit">{formatModifier(attack.toHit)}</span>
+            <span className="attack-damage">
               {attack.damage} {attack.type}
             </span>
           </button>
@@ -662,12 +662,14 @@ export function GearCombat({
   onRoll,
   readOnly = false,
   showAttacks = true,
+  showPurse = true,
 }: {
   math: CombatSheet;
   onPlay: (play: PlayState) => void;
   onRoll: (expression: string) => void;
   readOnly?: boolean;
   showAttacks?: boolean;
+  showPurse?: boolean;
 }) {
   const play = math.play;
   const weapons = selectedWeapons(math);
@@ -832,6 +834,8 @@ export function GearCombat({
           </select>
         </label>
       ) : null}
+      {showPurse ? (
+        <>
       <h3>Equipment</h3>
       <p className="sheet-note">{math.carryDetail}</p>
       {play.gear.length > 0 ? (
@@ -871,6 +875,8 @@ export function GearCombat({
           }
         />
       </label>
+        </>
+      ) : null}
       <h3>Attunement</h3>
       <p className="sheet-note">Attune up to three items. A short rest is not enough to swap one.</p>
       <ul className="save-grid">
@@ -892,6 +898,7 @@ export function GearCombat({
           </li>
         ))}
       </ul>
+      {showPurse ? (
       <div className="sheet-split">
         {(
           [
@@ -911,6 +918,7 @@ export function GearCombat({
           </label>
         ))}
       </div>
+      ) : null}
     </>
   );
 }
@@ -1089,6 +1097,14 @@ export function StoryCombat({
           <p className="spell-head">
             {math.spells.abilityLabel} · Attack {formatModifier(math.spells.attack)} · DC {math.spells.saveDc}
           </p>
+          {play.concentration ? (
+            <p className="sheet-note">
+              Concentrating on {play.concentration}.{" "}
+              <button type="button" className="secondary" onClick={() => onPlay(patchPlay(play, { concentration: null }))}>
+                End concentration
+              </button>
+            </p>
+          ) : null}
           <ul className="feature-list spell-slots">
             {math.spells.slots.map((slot) => (
               <li key={slot.level}>
@@ -1193,6 +1209,24 @@ export function StoryCombat({
                           {spell.name}
                           {spell.always ? " · always" : ""}
                         </button>
+                        {spell.level > 0 ? (
+                          <button
+                            type="button"
+                            className="secondary spell-cast"
+                            onClick={() => {
+                              const slots = math.spells?.slots ?? [];
+                              const open = slots.find((slot) => slot.level >= spell.level && slot.total - (play.slotsUsed[slot.level - 1] ?? 0) > 0);
+                              if (!open) return;
+                              const used = [...play.slotsUsed];
+                              while (used.length < open.level) used.push(0);
+                              used[open.level - 1] = (used[open.level - 1] ?? 0) + 1;
+                              const concentrating = /concentration/i.test(spell.text);
+                              onPlay(patchPlay(play, { slotsUsed: used, concentration: concentrating ? spell.name : play.concentration }));
+                            }}
+                          >
+                            Cast
+                          </button>
+                        ) : null}
                       </label>
                     </li>
                   ))}

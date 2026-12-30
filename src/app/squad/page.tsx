@@ -10,6 +10,10 @@ import { SaturdayCard } from "@/components/saturday-card";
 import { SATURDAY_TABLE_COPY } from "@/content/saturday-tables";
 import { nextPostedSession } from "@/lib/rules/table-sessions";
 
+function settingsError(settings: unknown): boolean {
+  return settings == null;
+}
+
 export default async function SquadPage() {
   const viewer = await loadViewer();
   const setup = setupMessage(viewer);
@@ -52,6 +56,15 @@ export default async function SquadPage() {
   const slotLabel =
     slotId === "morning" || slotId === "afternoon" || slotId === "evening" ? SATURDAY_TABLE_COPY.timeHead[slotId] : null;
   const mates = (people ?? []).filter((person) => person.squad_id === ownSquadId).map((person) => person.name);
+  const settings = supabase ? (await supabase.from("inventory_settings").select("player_holdings_visible, player_split_visible, split_personal, split_squad, split_company").eq("id", 1).maybeSingle()).data : null;
+  const showHoldings = settings?.player_holdings_visible !== false && Boolean(supabase) && !settingsError(settings);
+  const squadCoins =
+    showHoldings && ownSquadId
+      ? (await supabase!.from("coin_transactions").select("gp, sp, cp").eq("purse", "squad").eq("squad_id", ownSquadId)).data
+      : [];
+  const companyCoins = showHoldings ? (await supabase!.from("coin_transactions").select("gp, sp, cp").eq("purse", "company")).data : [];
+  const squadGold = (squadCoins ?? []).reduce((sum, row) => sum + Number(row.gp ?? 0), 0);
+  const companyGold = (companyCoins ?? []).reduce((sum, row) => sum + Number(row.gp ?? 0), 0);
 
   return (
     <Page tour="squad" title="Squad" lede="Squads of up to six per squad.">
@@ -69,6 +82,18 @@ export default async function SquadPage() {
             today: viewer.today,
           }}
         />
+      ) : null}
+      {showHoldings ? (
+        <Panel title="Holdings">
+          <p className="text-mute">Read-only squad and Company holdings.</p>
+          <p>Squad purse · Gold {squadGold}</p>
+          <p>Company purse · Gold {companyGold}</p>
+          {settings?.player_split_visible ? (
+            <p>
+              Split {settings.split_personal} / {settings.split_squad} / {settings.split_company}
+            </p>
+          ) : null}
+        </Panel>
       ) : null}
       {orderedSquads.map((squad) => {
         const members = (people ?? []).filter((person) => person.squad_id === squad.id);

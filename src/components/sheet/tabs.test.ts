@@ -9,6 +9,8 @@ describe("sheet tabs", () => {
     expect(sheetTabId(sheetTabIndex("progress"))).toBe("growth");
     expect(sheetTabId(sheetTabIndex("actions"))).toBe("actions");
     expect(sheetTabId(sheetTabIndex("spells"))).toBe("spells");
+    expect(sheetTabId(sheetTabIndex("gear"))).toBe("inventory");
+    expect(sheetTabId(sheetTabIndex("downtime"))).toBe("downtime");
     expect(sheetTabId(sheetTabIndex(""))).toBe("stats");
   });
 });

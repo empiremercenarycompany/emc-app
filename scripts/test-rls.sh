@@ -54,6 +54,7 @@ run_sql -f supabase/tests/sirath_leak.test.sql
 run_sql -f supabase/tests/character_claims.test.sql
 run_sql -f supabase/tests/growth_bundle.test.sql
 run_sql -f supabase/tests/growth_raise.test.sql
+run_sql -f supabase/tests/inventory_downtime.test.sql
 echo "RLS tests passed"
 
 echo "Test account seed"

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
-import { DiceRoller } from "@/components/dice-roller";
 import { EmptyState } from "@/components/empty-state";
 import { Term } from "@/components/term";
 import { attackParts } from "@/lib/rules/attacks";
@@ -20,6 +19,13 @@ import { DetailDrawer } from "@/components/sheet/detail-drawer";
 import { HpPanel } from "@/components/sheet/hp-panel";
 import { SHEET_TABS } from "@/components/sheet/tabs";
 import { Portrait } from "@/components/portrait";
+import { RollPanel, type RollRequest } from "@/components/sheet/roll-panel";
+import { InventoryPanel } from "@/components/sheet/inventory-panel";
+import { DowntimePanel } from "@/components/sheet/downtime-panel";
+import type { SheetInventory } from "@/lib/inventory-load";
+import { DEFAULT_INVENTORY_SETTINGS, type SheetItem } from "@/lib/rules/inventory";
+import { purseFromPlay } from "@/lib/rules/coins";
+import { LOCKED_DOWNTIME_TIERS } from "@/lib/rules/downtime";
 
 const CRESTS: Record<AbilityName, { id: string; label: string; meaning: string; built: string }> = {
   strength: { id: "str", label: "Strength", meaning: "How hard you can push, pull and lift.", built: "workouts" },
@@ -41,7 +47,8 @@ type Drawer =
   | { kind: "attack"; key: string }
   | { kind: "spell"; name: string; text: string; level?: number }
   | { kind: "action"; name: string; text: string }
-  | { kind: "stat"; title: string; detail: string };
+  | { kind: "stat"; title: string; detail: string }
+  | { kind: "roll"; request: RollRequest };
 
 export function CharacterSheet({
   name,
@@ -62,7 +69,6 @@ export function CharacterSheet({
   recordedFeats = null,
   conflicts = null,
   features,
-  inventory,
   npcs,
   progress,
   levelFourCompleted = null,
@@ -77,6 +83,9 @@ export function CharacterSheet({
   combat = null,
   characterId = null,
   readOnly = false,
+  heldItems = [],
+  sheetInventory = null,
+  staff = false,
 }: {
   name: string;
   classLabel: string;
@@ -111,6 +120,9 @@ export function CharacterSheet({
   combat?: CombatInput | null;
   characterId?: string | null;
   readOnly?: boolean;
+  heldItems?: { name: string; quantity: number; equipped: boolean }[];
+  sheetInventory?: SheetInventory | null;
+  staff?: boolean;
 }) {
   const [tab, setTab] = useState(initialTab);
   const [seenTab, setSeenTab] = useState(initialTab);
@@ -118,11 +130,11 @@ export function CharacterSheet({
     setSeenTab(initialTab);
     setTab(initialTab);
   }
-  const [roll, setRoll] = useState<string | null>(null);
-  const [critMin, setCritMin] = useState(0);
+  const [roll, setRoll] = useState<RollRequest | null>(null);
   const [draft, setDraft] = useState<PlayState | null>(null);
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const [actionFilter, setActionFilter] = useState<"all" | "action" | "bonus" | "reaction">("all");
+  const [itemRows, setItemRows] = useState<SheetItem[] | null>(null);
   const math = combat ? buildCombatSheet({ ...combat, play: draft ?? combat.play }) : null;
   const writePlay = (play: PlayState) => {
     if (!readOnly) setDraft(play);
@@ -158,9 +170,10 @@ export function CharacterSheet({
     event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   }
 
-  function offer(expression: string, nextCrit = 0) {
-    setCritMin(nextCrit);
-    setRoll(expression);
+  function offer(expression: string, nextCrit = 0, label = "Roll", breakdown = expression) {
+    const request = { label, expression, breakdown, critMin: nextCrit };
+    setRoll(request);
+    setDrawer({ kind: "roll", request });
   }
 
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -234,8 +247,22 @@ export function CharacterSheet({
                     {crest.id.toUpperCase()}
                   </span>
                 </Term>
-                <div className="crest-mod">{formatModifier(modifier)}</div>
-                <div className="crest-score">{scores[ability]}</div>
+                <button
+                  type="button"
+                  className="crest-tap"
+                  aria-label={`Roll ${crest.label}`}
+                  onClick={() =>
+                    offer(
+                      checkExpression(modifier),
+                      0,
+                      crest.label,
+                      `${crest.label} ${scores[ability]} · modifier ${formatModifier(modifier)}`,
+                    )
+                  }
+                >
+                  <div className="crest-mod">{formatModifier(modifier)}</div>
+                  <div className="crest-score">{scores[ability]}</div>
+                </button>
               </li>
             );
           })}
@@ -250,7 +277,14 @@ export function CharacterSheet({
                 <button
                   type="button"
                   className="skill-row save-tap"
-                  onClick={() => offer(checkExpression(save.modifier))}
+                  onClick={() =>
+                    offer(
+                      checkExpression(save.modifier),
+                      0,
+                      `${save.label} save`,
+                      `${save.label} save ${formatModifier(save.modifier)}${save.proficient ? " · proficient" : ""}`,
+                    )
+                  }
                 >
                   <span>
                     {save.proficient ? <span className="trained-pill">Proficient</span> : null} {save.label}
@@ -281,7 +315,13 @@ export function CharacterSheet({
                         {skill.id === "athletics" && math?.remarkableAthlete ? <span className="trained-pill">Advantage</span> : null}
                       </span>
                       <span className="skill-mod">{formatModifier(mod)}</span>
-                      <button type="button" className="roll-btn" onClick={() => offer(expression)}>
+                      <button
+                        type="button"
+                        className="roll-btn"
+                        onClick={() =>
+                          offer(expression, 0, skillLabel(skill.id), `${skillLabel(skill.id)} ${formatModifier(mod)}`)
+                        }
+                      >
                         Roll
                       </button>
                     </li>
@@ -355,6 +395,12 @@ export function CharacterSheet({
       </div>
       <article className="paper">
         <h3 className="sheet-abilities-title">Attacks</h3>
+        <p className="attack-head" aria-hidden="true">
+          <span>Attack</span>
+          <span>Range</span>
+          <span>Hit</span>
+          <span>Damage</span>
+        </p>
         {actionFilter === "all" || actionFilter === "action" ? (
         math ? (
           <AttackList
@@ -494,8 +540,51 @@ export function CharacterSheet({
     </div>
   );
 
+  const liveInventory: SheetInventory = {
+    settings: sheetInventory?.settings ?? DEFAULT_INVENTORY_SETTINGS,
+    coins: sheetInventory?.coins ?? purseFromPlay(math?.play ?? { cp: 0, sp: 0, gp: 0 }),
+    items: itemRows ?? sheetInventory?.items ?? heldItems.map((item, index) => ({
+      id: `held-${index}`,
+      name: item.name,
+      quantity: item.quantity,
+      equipped: item.equipped,
+      attuned: false,
+      containerId: null,
+      status: "held",
+      source: "srd-5.2" as const,
+      kind: "mundane" as const,
+      weight: 0,
+      requiresAttunement: false,
+      container: false,
+      armorId: null,
+      weaponId: null,
+      shield: false,
+    })),
+    catalog: sheetInventory?.catalog ?? [],
+    notes: sheetInventory?.notes ?? math?.play.gear ?? [],
+    requests: sheetInventory?.requests ?? [],
+    holdings: sheetInventory?.holdings ?? null,
+    downtime: sheetInventory?.downtime ?? 0,
+    downtimeReserved: sheetInventory?.downtimeReserved ?? 0,
+    goals: sheetInventory?.goals ?? [],
+    downtimeRequests: sheetInventory?.downtimeRequests ?? [],
+    tiers: sheetInventory?.tiers ?? LOCKED_DOWNTIME_TIERS,
+  };
+
   const gear = (
     <div className="flex flex-col gap-3 sheet-doc">
+      {math ? (
+        <InventoryPanel
+          characterId={characterId}
+          inventory={liveInventory}
+          play={math.play}
+          strength={scores.strength}
+          species={combat?.species ?? null}
+          readOnly={readOnly}
+          onPlay={writePlay}
+          onItems={setItemRows}
+        />
+      ) : null}
       <article className="paper">
         {math ? (
           <GearCombat
@@ -504,15 +593,19 @@ export function CharacterSheet({
             onRoll={(expression) => offer(expression, math.critMin)}
             readOnly={readOnly}
             showAttacks={false}
+            showPurse={false}
           />
         ) : (
           <EmptyState title="No kit chosen yet">
-            <p>Armor, weapons, and coin sit here once the table card is open.</p>
+            <p>Armor and weapons sit here once the table card is open.</p>
           </EmptyState>
         )}
       </article>
-      <article className="paper">{inventory}</article>
     </div>
+  );
+
+  const downtime = (
+    <DowntimePanel characterId={characterId} inventory={liveInventory} readOnly={readOnly} staff={staff} />
   );
 
   const featuresPanel = (
@@ -545,7 +638,9 @@ export function CharacterSheet({
       ) : null}
       <article className="paper">
         <h3>Company record</h3>
-        {math ? null : (recordedFeatures ?? []).map((feature) => <p key={feature}>{feature}</p>)}
+        {(recordedFeatures ?? []).map((feature) => (
+          <p key={feature}>{feature}</p>
+        ))}
         {math && math.feats.length > 0 ? null : (recordedFeats ?? []).length > 0 ? <p>Feats: {(recordedFeats ?? []).join(", ")}</p> : null}
         {(conflicts ?? []).length > 0 ? (
           <div>
@@ -580,7 +675,7 @@ export function CharacterSheet({
     </div>
   );
 
-  const panels = [stats, actions, spells, gear, featuresPanel, growthPanel];
+  const panels = [stats, actions, spells, gear, featuresPanel, downtime, growthPanel];
 
   return (
     <div className={`span-all flex flex-col gap-4 sheet-play${readOnly ? " is-readonly" : ""}`}>
@@ -629,7 +724,9 @@ export function CharacterSheet({
             type="button"
             className="vital-chip"
             title={math?.initiativeDetail}
-            onClick={() => offer(checkExpression(shownInit))}
+            onClick={() =>
+              offer(checkExpression(shownInit), 0, "Initiative", math?.initiativeDetail ?? `Initiative ${formatModifier(shownInit)}`)
+            }
           >
             <span className="stat-value">{formatModifier(shownInit)}</span>
             <span className="stat-sub">Init</span>
@@ -649,6 +746,20 @@ export function CharacterSheet({
             <span className="stat-sub">Prof</span>
           </div>
         </div>
+        {math ? (
+          <div className="sheet-status-row">
+            <button
+              type="button"
+              className={math.play.inspiration ? "secondary is-on" : "secondary"}
+              aria-pressed={math.play.inspiration}
+              onClick={() => writePlay({ ...math.play, inspiration: !math.play.inspiration })}
+            >
+              Inspiration
+            </button>
+            {math.play.conditions.length > 0 ? <span>{math.play.conditions.join(", ")}</span> : <span>No conditions</span>}
+            {math.play.exhaustion > 0 ? <span>Exhaustion {math.play.exhaustion}</span> : null}
+          </div>
+        ) : null}
         {math ? (
           <div className="sheet-sticky-rest">
             <button type="button" className="secondary" onClick={() => setDrawer({ kind: "rest" })}>
@@ -682,11 +793,17 @@ export function CharacterSheet({
           {readOnly ? <fieldset disabled className="sheet-readonly">{panel}</fieldset> : panel}
         </section>
       ))}
-      {roll ? (
-        <section className="card">
-          <h2>Roll</h2>
-          <DiceRoller initialExpression={roll} critMin={critMin} />
-        </section>
+      {drawer?.kind === "roll" && roll ? (
+        <DetailDrawer title={roll.label} eyebrow="Roll" onClose={() => setDrawer(null)}>
+          <RollPanel
+            request={roll}
+            log={math?.play.rollLog ?? []}
+            onLog={(entry) => {
+              if (!math) return;
+              writePlay({ ...math.play, rollLog: [entry, ...math.play.rollLog].slice(0, 20) });
+            }}
+          />
+        </DetailDrawer>
       ) : null}
       {drawer?.kind === "hp" && math ? (
         <DetailDrawer title="HP" eyebrow={name} onClose={() => setDrawer(null)}>
@@ -701,7 +818,7 @@ export function CharacterSheet({
       {drawer?.kind === "attack" && openAttack ? (
         <DetailDrawer title={openAttack.name} eyebrow="Attack" onClose={() => setDrawer(null)}>
           <p>
-            {formatModifier(openAttack.toHit)} to hit. {openAttack.damage} {openAttack.type}.
+            {formatModifier(openAttack.toHit)} to hit. {openAttack.damage} {openAttack.type}. {openAttack.range}.
           </p>
           {openAttack.properties ? <p className="sheet-note">{openAttack.properties}</p> : null}
           {openAttack.mastery ? (
@@ -715,8 +832,7 @@ export function CharacterSheet({
               type="button"
               className="primary"
               onClick={() => {
-                offer(openAttack.attackRoll, openAttack.critMin);
-                setDrawer(null);
+                offer(openAttack.attackRoll, openAttack.critMin, openAttack.name, `${formatModifier(openAttack.toHit)} to hit · ${openAttack.range}`);
               }}
             >
               Roll attack
@@ -726,8 +842,7 @@ export function CharacterSheet({
                 type="button"
                 className="secondary"
                 onClick={() => {
-                  offer(openAttack.damageRoll ?? "1d4", openAttack.critMin);
-                  setDrawer(null);
+                  offer(openAttack.damageRoll ?? "1d4", 0, `${openAttack.name} damage`, openAttack.damage);
                 }}
               >
                 Roll damage
@@ -739,6 +854,37 @@ export function CharacterSheet({
       {drawer?.kind === "spell" ? (
         <DetailDrawer title={drawer.name} eyebrow={drawer.level === 0 ? "Cantrip" : drawer.level ? `Level ${drawer.level}` : "Spell"} onClose={() => setDrawer(null)}>
           <p className="sheet-plain">{drawer.text}</p>
+          {math?.spells && (drawer.level ?? 0) > 0 ? (
+            <div className="pip-row">
+              {math.spells.slots
+                .filter((slot) => slot.level >= (drawer.level ?? 1))
+                .map((slot) => {
+                  const left = Math.max(0, slot.total - (math.play.slotsUsed[slot.level - 1] ?? 0));
+                  return (
+                    <button
+                      key={slot.level}
+                      type="button"
+                      className="secondary"
+                      disabled={left < 1}
+                      onClick={() => {
+                        const used = [...math.play.slotsUsed];
+                        while (used.length < slot.level) used.push(0);
+                        used[slot.level - 1] = (used[slot.level - 1] ?? 0) + 1;
+                        const concentrating = /concentration/i.test(drawer.text);
+                        writePlay({
+                          ...math.play,
+                          slotsUsed: used,
+                          concentration: concentrating ? drawer.name : math.play.concentration,
+                        });
+                        setDrawer(null);
+                      }}
+                    >
+                      Cast at level {slot.level} · {left} left
+                    </button>
+                  );
+                })}
+            </div>
+          ) : null}
         </DetailDrawer>
       ) : null}
       {drawer?.kind === "action" ? (

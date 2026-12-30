@@ -4,8 +4,9 @@ export const SHEET_TABS = [
   { id: "stats", label: "Stats" },
   { id: "actions", label: "Actions" },
   { id: "spells", label: "Spells" },
-  { id: "gear", label: "Gear" },
+  { id: "inventory", label: "Inventory" },
   { id: "features", label: "Features" },
+  { id: "downtime", label: "Downtime" },
   { id: "growth", label: "Growth" },
 ] as const;
 
@@ -17,9 +18,11 @@ const ALIASES: Record<string, SheetTabId> = {
   skills: "stats",
   actions: "actions",
   spells: "spells",
-  gear: "gear",
+  gear: "inventory",
+  inventory: "inventory",
   features: "features",
   story: "features",
+  downtime: "downtime",
   growth: "growth",
   progress: "growth",
 };

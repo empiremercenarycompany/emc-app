@@ -14,6 +14,7 @@ import { saveNotes, spendIncrease } from "@/lib/actions/character";
 import { setSubclass } from "@/lib/actions/staff";
 import { CHARACTER_SHEET_COLUMNS } from "@/lib/character-columns";
 import { sheetTabIndex } from "@/components/sheet/tabs";
+import { loadSheetInventory } from "@/lib/inventory-load";
 import { sheetPreviewFixture } from "@/lib/sheet-preview-fixtures";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
@@ -137,6 +138,7 @@ export default async function CharacterPage({
             skillId={null}
             skillIds={fixture.skillIds}
             combat={fixture.combat}
+            sheetInventory={fixture.inventory}
             features={<p className="text-mute">{fixture.features}</p>}
             inventory={<GearInventory play={fixture.combat.play} />}
             npcs={<p className="text-mute">No notes yet.</p>}
@@ -501,6 +503,23 @@ export default async function CharacterPage({
     supabase ? signedPortraitUrl(supabase, viewerCharacter.portrait_url) : Promise.resolve(null),
   ]);
   const character = ((sheetResult.data as CharacterRow | null) ?? viewerCharacter) as CharacterRow;
+  const heldRows = supabase
+    ? (
+        await supabase
+          .from("character_items")
+          .select("quantity, equipped, content_items(name)")
+          .eq("character_id", character.id)
+      ).data
+    : [];
+  const sheetInventory = supabase
+    ? await loadSheetInventory(supabase, { id: character.id, squad_id: character.squad_id, play: character.play })
+    : null;
+  const heldItems = (heldRows ?? []).flatMap((row) => {
+    const item = row.content_items as { name?: string } | { name?: string }[] | null;
+    const name = Array.isArray(item) ? item[0]?.name : item?.name;
+    if (!name) return [];
+    return [{ name, quantity: Number(row.quantity) || 0, equipped: Boolean(row.equipped) }];
+  });
   const earned = (earnedRows ?? []).reduce((sum, row) => sum + Number(row.points_awarded), 0);
   const pace = allowanceFor(viewer.week, earned);
   const impact = impactResult;
@@ -548,6 +567,9 @@ export default async function CharacterPage({
     <Page mark={false}>
       {params?.welcomed ? <Notice>Welcome to Bleakspire, recruit.</Notice> : null}
       <CharacterSheet initialTab={initialTab}
+        heldItems={heldItems}
+        sheetInventory={sheetInventory}
+        staff={isStaff(viewer.role)}
         portraitSrc={portraitSrc}
         name={character.name}
         classLabel={`${character.rank} · ${character.class ?? "Not yet inducted"}`}

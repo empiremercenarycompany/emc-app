@@ -73,12 +73,22 @@ export async function saveTableCard(characterId: string, play: unknown): Promise
   const next = normalizePlay(play);
   const { data: row, error: readError } = await supabase
     .from("characters")
-    .select("id, background_id")
+    .select("id, background_id, play")
     .eq("id", characterId)
     .maybeSingle();
   const missing = dbError(readError);
   if (missing) return { error: missing };
   if (!row) return { error: "That sheet is not in this company." };
+  const stored = normalizePlay(row.play);
+  const { data: settings } = await supabase.from("inventory_settings").select("player_coin_edits").eq("id", 1).maybeSingle();
+  const kitGrant = !stored.kitGoldGranted && next.kitGoldGranted;
+  if (settings && settings.player_coin_edits !== true && !kitGrant) {
+    next.cp = stored.cp;
+    next.sp = stored.sp;
+    next.ep = stored.ep;
+    next.gp = stored.gp;
+    next.pp = stored.pp;
+  }
   const patch: { play: ReturnType<typeof normalizePlay>; profession_tool?: string } = { play: next };
   if (next.gamingSet && backgroundById(String(row.background_id ?? ""))?.toolChoice === "gaming") {
     patch.profession_tool = next.gamingSet;
