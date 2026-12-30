@@ -1,7 +1,7 @@
 import { playerError } from "@/lib/rules/player-error";
 import { MISSING_ENV } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
-import { isLogApprover, isStaff, type AppRole, type Impact } from "@/lib/types";
+import { isDmOrAdmin, isLogApprover, isStaff, type AppRole, type Impact } from "@/lib/types";
 
 export async function actionClient() {
   const supabase = await createClient();
@@ -22,12 +22,12 @@ export function dbError(error: { message: string } | null): string | null {
 }
 
 /** Reject a player before a staff action reaches the database. */
-export async function requireRole(kind: "staff" | "approver"): Promise<{ error: string } | null> {
+export async function requireRole(kind: "staff" | "approver" | "dm"): Promise<{ error: string } | null> {
   const { supabase, user, error } = await actionClient();
   if (!supabase || !user || error) return { error: error ?? "Sign in first." };
   const { data } = await supabase.from("profiles").select("app_role").eq("id", user.id).maybeSingle();
   const role = (data?.app_role as AppRole | undefined) ?? "player";
-  const allowed = kind === "approver" ? isLogApprover(role) : isStaff(role);
-  if (!allowed) return { error: "Staff role required." };
+  const allowed = kind === "approver" ? isLogApprover(role) : kind === "dm" ? isDmOrAdmin(role) : isStaff(role);
+  if (!allowed) return { error: kind === "dm" ? "DM or admin role required." : "Staff role required." };
   return null;
 }

@@ -16,6 +16,7 @@ import { attunedCount, carriedWeight, type SheetItem } from "@/lib/rules/invento
 import type { SheetInventory } from "@/lib/inventory-load";
 import type { PlayState } from "@/lib/rules/play-state";
 import { DetailDrawer } from "@/components/sheet/detail-drawer";
+import { LootImage } from "@/components/loot-image";
 
 export function InventoryPanel({
   characterId,
@@ -291,6 +292,27 @@ export function InventoryPanel({
                   {item.equipped ? " · Equipped" : ""}
                   {item.attuned ? " · Attuned" : ""}
                 </p>
+                {item.awardQuote ? (
+                  <p className="sheet-note">
+                    Award: {item.awardQuote}
+                    {item.awardTime ? ` · ${item.awardTime}` : ""}
+                  </p>
+                ) : null}
+                {item.acceptanceQuote ? (
+                  <p className="sheet-note">
+                    Accepted: {item.acceptanceQuote}
+                    {item.acceptanceTime ? ` · ${item.acceptanceTime}` : ""}
+                  </p>
+                ) : null}
+                {item.imageSrc ? <LootImage src={item.imageSrc} /> : null}
+                {item.dndbeyondUrl ? (
+                  <p className="sheet-note">
+                    <a href={item.dndbeyondUrl} rel="noreferrer">
+                      D&D Beyond
+                    </a>
+                    {item.dndbeyondKind ? ` · ${item.dndbeyondKind}` : ""}
+                  </p>
+                ) : null}
                 {readOnly ? null : (
                   <div className="pip-row">
                     <button type="button" className="secondary" onClick={() => void equip(item, !item.equipped)}>
