@@ -307,8 +307,20 @@ export function buildCombatSheet(input: CombatInput): CombatSheet {
   const spellMod = def?.spellAbility ? abilityModifier(scores[def.spellAbility]) : 0;
   const spells =
     def && level >= 1
-      ? spellcastingCard({ def, level, abilityMod: spellMod, proficiency, extraNames: input.recordedSpells })
+      ? spellcastingCard({
+          def,
+          level,
+          abilityMod: spellMod,
+          proficiency,
+          extraNames: [...(input.recordedSpells ?? []), ...play.grantedSpells, ...play.customSpells.map((spell) => spell.name)],
+        })
       : null;
+  if (spells) {
+    spells.spells = spells.spells.map((spell) => {
+      const custom = play.customSpells.find((row) => row.name.toLowerCase() === spell.name.toLowerCase());
+      return custom ? { ...spell, level: custom.level, text: custom.text } : spell;
+    });
+  }
   const heldNames = [...(input.recordedSpells ?? []), ...play.grantedSpells, ...play.customSpells.map((spell) => spell.name)];
   const otherSpells = spells
     ? play.customSpells.map((spell) => ({ name: spell.name, text: spell.text }))
@@ -635,7 +647,24 @@ function buildAttacks(input: {
       ? fromRecorded
       : chosenRows;
   const mastery = new Set(input.play.masteryIds);
-  return base.map((row, index) => attackRow({ ...input, row, mastery, index }));
+  const built = base.map((row, index) => attackRow({ ...input, row, mastery, index }));
+  const custom = input.play.customAttacks.map((attack, index) => ({
+    key: `custom-${index}`,
+    name: attack.name,
+    toHit: attack.toHit,
+    damage: attack.damage,
+    type: "",
+    mastery: null,
+    masteryText: null,
+    note: "Custom attack",
+    attackRoll: `1d20${attack.toHit >= 0 ? "+" : ""}${attack.toHit}`,
+    damageRoll: null,
+    weaponId: null,
+    properties: null,
+    range: attack.range || "5 ft",
+    critMin: input.critMin,
+  }));
+  return [...built, ...custom];
 }
 
 function attackRow(input: {

@@ -119,6 +119,13 @@ export const SPELLS: SpellCard[] = [
   { name: "Hex", level: 1, classes: ["warlock"], text: "A creature you can see takes an extra 1d6 necrotic damage when you hit it, and has disadvantage on one ability's checks. Concentration." },
   { name: "Shield", level: 1, classes: ["sorcerer", "wizard"], text: "Reaction when you are hit or targeted by Magic Missile. You gain +5 AC until your next turn." },
   { name: "Bless", level: 1, classes: ["cleric", "paladin"], text: "Up to three creatures add 1d4 to attack rolls and saves for up to a minute. Concentration." },
+  { name: "Dissonant Whispers", level: 1, classes: ["bard"], text: "A creature you can see makes a Wisdom save or takes 3d6 psychic damage and uses its reaction to move away." },
+  { name: "Charm Person", level: 1, classes: ["bard", "sorcerer", "warlock", "wizard"], text: "A humanoid makes a Wisdom save or regards you as a friendly acquaintance for an hour." },
+  { name: "Sleep", level: 1, classes: ["bard", "sorcerer", "wizard"], text: "Creatures in a 20-foot radius fall asleep, starting with the lowest current hit points, up to 5d8 hit points." },
+  { name: "Guiding Bolt", level: 1, classes: ["cleric"], text: "A ranged spell attack deals 4d6 radiant damage, and the next attack against the target has advantage." },
+  { name: "Burning Hands", level: 1, classes: ["sorcerer", "wizard"], text: "Each creature in a 15-foot cone makes a Dexterity save or takes 3d6 fire damage." },
+  { name: "Armor of Agathys", level: 1, classes: ["warlock"], text: "You gain 5 temporary hit points. A creature that hits you with a melee attack takes 5 cold damage." },
+  { name: "Detect Magic", level: 1, classes: ["bard", "cleric", "druid", "sorcerer", "wizard"], text: "For 10 minutes you sense magic within 30 feet. Concentration." },
 ];
 
 export type SpellcastingCard = {

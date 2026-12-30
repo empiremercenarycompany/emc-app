@@ -6,6 +6,7 @@ import { rollDice } from "@/lib/rules/dice";
 import type { PlayState } from "@/lib/rules/play-state";
 import type { CombatSheet } from "@/lib/rules/sheet-math";
 import { clamp, patchPlay } from "@/components/sheet-combat";
+import { CONDITIONS } from "@/lib/rules/feat-rules";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"] as const;
 
@@ -91,6 +92,28 @@ export function HpPanel({
           </button>
         </div>
       ) : null}
+      <fieldset className="condition-picks">
+        <legend>Conditions</legend>
+        {CONDITIONS.map((condition) => {
+          const on = play.conditions.includes(condition.id);
+          return (
+            <label key={condition.id} className="check-row">
+              <input
+                type="checkbox"
+                checked={on}
+                onChange={() =>
+                  onPlay(
+                    patchPlay(play, {
+                      conditions: on ? play.conditions.filter((id) => id !== condition.id) : [...play.conditions, condition.id],
+                    }),
+                  )
+                }
+              />
+              {condition.name}
+            </label>
+          );
+        })}
+      </fieldset>
       <label>
         Exhaustion
         <select

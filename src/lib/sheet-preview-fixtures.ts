@@ -145,9 +145,10 @@ export const SHEET_PREVIEW_FIXTURES: SheetPreviewFixture[] = [
         attuned: ["Company signet"],
         currentHp: 22,
         tempHp: 4,
+        customAttacks: [{ name: "Thrown dagger", toHit: 4, damage: "1d4+2", range: "20/60 ft" }],
       }),
     },
-    features: "Soldier background. Local table fixture, not a company character.",
+    features: "Soldier background. Athletics and Intimidation. Local table fixture, not a company character.",
     progress: "Growth stays on this tab. This fixture does not spend Growth.",
     growthPools: { physical: 1, constitution: 0, mental: 0, social: 0, free: 1 },
     inventory: previewInventory(

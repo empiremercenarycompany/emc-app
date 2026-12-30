@@ -4022,10 +4022,10 @@ html[data-theme="dark"] .hp-bar::before,
 }
 
 .sheet-play .sheet-doc .slot-pips button.pip {
-  width: 20px;
-  height: 20px;
-  min-width: 20px;
-  min-height: 20px;
+  width: 12px;
+  height: 12px;
+  min-width: 12px;
+  min-height: 12px;
   border-width: 1.5px;
 }
 
@@ -4240,4 +4240,175 @@ html[data-theme="dark"] .sheet-sticky .sheet-status-row button.secondary,
   text-align: left;
   padding: 0.25rem 0.2rem;
   border-bottom: 1px solid rgba(107, 79, 39, 0.28);
+}
+
+.sheet-play .sheet-sticky {
+  gap: 0.08rem;
+  padding: 0.12rem 0.35rem 0.14rem;
+}
+
+.sheet-play .sheet-sticky-name {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.sheet-play .sheet-sticky-level {
+  font-size: 0.68rem;
+  line-height: 1.15;
+}
+
+.sheet-play .sheet-sticky-portrait {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.sheet-play .sheet-sticky-id .sheet-status-row button.secondary {
+  min-height: 26px;
+  padding: 0.05rem 0.3rem;
+  font-size: 0.65rem;
+}
+
+.sheet-play .hp-bar {
+  min-height: 26px;
+  padding: 0.04rem 0.45rem;
+}
+
+.sheet-play .hp-bar-value {
+  font-size: 1rem;
+}
+
+.sheet-play .vital-chip {
+  min-height: 28px;
+  border-radius: 8px;
+}
+
+.sheet-play .vital-chip .stat-value {
+  font-size: 0.92rem;
+  line-height: 1;
+}
+
+.sheet-play .vital-chip .stat-sub {
+  font-size: 0.58rem;
+  line-height: 1;
+}
+
+.sheet-play .sheet-status-row {
+  gap: 0.25rem;
+}
+
+.sheet-play .sheet-status-row button.secondary {
+  min-height: 28px;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.72rem;
+}
+
+.sheet-chrome.is-collapsed .sheet-sticky-id,
+.sheet-chrome.is-collapsed .sheet-status-row,
+.sheet-chrome.is-collapsed .sheet-status-line {
+  display: none;
+}
+
+.sheet-play .sheet-sticky-id {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.sheet-play .sheet-sticky-id > div:not(.sheet-sticky-portrait) {
+  min-width: 0;
+  flex: 1;
+}
+
+.sheet-play .sheet-sticky-portrait {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+}
+
+.sheet-play .sheet-status-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.2rem;
+}
+
+.sheet-play .sheet-status-row button.secondary {
+  min-height: 24px;
+  padding: 0;
+  font-size: 0.68rem;
+}
+
+.sheet-status-line {
+  margin: 0;
+  color: #f4f1e8;
+  font-size: 0.72rem;
+}
+
+.segmented.sheet-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: visible;
+  gap: 0.15rem;
+}
+
+.segmented.sheet-tabs button {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0.2rem 0.15rem;
+  font-family: var(--font-nunito), "Nunito Sans", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.segmented.sheet-tabs button.is-on {
+  background: #f4f1e8;
+  color: #1c1916;
+  box-shadow: inset 0 0 0 2px #d2b07a;
+}
+
+.sheet-play .paper {
+  border-width: 1px;
+  padding: 0.4rem 0.5rem;
+}
+
+.sheet-play .sheet-doc {
+  gap: 0.35rem;
+}
+
+button.weapon-row,
+.attack-head {
+  grid-template-columns: minmax(0, 1.2fr) 3.8rem 2.2rem minmax(5.6rem, 1.1fr);
+  font-size: 0.86rem;
+}
+
+.attack-damage {
+  white-space: nowrap;
+  font-size: 0.78rem;
+}
+
+.attack-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.downtime-pips .pip,
+.sheet-play .downtime-pips .pip {
+  width: 10px;
+  height: 10px;
+  min-width: 10px;
+  min-height: 10px;
+  border-radius: 999px;
+  padding: 0;
+}
+
+.condition-picks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.15rem 0.4rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
 }

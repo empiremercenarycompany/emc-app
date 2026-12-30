@@ -135,6 +135,13 @@ export function CharacterSheet({
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const [actionFilter, setActionFilter] = useState<"all" | "action" | "bonus" | "reaction">("all");
   const [itemRows, setItemRows] = useState<SheetItem[] | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setCollapsed(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const math = combat ? buildCombatSheet({ ...combat, play: draft ?? combat.play }) : null;
   const writePlay = (play: PlayState) => {
     if (!readOnly) setDraft(play);
@@ -435,6 +442,38 @@ export function CharacterSheet({
         ) : null}
       </article>
       {math ? (
+        <article className="paper">
+          <h3 className="sheet-abilities-title">Custom attacks</h3>
+          {math.play.customAttacks.map((attack) => (
+            <p key={attack.name}>
+              {attack.name} · {attack.range} · {formatModifier(attack.toHit)} · {attack.damage}
+            </p>
+          ))}
+          {readOnly ? null : (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const data = new FormData(event.currentTarget);
+                const name = String(data.get("attack_name") ?? "").trim();
+                const toHit = Number(data.get("attack_hit") ?? 0);
+                if (!name) return;
+                writePlay({
+                  ...math.play,
+                  customAttacks: [...math.play.customAttacks, { name, toHit, damage: String(data.get("attack_damage") ?? ""), range: String(data.get("attack_range") ?? "5 ft") }].slice(0, 12),
+                });
+                event.currentTarget.reset();
+              }}
+            >
+              <input name="attack_name" placeholder="Attack name" aria-label="Custom attack name" />
+              <input name="attack_hit" inputMode="numeric" placeholder="To hit" aria-label="Custom attack to hit" />
+              <input name="attack_damage" placeholder="Damage" aria-label="Custom attack damage" />
+              <input name="attack_range" placeholder="Range" aria-label="Custom attack range" />
+              <button type="submit" className="secondary">Add attack</button>
+            </form>
+          )}
+        </article>
+      ) : null}
+      {math ? (
         <QuickActions
           math={math}
           onPlay={writePlay}
@@ -535,6 +574,24 @@ export function CharacterSheet({
         <article className="paper">
           <h3>Notes from the DM</h3>
           <p>Spells: {subclass.spells}</p>
+        </article>
+      ) : null}
+      {math && !readOnly ? (
+        <article className="paper">
+          <h3 className="sheet-abilities-title">Granted and custom spells</h3>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const data = new FormData(event.currentTarget);
+              const name = String(data.get("spell_name") ?? "").trim();
+              if (!name) return;
+              writePlay({ ...math.play, grantedSpells: [...math.play.grantedSpells, name].slice(0, 20) });
+              event.currentTarget.reset();
+            }}
+          >
+            <input name="spell_name" placeholder="Granted spell" aria-label="Granted spell name" />
+            <button type="submit" className="secondary">Add granted spell</button>
+          </form>
         </article>
       ) : null}
     </div>
@@ -638,6 +695,10 @@ export function CharacterSheet({
         </article>
       ) : null}
       <article className="paper">
+        <h3>Background and notes</h3>
+        <div>{features}</div>
+      </article>
+      <article className="paper">
         <h3>Company record</h3>
         {(recordedFeatures ?? []).map((feature) => (
           <p key={feature}>{feature}</p>
@@ -653,11 +714,10 @@ export function CharacterSheet({
             ))}
           </div>
         ) : null}
-        {features}
       </article>
       <article className="paper">
         <h3>People you have met</h3>
-        {npcs}
+        <div>{npcs}</div>
       </article>
     </div>
   );
@@ -672,7 +732,7 @@ export function CharacterSheet({
           <p>Completed short-term goals.</p>
         </article>
       ) : null}
-      {progress}
+      <div>{progress}</div>
     </div>
   );
 
@@ -680,7 +740,7 @@ export function CharacterSheet({
 
   return (
     <div className={`span-all flex flex-col gap-4 sheet-play${readOnly ? " is-readonly" : ""}`}>
-      <div className="sheet-chrome">
+      <div className={`sheet-chrome${collapsed ? " is-collapsed" : ""}`}>
       <div className="sheet-sticky" data-tour="character">
         <div className="sheet-sticky-id">
           <div className="portrait-frame sheet-sticky-portrait">
@@ -699,6 +759,24 @@ export function CharacterSheet({
             </p>
           ) : null}
         </div>
+        {math ? (
+          <div className="sheet-status-row">
+            <button
+              type="button"
+              className={math.play.inspiration ? "secondary is-on" : "secondary"}
+              aria-pressed={math.play.inspiration}
+              onClick={() => writePlay({ ...math.play, inspiration: !math.play.inspiration })}
+            >
+              Inspiration
+            </button>
+            <button type="button" className="secondary" onClick={() => setDrawer({ kind: "hp" })}>
+              Conditions
+            </button>
+            <button type="button" className="secondary" onClick={() => setDrawer({ kind: "rest" })}>
+              Rest
+            </button>
+          </div>
+        ) : null}
         <button
           type="button"
           className="hp-bar"
@@ -747,29 +825,11 @@ export function CharacterSheet({
             <span className="stat-sub">Prof</span>
           </div>
         </div>
-        {math ? (
-          <div className="sheet-status-row">
-            <button
-              type="button"
-              className={math.play.inspiration ? "secondary is-on" : "secondary"}
-              aria-pressed={math.play.inspiration}
-              onClick={() => writePlay({ ...math.play, inspiration: !math.play.inspiration })}
-            >
-              Inspiration
-            </button>
-            {math.play.conditions.length > 0 ? <span>{math.play.conditions.join(", ")}</span> : <span>No conditions</span>}
-            {math.play.exhaustion > 0 ? <span>Exhaustion {math.play.exhaustion}</span> : null}
-          </div>
-        ) : null}
-        {math ? (
-          <div className="sheet-sticky-rest">
-            <button type="button" className="secondary" onClick={() => setDrawer({ kind: "rest" })}>
-              Short rest
-            </button>
-            <button type="button" className="secondary" onClick={() => setDrawer({ kind: "rest" })}>
-              Long rest
-            </button>
-          </div>
+        {math && (math.play.conditions.length > 0 || math.play.concentration) ? (
+          <p className="sheet-status-line">
+            {math.play.conditions.join(", ")}
+            {math.play.concentration ? ` Concentrating on ${math.play.concentration}.` : ""}
+          </p>
         ) : null}
       </div>
       <div role="tablist" aria-label="Sheet sections" className="segmented sheet-tabs" onKeyDown={onKeys}>

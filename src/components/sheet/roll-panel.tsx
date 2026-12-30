@@ -10,6 +10,10 @@ export type RollRequest = {
   critMin?: number;
 };
 
+function signed(value: number): string {
+  return value >= 0 ? `+${value}` : `${value}`;
+}
+
 export function RollPanel({
   request,
   log,
@@ -21,40 +25,55 @@ export function RollPanel({
 }) {
   const [mode, setMode] = useState<"normal" | "advantage" | "disadvantage">("normal");
   const [result, setResult] = useState<DiceRoll | null>(null);
+  const d20 = /^1d20/i.test(request.expression.trim());
 
   function roll() {
     const next = rollDice(request.expression, {
-      advantage: mode === "advantage",
-      disadvantage: mode === "disadvantage",
+      advantage: d20 && mode === "advantage",
+      disadvantage: d20 && mode === "disadvantage",
     });
     setResult(next);
     const natural = next.kept[0] ?? 0;
     const crit = request.critMin && natural >= request.critMin ? " Critical." : "";
+    const dice = next.kept.join(" + ");
     onLog({
       label: request.label,
       total: next.total,
-      detail: `${next.rolls.join(", ")}${next.otherRolls ? ` / ${next.otherRolls.join(", ")}` : ""} · ${mode}${crit}`,
+      detail: `${dice} ${signed(next.modifier)} · ${mode}${crit}`,
     });
   }
+
+  const natural = result?.kept[0] ?? 0;
+  const critical = Boolean(result && request.critMin && natural >= request.critMin);
 
   return (
     <div className="roll-panel">
       <p className="sheet-plain">{request.breakdown}</p>
-      <div className="action-filters" role="group" aria-label="Roll mode">
-        {(["normal", "advantage", "disadvantage"] as const).map((item) => (
-          <button key={item} type="button" className={mode === item ? "is-on" : undefined} aria-pressed={mode === item} onClick={() => setMode(item)}>
-            {item === "normal" ? "Normal" : item === "advantage" ? "Advantage" : "Disadvantage"}
-          </button>
-        ))}
-      </div>
+      <p className="sheet-note">{request.expression}</p>
+      {d20 ? (
+        <div className="action-filters" role="group" aria-label="Roll mode">
+          {(["normal", "advantage", "disadvantage"] as const).map((item) => (
+            <button key={item} type="button" className={mode === item ? "is-on" : undefined} aria-pressed={mode === item} onClick={() => setMode(item)}>
+              {item === "normal" ? "Normal" : item === "advantage" ? "Advantage" : "Disadvantage"}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <button type="button" className="primary" onClick={roll}>
         Roll {request.expression}
       </button>
       {result ? (
-        <p className="roll-total" role="status">
-          {result.total}
-          {request.critMin && (result.kept[0] ?? 0) >= request.critMin ? " · critical" : ""}
-        </p>
+        <div role="status">
+          <p className="roll-total">
+            {result.total}
+            {critical ? " · critical" : ""}
+          </p>
+          <p className="sheet-note">
+            Kept {result.kept.join(", ")} {signed(result.modifier)} = {result.total}
+            {result.otherRolls ? ` · other roll ${result.otherRolls.join(", ")}` : ""}
+          </p>
+          {critical ? <p className="sheet-note">Critical hit. Roll the damage dice twice.</p> : null}
+        </div>
       ) : null}
       {log.length > 0 ? (
         <ol className="roll-log">

@@ -15,12 +15,13 @@ test("the table sheet keeps vitals, tabs, and an HP drawer", async ({ page }) =>
   await expect(page.getByRole("tab", { name: "Features" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Downtime" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Growth" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Short rest" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Long rest" })).toBeVisible();
-  const growthTab = page.getByRole("tab", { name: "Growth" });
-  const growthBox = await growthTab.boundingBox();
-  expect(growthBox).not.toBeNull();
-  expect(growthBox!.x).toBeGreaterThanOrEqual(0);
+  await expect(page.getByRole("button", { name: "Rest" })).toBeVisible();
+  for (const label of ["Stats", "Actions", "Spells", "Inventory", "Features", "Downtime", "Growth"]) {
+    const box = await page.getByRole("tab", { name: label }).boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+  }
   await page.setViewportSize({ width: 360, height: 667 });
   await expect(page.getByRole("tab", { name: "Downtime" })).toBeVisible();
   await page.setViewportSize({ width: 375, height: 812 });
@@ -29,7 +30,7 @@ test("the table sheet keeps vitals, tabs, and an HP drawer", async ({ page }) =>
   const navBox = await page.locator("nav.tab-bar").boundingBox();
   expect(chromeBox).not.toBeNull();
   expect(navBox).not.toBeNull();
-  expect(chromeBox!.height).toBeLessThan(320);
+  expect(chromeBox!.height).toBeLessThan(220);
   expect(navBox!.y - (chromeBox!.y + chromeBox!.height)).toBeGreaterThan(80);
   await page.screenshot({ path: `${ARTIFACTS}/character-sheet-mobile-stats.png` });
 
@@ -48,7 +49,7 @@ test("the table sheet keeps vitals, tabs, and an HP drawer", async ({ page }) =>
   await page.getByRole("button", { name: "Close" }).click();
   await page.screenshot({ path: `${ARTIFACTS}/character-sheet-mobile-actions.png` });
 
-  await page.getByRole("button", { name: "Short rest" }).click();
+  await page.getByRole("button", { name: "Rest" }).click();
   await expect(page.getByRole("dialog", { name: "Rest" })).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
 

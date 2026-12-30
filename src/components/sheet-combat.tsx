@@ -1213,16 +1213,7 @@ export function StoryCombat({
                           <button
                             type="button"
                             className="secondary spell-cast"
-                            onClick={() => {
-                              const slots = math.spells?.slots ?? [];
-                              const open = slots.find((slot) => slot.level >= spell.level && slot.total - (play.slotsUsed[slot.level - 1] ?? 0) > 0);
-                              if (!open) return;
-                              const used = [...play.slotsUsed];
-                              while (used.length < open.level) used.push(0);
-                              used[open.level - 1] = (used[open.level - 1] ?? 0) + 1;
-                              const concentrating = /concentration/i.test(spell.text);
-                              onPlay(patchPlay(play, { slotsUsed: used, concentration: concentrating ? spell.name : play.concentration }));
-                            }}
+                            onClick={() => onOpenSpell?.({ name: spell.name, text: spell.text, level: spell.level })}
                           >
                             Cast
                           </button>
