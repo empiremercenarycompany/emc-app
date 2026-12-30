@@ -13,6 +13,7 @@ import { TEXT_SIZE_KEY } from "@/lib/text-size";
 import { loadViewer, sessionRoleLabel } from "@/lib/company";
 import { loadSirathBadge } from "@/lib/sirath/load";
 import { recruitName } from "@/lib/recruit-name";
+import { CORLEONE_DUE_FILE, CORLEONE_FILE, localFileReady } from "@/lib/brand";
 import "./globals.css";
 import "@/components/sirath/sirath.css";
 
@@ -94,7 +95,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     email: viewer.email,
   });
   return (
-    <html lang="en" data-font="body" suppressHydrationWarning>
+    <html
+      lang="en"
+      data-font="body"
+      data-corleone={localFileReady(CORLEONE_FILE) || localFileReady(CORLEONE_DUE_FILE) ? "on" : "off"}
+      suppressHydrationWarning
+    >
       <head>
         {/* Stylesheet links, not next/font. The Google font loader crashes on Vercel when a file URL has no extension. */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -117,7 +123,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           Skip to content
         </a>
         <RegisterSw />
-        <DisplayFace />
+        <DisplayFace
+          ready={localFileReady(CORLEONE_FILE) || localFileReady(CORLEONE_DUE_FILE)}
+        />
         <CodexProviders beginner={viewer.beginner} userId={viewer.userId}>
           <Suspense
             fallback={

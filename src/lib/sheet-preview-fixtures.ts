@@ -43,7 +43,7 @@ const DRUID_SCORES: AbilityScores = {
 
 export const SHEET_PREVIEW_FIXTURES: SheetPreviewFixture[] = [
   {
-    name: "Table Fixture Fighter",
+    name: "Rook Ashvale",
     classLabel: "Human · Fighter",
     level: 3,
     scores: FIGHTER_SCORES,
@@ -98,7 +98,7 @@ export const SHEET_PREVIEW_FIXTURES: SheetPreviewFixture[] = [
     progress: "Growth stays on this tab. This fixture does not spend Growth.",
   },
   {
-    name: "Table Fixture Druid",
+    name: "Sera Moss",
     classLabel: "Elf · Druid",
     level: 3,
     scores: DRUID_SCORES,
@@ -134,7 +134,7 @@ export const SHEET_PREVIEW_FIXTURES: SheetPreviewFixture[] = [
         shield: true,
         weaponIds: ["quarterstaff", "scimitar", "unarmed"],
         primalOrder: "warden",
-        preparedSpells: ["Cure Wounds", "Thunderwave", "Healing Word", "Faerie Fire"],
+        preparedSpells: ["Cure Wounds", "Thunderwave", "Faerie Fire", "Moonbeam"],
         originLanguages: ["elvish", "gnomish"],
         gear: ["Leather armor", "Shield", "Quarterstaff", "Herbalism kit", "Healer pouch"],
         gp: 9,

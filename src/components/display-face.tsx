@@ -3,8 +3,9 @@
 import { useEffect } from "react";
 
 /** Headlines are Bebas Neue. Corleone Due is the sign-off accent only, and only when that file is present. */
-export function DisplayFace() {
+export function DisplayFace({ ready = false }: { ready?: boolean }) {
   useEffect(() => {
+    if (!ready) return;
     let cancel = false;
     const mark = () => {
       if (cancel) return;
@@ -20,6 +21,6 @@ export function DisplayFace() {
     return () => {
       cancel = true;
     };
-  }, []);
+  }, [ready]);
   return null;
 }

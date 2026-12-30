@@ -1280,7 +1280,17 @@ p.cmart-name {
 }
 
 .segmented.sheet-tabs {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: flex;
+  overflow-x: auto;
+  grid-template-columns: none;
+}
+
+.segmented.sheet-tabs button {
+  flex: 1 0 auto;
+  min-width: 4.15rem;
+  padding-inline: 0.35rem;
+  font-size: 0.72rem;
+  white-space: nowrap;
 }
 
 .segmented.sheet-tabs button {
@@ -1573,9 +1583,14 @@ button.weapon-row {
 
 .sheet-sticky-id {
   display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.sheet-sticky-portrait {
+  width: 2.4rem;
+  height: 2.4rem;
 }
 
 .sheet-sticky-name {
@@ -1595,19 +1610,62 @@ button.weapon-row {
   font-size: 0.85rem;
 }
 
+.hp-bar {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  overflow: hidden;
+  border: 1px solid rgba(210, 176, 122, 0.45);
+  border-radius: 10px;
+  background: #1c1916;
+  color: #f4f1e8;
+  padding: 0.35rem 0.75rem;
+}
+
+.hp-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--hp-fill, 100%);
+  background: rgba(177, 18, 23, 0.42);
+}
+
+.hp-bar > * {
+  position: relative;
+}
+
+.hp-bar-value {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.hp-bar-label {
+  color: var(--color-bronze-lt);
+  font-size: 0.85rem;
+}
+
 .sheet-sticky-vitals {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.35rem;
 }
 
 .vital-chip {
-  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
   border: 1px solid rgba(210, 176, 122, 0.35);
   border-radius: 10px;
   background: #1c1916;
-  color: var(--color-parchment);
-  padding: 0.3rem 0.15rem 0.4rem;
+  color: #f4f1e8;
+  padding: 0.25rem 0.15rem 0.3rem;
   text-align: center;
 }
 
@@ -1714,47 +1772,39 @@ button.weapon-row {
 }
 
 @media (max-width: 640px) {
-  .sheet-sticky-vitals {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .save-grid {
+    grid-template-columns: 1fr;
   }
 
-  .segmented.sheet-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .skill-row {
+    min-height: 2.35rem;
   }
-}
 
-@media (max-width: 400px) {
+  .sheet-chrome {
+    gap: 0.3rem;
+  }
+
   .sheet-sticky {
-    gap: 0.35rem;
-    padding: 0.45rem 0.45rem 0.5rem;
+    gap: 0.28rem;
+    padding: 0.38rem 0.45rem 0.42rem;
+  }
+
+  .vital-chip {
+    min-height: 46px;
+  }
+
+  .hp-bar {
+    min-height: 44px;
   }
 
   .sheet-sticky-name {
     font-size: 1.15rem;
   }
 
-  .sheet-sticky-vitals {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.2rem;
-  }
-
-  .vital-chip {
-    min-height: 44px;
-    padding: 0.2rem 0.05rem 0.25rem;
-  }
-
-  .vital-chip .stat-value {
-    font-size: 1.05rem;
-  }
-
-  .vital-chip .stat-sub {
-    font-size: 0.62rem;
-    line-height: 1.15;
-  }
-
   .sheet-sticky-rest button.secondary {
-    padding: 0.3rem 0.35rem;
-    font-size: 0.85rem;
+    min-height: 36px;
+    padding: 0.25rem 0.4rem;
+    font-size: 0.8rem;
   }
 
   .hp-panel .sheet-split {
@@ -1807,11 +1857,103 @@ button.weapon-row {
 
 .crest-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.55rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.sheet-abilities .crest {
+  padding: 0.28rem 0.2rem 0.32rem;
+}
+
+.sheet-abilities .crest-mod {
+  font-size: 1.4rem;
+}
+
+.sheet-play .paper {
+  padding: 0.55rem 0.65rem;
+}
+
+.sheet-play {
+  gap: 0.45rem;
+}
+
+@media (max-width: 400px) {
+  .sheet-abilities .crest {
+    min-height: 0;
+  }
+
+  main:has(.sheet-play) {
+    padding-top: 0.35rem;
+  }
+
+  main:has(.sheet-play) .page-grid {
+    margin-top: 0.35rem;
+  }
+}
+
+.sheet-abilities .crest p,
+.sheet-abilities .built-tag {
+  display: none;
+}
+
+.action-filters {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.action-filters button {
+  flex: 1;
+  min-height: 40px;
+  border: 1px solid rgba(210, 176, 122, 0.35);
+  background: transparent;
+  color: inherit;
+}
+
+.action-filters button.is-on {
+  background: var(--color-parchment);
+  color: var(--color-ink);
+}
+
+.spell-head {
+  margin: 0.1rem 0 0.25rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.spell-slots {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  margin-bottom: 0.15rem;
+}
+
+.spell-slots li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 28px;
+}
+
+.spell-slot-label {
+  margin: 0;
+  min-width: 1.4rem;
+  font-size: 0.85rem;
+}
+
+.slot-pips {
+  gap: 0.28rem;
+}
+
+.spell-rows {
+  gap: 0;
+}
+
+.spell-rows li {
+  border-bottom: 1px solid rgba(107, 79, 39, 0.18);
 }
 
 .crest {
@@ -3815,6 +3957,71 @@ html[data-theme="dark"] .world-map-frame.is-full .world-map-toolbar button.is-on
 .world-map-frame.is-full .world-map-toolbar button.is-on {
   background: #f4f1e8;
   color: #1c1916;
+}
+
+html[data-corleone="off"] {
+  --font-accent: "Nunito Sans", sans-serif;
+}
+
+html[data-theme="light"] .hp-bar,
+html[data-theme="dark"] .hp-bar,
+html[data-theme="light"] .hp-bar .hp-bar-value,
+html[data-theme="dark"] .hp-bar .hp-bar-value,
+.hp-bar,
+.hp-bar .hp-bar-value {
+  color: #f4f1e8;
+  background: #1c1916;
+}
+
+html[data-theme="light"] .hp-bar::before,
+html[data-theme="dark"] .hp-bar::before,
+.hp-bar::before {
+  background: rgba(177, 18, 23, 0.42);
+}
+
+.sheet-play .sheet-doc .slot-pips button.pip {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  border-width: 1.5px;
+}
+
+.sheet-play .sheet-doc .spell-rows .check-row,
+.sheet-play .sheet-doc .spell-rows button.feature-open {
+  min-height: 34px;
+}
+
+.sheet-play .sheet-doc .spell-rows input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  min-width: 1.15rem;
+  min-height: 1.15rem;
+}
+
+.sheet-play .paper h3.sheet-abilities-title {
+  font-size: 1rem;
+  margin: 0.1rem 0 0.15rem;
+}
+
+.sheet-play .spell-level h4 {
+  margin: 0.2rem 0 0;
+  font-size: 0.72rem;
+}
+
+.sheet-play .spell-rows .trained-pill {
+  margin-left: 0;
+  margin-right: 0.3rem;
+  padding: 0.02rem 0.28rem;
+  font-size: 0.7rem;
+}
+
+html[data-theme="light"] .vital-chip,
+html[data-theme="dark"] .vital-chip,
+html[data-theme="light"] .vital-chip .stat-value,
+html[data-theme="dark"] .vital-chip .stat-value {
+  color: #f4f1e8;
+  background: #1c1916;
 }
 
 html[data-theme="light"] .sheet-sticky .sheet-sticky-rest button.secondary,

@@ -15,11 +15,11 @@ import { buildCombatSheet, skillModifier, type CombatInput } from "@/lib/rules/s
 import type { PlayState } from "@/lib/rules/play-state";
 import { saveTableCard } from "@/lib/actions/character";
 import { AttackList, GearCombat, OverviewCombat, QuickActions, RestPanel, StoryCombat } from "@/components/sheet-combat";
-import { Portrait } from "@/components/portrait";
 import { ABILITIES, type AbilityName } from "@/lib/rules/starting-array";
 import { DetailDrawer } from "@/components/sheet/detail-drawer";
 import { HpPanel } from "@/components/sheet/hp-panel";
 import { SHEET_TABS } from "@/components/sheet/tabs";
+import { Portrait } from "@/components/portrait";
 
 const CRESTS: Record<AbilityName, { id: string; label: string; meaning: string; built: string }> = {
   strength: { id: "str", label: "Strength", meaning: "How hard you can push, pull and lift.", built: "workouts" },
@@ -122,6 +122,7 @@ export function CharacterSheet({
   const [critMin, setCritMin] = useState(0);
   const [draft, setDraft] = useState<PlayState | null>(null);
   const [drawer, setDrawer] = useState<Drawer | null>(null);
+  const [actionFilter, setActionFilter] = useState<"all" | "action" | "bonus" | "reaction">("all");
   const math = combat ? buildCombatSheet({ ...combat, play: draft ?? combat.play }) : null;
   const writePlay = (play: PlayState) => {
     if (!readOnly) setDraft(play);
@@ -200,23 +201,7 @@ export function CharacterSheet({
 
   const stats = (
     <div className="sheet-doc sheet-stats">
-      <article className="paper">
-        <div className="sheet-id">
-          <div className="portrait-frame">
-            <Portrait src={portraitSrc} />
-          </div>
-          <div>
-            <h2 className="sheet-name">{name}</h2>
-            <p className="sheet-rank">
-              {math ? math.rankLine : classLabel}
-              {math?.subclassHomebrew ? <span className="trained-pill">Homebrew</span> : null}
-            </p>
-            <p className="sheet-level">
-              Level {math ? math.shownLevel : level}
-              {toward ? ` · Toward level 4 · ${toward.label}` : null}
-            </p>
-          </div>
-        </div>
+      <article className="paper sheet-abilities">
         {math?.classWarning ? (
           <p className="sheet-alert" role="alert">
             {math.classWarning}
@@ -236,8 +221,7 @@ export function CharacterSheet({
             <Term id="saves">Saves {saves.join(", ")}</Term>
           </p>
         ) : null}
-        <h3 className="sheet-abilities-title">Your six abilities</h3>
-        <p className="sheet-note">Your real life builds these. Tap a name to learn more.</p>
+        {toward ? <p className="sheet-note">Toward level 4 · {toward.label}</p> : null}
         <ul className="crest-grid">
           {ABILITIES.map((ability) => {
             const crest = CRESTS[ability];
@@ -246,9 +230,7 @@ export function CharacterSheet({
               <li key={ability} className="crest">
                 <Term id={crest.id}>{crest.label}</Term>
                 <div className="crest-mod">{formatModifier(modifier)}</div>
-                <div className="crest-score">Score {scores[ability]}</div>
-                <p>{crest.meaning}</p>
-                <span className="built-tag">Built by {crest.built}</span>
+                <div className="crest-score">{scores[ability]}</div>
               </li>
             );
           })}
@@ -277,17 +259,11 @@ export function CharacterSheet({
       ) : null}
       <article className="paper">
         <h3 className="sheet-abilities-title">Skills</h3>
-        <p className="sheet-note">Trained skills are highlighted. Roll adds your number to a d20.</p>
         {ABILITIES.map((ability) => {
-          const crest = CRESTS[ability];
           const rows = SHEET_SKILLS.filter((skill) => skill.ability === ability);
           if (rows.length === 0) return null;
           return (
             <section key={ability} className="skill-group">
-              <div className="skill-head">
-                <h3>{crest.label}</h3>
-                <span>{crest.built}</span>
-              </div>
               <ul>
                 {rows.map((skill) => {
                   const mod = skillMod(skill);
@@ -352,12 +328,30 @@ export function CharacterSheet({
 
   const actions = (
     <div className="flex flex-col gap-3 sheet-doc">
-      {math ? (
-        <QuickActions math={math} onPlay={writePlay} onOpen={(item) => setDrawer({ kind: "action", name: item.name, text: item.text })} />
-      ) : null}
+      <div className="action-filters" role="group" aria-label="Action filter">
+        {(
+          [
+            ["all", "All"],
+            ["action", "Action"],
+            ["bonus", "Bonus"],
+            ["reaction", "Reaction"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={actionFilter === id ? "is-on" : undefined}
+            aria-pressed={actionFilter === id}
+            onClick={() => setActionFilter(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <article className="paper">
         <h3 className="sheet-abilities-title">Attacks</h3>
-        {math ? (
+        {actionFilter === "all" || actionFilter === "action" ? (
+        math ? (
           <AttackList
             math={math}
             onOpen={(key) => setDrawer({ kind: "attack", key })}
@@ -386,8 +380,17 @@ export function CharacterSheet({
               <span>{checkExpression(str)}</span>
             </button>
           </EmptyState>
-        )}
+        )
+        ) : null}
       </article>
+      {math ? (
+        <QuickActions
+          math={math}
+          onPlay={writePlay}
+          filter={actionFilter}
+          onOpen={(item) => setDrawer({ kind: "action", name: item.name, text: item.text })}
+        />
+      ) : null}
       {math ? (
         <article className="paper">
           <OverviewCombat
@@ -579,6 +582,9 @@ export function CharacterSheet({
       <div className="sheet-chrome">
       <div className="sheet-sticky" data-tour="character">
         <div className="sheet-sticky-id">
+          <div className="portrait-frame sheet-sticky-portrait">
+            <Portrait src={portraitSrc} />
+          </div>
           <div>
             <p className="sheet-sticky-name">{name}</p>
             <p className="sheet-sticky-level">
@@ -592,12 +598,20 @@ export function CharacterSheet({
             </p>
           ) : null}
         </div>
+        <button
+          type="button"
+          className="hp-bar"
+          aria-label="HP"
+          style={{ ["--hp-fill" as string]: `${Math.max(0, Math.min(100, (currentHp / Math.max(1, math?.maxHp ?? hp)) * 100))}%` }}
+          onClick={() => (math ? setDrawer({ kind: "hp" }) : undefined)}
+        >
+          <span className="hp-bar-value">{currentHp}</span>
+          <span className="hp-bar-label">
+            HP of {math?.maxHp ?? hp}
+            {math && math.play.tempHp > 0 ? ` · ${math.play.tempHp} temp` : ""}
+          </span>
+        </button>
         <div className="sheet-sticky-vitals">
-          <button type="button" className="vital-chip vital-hp" aria-label="HP" onClick={() => (math ? setDrawer({ kind: "hp" }) : undefined)}>
-            <span className="stat-value">{currentHp}</span>
-            <span className="stat-sub">HP of {math?.maxHp ?? hp}</span>
-            {math && math.play.tempHp > 0 ? <span className="stat-sub">{math.play.tempHp} temp</span> : null}
-          </button>
           <button
             type="button"
             className="vital-chip"
@@ -614,20 +628,21 @@ export function CharacterSheet({
             onClick={() => offer(checkExpression(shownInit))}
           >
             <span className="stat-value">{formatModifier(shownInit)}</span>
-            <span className="stat-sub">Initiative</span>
+            <span className="stat-sub">Init</span>
           </button>
           <button
             type="button"
             className="vital-chip"
             title={math?.speedDetail}
+            aria-label={`Speed ${shownSpeed} ft`}
             onClick={() => setDrawer({ kind: "stat", title: "Speed", detail: math?.speedDetail ?? `${shownSpeed} ft` })}
           >
-            <span className="stat-value">{shownSpeed} ft</span>
+            <span className="stat-value">{shownSpeed}</span>
             <span className="stat-sub">Speed</span>
           </button>
           <div className="vital-chip">
             <span className="stat-value">{formatModifier(shownProf)}</span>
-            <span className="stat-sub">Proficiency</span>
+            <span className="stat-sub">Prof</span>
           </div>
         </div>
         {math ? (

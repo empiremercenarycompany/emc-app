@@ -335,17 +335,20 @@ export function QuickActions({
   math,
   onPlay,
   onOpen,
+  filter = "all",
 }: {
   math: CombatSheet;
   onPlay: (play: PlayState) => void;
   onOpen?: (item: { name: string; text: string }) => void;
+  filter?: "all" | "action" | "bonus" | "reaction";
 }) {
-  if (math.quickActions.length === 0) return null;
+  const groups = math.quickActions.filter((group) => filter === "all" || group.id === filter || (filter === "action" && group.id === "free"));
+  if (groups.length === 0) return null;
   const play = math.play;
   return (
     <section className="quick-actions" aria-label="Quick Actions">
       <h3 className="sheet-abilities-title">Quick Actions</h3>
-      {math.quickActions.map((group) => (
+      {groups.map((group) => (
         <div key={group.id} className="quick-group">
           <h4>{group.id === "free" ? "Other" : group.label}</h4>
           <ul className="feature-list">
@@ -359,7 +362,7 @@ export function QuickActions({
                   {item.name}
                   {item.badge ? <span className="trained-pill">{item.badge}</span> : null}
                 </button>
-                <p className="sheet-note">{item.text}</p>
+                {onOpen ? null : <p className="sheet-note">{item.text}</p>}
                 {item.id === "rage" ? (
                   <button
                     type="button"
@@ -625,25 +628,28 @@ export function AttackList({
           >
             <span>
               {attack.name}
-              {attack.critMin <= 19 ? <span className="trained-pill">Crit 19-20</span> : null}
             </span>
             <span>{formatModifier(attack.toHit)}</span>
             <span>
               {attack.damage} {attack.type}
             </span>
           </button>
-          {attack.properties ? <p className="sheet-note">{attack.properties}</p> : null}
-          {attack.mastery ? (
-            <p className="sheet-note" title={attack.masteryText ?? undefined}>
-              {attack.mastery}. {attack.masteryText}
-            </p>
-          ) : null}
-          {attack.note ? <p className="sheet-note">{attack.note}</p> : null}
-          {attack.damageRoll ? (
-            <button type="button" className="secondary" onClick={() => onRoll(attack.damageRoll ?? "1d4")}>
-              Roll damage
-            </button>
-          ) : null}
+          {onOpen ? null : (
+            <>
+              {attack.properties ? <p className="sheet-note">{attack.properties}</p> : null}
+              {attack.mastery ? (
+                <p className="sheet-note" title={attack.masteryText ?? undefined}>
+                  {attack.mastery}. {attack.masteryText}
+                </p>
+              ) : null}
+              {attack.note ? <p className="sheet-note">{attack.note}</p> : null}
+              {attack.damageRoll ? (
+                <button type="button" className="secondary" onClick={() => onRoll(attack.damageRoll ?? "1d4")}>
+                  Roll damage
+                </button>
+              ) : null}
+            </>
+          )}
         </li>
       ))}
     </ul>
@@ -1077,21 +1083,17 @@ export function StoryCombat({
       ) : null}
       {showSpells && math.spells ? (
         <article className="paper">
-          <h3>Spellcasting</h3>
-          <p>
-            {math.spells.abilityLabel}. Save DC {math.spells.saveDc}. Spell attack {formatModifier(math.spells.attack)}.
+          <h3 className="sheet-abilities-title">Spellcasting</h3>
+          <p className="spell-head">
+            {math.spells.abilityLabel} · Attack {formatModifier(math.spells.attack)} · DC {math.spells.saveDc}
           </p>
-          <p className="sheet-note">
-            {math.spells.cantrips > 0 ? `${math.spells.cantrips} cantrips. ` : ""}
-            Prepare {math.spells.prepared}. Cantrips and spells marked always do not count against that number.
-          </p>
-          <ul className="feature-list">
+          <ul className="feature-list spell-slots">
             {math.spells.slots.map((slot) => (
               <li key={slot.level}>
-                <p>
-                  Level {slot.level}: {Math.max(0, slot.total - (play.slotsUsed[slot.level - 1] ?? 0))} of {slot.total} slots left
+                <p className="spell-slot-label">
+                  Lv {slot.level}
                 </p>
-                <span className="pip-row" role="group" aria-label={`Level ${slot.level} spell slots`}>
+                <span className="pip-row slot-pips" role="group" aria-label={`Level ${slot.level} spell slots`}>
                   {Array.from({ length: slot.total }, (_, index) => {
                     const left = Math.max(0, slot.total - (play.slotsUsed[slot.level - 1] ?? 0));
                     const filled = index < left;
@@ -1111,41 +1113,27 @@ export function StoryCombat({
                       />
                     );
                   })}
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={() => {
-                      const used = [...play.slotsUsed];
-                      while (used.length < slot.level) used.push(0);
-                      used[slot.level - 1] = Math.min(slot.total, (used[slot.level - 1] ?? 0) + 1);
-                      onPlay(patchPlay(play, { slotsUsed: used }));
-                    }}
-                  >
-                    Spend
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={() => {
-                      const used = [...play.slotsUsed];
-                      while (used.length < slot.level) used.push(0);
-                      used[slot.level - 1] = 0;
-                      onPlay(patchPlay(play, { slotsUsed: used }));
-                    }}
-                  >
-                    Refill
-                  </button>
                 </span>
               </li>
             ))}
           </ul>
           {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
-            .map((level) => ({ level, rows: math.spells!.spells.filter((spell) => spell.level === level) }))
+            .map((level) => ({
+              level,
+              rows: math.spells!.spells
+                .filter((spell) => spell.level === level)
+                .slice()
+                .sort((left, right) => {
+                  const leftReady = left.level === 0 || left.always || play.preparedSpells.includes(left.name) ? 0 : 1;
+                  const rightReady = right.level === 0 || right.always || play.preparedSpells.includes(right.name) ? 0 : 1;
+                  return leftReady - rightReady || left.name.localeCompare(right.name);
+                }),
+            }))
             .filter((group) => group.rows.length > 0)
             .map((group) => (
               <section key={`spell-level-${group.level}`} className="spell-level">
                 <h4>{group.level === 0 ? "Cantrips" : `Level ${group.level}`}</h4>
-                <ul className="feature-list">
+                <ul className="feature-list spell-rows">
                   {group.rows.map((spell) => (
                     <li key={spell.name}>
                       <label className="check-row">
@@ -1172,11 +1160,9 @@ export function StoryCombat({
                           onClick={() => onOpenSpell?.({ name: spell.name, text: spell.text, level: spell.level })}
                         >
                           {spell.name}
-                          {spell.level === 0 ? " (cantrip)" : ` (level ${spell.level})`}
-                          {spell.always ? " (always prepared)" : ""}
+                          {spell.always ? " · always" : ""}
                         </button>
                       </label>
-                      <p>{spell.text}</p>
                     </li>
                   ))}
                 </ul>

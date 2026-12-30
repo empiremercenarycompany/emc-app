@@ -14,6 +14,7 @@ test("mobile shots of the recruit path", async ({ page }) => {
     await page.goto(path);
     if (path === "/character") {
       const crest = page.locator(".crest").first();
+      await expect(crest).toBeVisible();
       const box = await crest.boundingBox();
       const score = await crest.locator(".crest-mod").boundingBox();
       expect(box).not.toBeNull();

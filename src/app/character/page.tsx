@@ -125,7 +125,7 @@ export default async function CharacterPage({
     const fixture = sheetPreviewFixture(previewName);
     if (fixture) {
       return (
-        <Page title="Character" mark={false}>
+        <Page mark={false}>
           <CharacterSheet
             initialTab={initialTab}
             name={fixture.name}
@@ -157,7 +157,7 @@ export default async function CharacterPage({
     if (row) {
       const scores = row.scores;
       return (
-        <Page title="Character" mark={false}>
+        <Page mark={false}>
           <CharacterSheet initialTab={initialTab}
             name={row.name}
             classLabel={`${speciesLabel(row.species, row.species.charAt(0).toUpperCase() + row.species.slice(1))}${row.lineage ? ` · ${row.lineage}` : ""} · ${row.className}`}
@@ -212,7 +212,7 @@ export default async function CharacterPage({
   }
   if (!viewer.userId) {
     return (
-      <Page title="Character" mark={false}>
+      <Page mark={false}>
         {setup ? <Notice>{setup}</Notice> : null}
         <p>Sign in to open your sheet.</p>
         <CharacterSheet initialTab={initialTab}
@@ -285,7 +285,7 @@ export default async function CharacterPage({
     ) as CharacterRow | null;
     if (!recruit) {
       return (
-        <Page title="Character" mark={false}>
+        <Page mark={false}>
           <p>That sheet is not in this company.</p>
         </Page>
       );
@@ -300,7 +300,7 @@ export default async function CharacterPage({
     };
     const recruitPortrait = recruitClient ? await signedPortraitUrl(recruitClient, recruit.portrait_url) : null;
     return (
-      <Page title="Character" lede={recruit.name} mark={false}>
+        <Page lede={recruit.name} mark={false}>
         <CharacterSheet initialTab={initialTab}
           portraitSrc={recruitPortrait}
           name={recruit.name}
@@ -532,16 +532,8 @@ export default async function CharacterPage({
       }
     | undefined;
   return (
-    <Page title="Character" mark={false}>
+    <Page mark={false}>
       {params?.welcomed ? <Notice>Welcome to Bleakspire, recruit.</Notice> : null}
-      <Panel title="This week">
-        <p>
-          {pace.behind ? "Catch-up is on: you can count a little more this week." : "On pace."} This week, {pace.weeklyCap} can count, and {pace.poolCap} from one
-          kind of work.
-        </p>
-        <p className="text-mute">A session you attend counts as 2 outside that.</p>
-      </Panel>
-      <PortraitForm hasPortrait={Boolean(character.portrait_url)} />
       <CharacterSheet initialTab={initialTab}
         portraitSrc={portraitSrc}
         name={character.name}
@@ -781,6 +773,14 @@ export default async function CharacterPage({
           </>
         }
       />
+      <Panel title="This week">
+        <p>
+          {pace.behind ? "Catch-up is on: you can count a little more this week." : "On pace."} This week, {pace.weeklyCap} can count, and {pace.poolCap} from one
+          kind of work.
+        </p>
+        <p className="text-mute">A session you attend counts as 2 outside that.</p>
+      </Panel>
+      <PortraitForm hasPortrait={Boolean(character.portrait_url)} />
       <GrewUpForm
         request={
           shared
