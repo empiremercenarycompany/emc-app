@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { LiveImport } from "@/components/dm-dashboard/live-import";
 import { Notice } from "@/components/ui";
 import { roleMayOpen } from "@/lib/access";
+import { signInHref } from "@/lib/auth-next";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
 
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function LivePrepPage() {
   const viewer = await loadViewer();
-  if (!viewer.userId) redirect("/sign-in");
+  if (!viewer.userId) redirect(signInHref("/dm/live"));
   if (!roleMayOpen(viewer.role, "/dm/live")) redirect("/");
   const setup = setupMessage(viewer);
   const supabase = await createClient();

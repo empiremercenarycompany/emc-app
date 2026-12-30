@@ -4,6 +4,7 @@ import { CodexProviders } from "@/components/codex-provider";
 import { DisplayFace } from "@/components/display-face";
 import { FeedbackDock } from "@/components/feedback-dock";
 import { SiteNav } from "@/components/nav";
+import { RunTableButton } from "@/components/run-table-button";
 import { RegisterSw } from "@/components/register-sw";
 import { SiteFooter } from "@/components/site-footer";
 import { ThemeSync } from "@/components/theme-toggle";
@@ -146,6 +147,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               characterId={viewer.character?.id ?? null}
             />
           </Suspense>
+          <RunTableButton role={viewer.role} />
           {children}
           <SiteFooter />
           <FeedbackDock />

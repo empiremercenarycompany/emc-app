@@ -26,7 +26,7 @@ export default async function SignInPage({
         <p role="alert">That link has to be opened in the same browser that asked for it. Request another below.</p>
       ) : null}
       <SignInForm nextPath={nextPath} />
-      {devLogin ? <DevLogin /> : null}
+      {devLogin ? <DevLogin nextPath={nextPath} /> : null}
     </Page>
   );
 }

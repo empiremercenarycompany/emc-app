@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { confirmOtpType, safeNextPath } from "./auth-next";
+import { confirmOtpType, safeNextPath, signInHref } from "./auth-next";
 
 describe("sign-in return path", () => {
   it("keeps a same-site path", () => {
@@ -16,6 +16,9 @@ describe("sign-in return path", () => {
     expect(safeNextPath("evil.com")).toBe("/");
     expect(safeNextPath(null)).toBe("/");
     expect(safeNextPath("")).toBe("/");
+    expect(signInHref("/dm/live")).toBe("/sign-in?next=%2Fdm%2Flive");
+    expect(signInHref("/dm/live/session-1")).toBe("/sign-in?next=%2Fdm%2Flive%2Fsession-1");
+    expect(signInHref("//evil.com")).toBe("/sign-in?next=%2F");
   });
 });
 
