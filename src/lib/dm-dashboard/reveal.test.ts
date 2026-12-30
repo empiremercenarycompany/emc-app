@@ -27,24 +27,25 @@ describe("attendee reveals", () => {
 });
 
 describe("session match", () => {
-  it("matches one session by date and squad", () => {
+  it("matches one session by date, start time, and squad", () => {
     const result = matchSession(
       { sessionDate: "2032-01-03", startTime: "1:00 PM", squads: ["Test Squad"] },
-      [{ id: "sess", title: "Copper", sessionDate: "2032-01-03", scheduledAt: null, squadId: "sq" }],
+      [
+        { id: "sess", title: "Copper", sessionDate: "2032-01-03", scheduledAt: "2032-01-03T20:00:00.000Z", squadId: "sq" },
+        { id: "late", title: "Evening", sessionDate: "2032-01-03", scheduledAt: "2032-01-04T02:00:00.000Z", squadId: "sq2" },
+        { id: "open", title: "Open", sessionDate: "2032-01-03", scheduledAt: "2032-01-03T20:00:00.000Z", squadId: null },
+      ],
       [{ id: "sq", name: "Test Squad" }],
     );
     expect(result).toEqual({ sessionId: "sess", squadIds: ["sq"] });
   });
 
-  it("refuses an ambiguous date", () => {
-    const result = matchSession(
-      { sessionDate: "2032-01-03", startTime: "1:00 PM", squads: [] },
-      [
-        { id: "a", title: "A", sessionDate: "2032-01-03", scheduledAt: null, squadId: null },
-        { id: "b", title: "B", sessionDate: "2032-01-03", scheduledAt: null, squadId: null },
-      ],
-      [],
-    );
-    expect("error" in result).toBe(true);
+  it("does not let a squadless session or an unknown squad match every table", () => {
+    const sessions = [
+      { id: "a", title: "A", sessionDate: "2032-01-03", scheduledAt: "2032-01-03T20:00:00.000Z", squadId: "sq" },
+      { id: "b", title: "B", sessionDate: "2032-01-03", scheduledAt: "2032-01-03T20:00:00.000Z", squadId: null },
+    ];
+    expect("error" in matchSession({ sessionDate: "2032-01-03", startTime: "1:00 PM", squads: ["Missing"] }, sessions, [{ id: "sq", name: "Test Squad" }])).toBe(true);
+    expect("error" in matchSession({ sessionDate: "2032-01-03", startTime: "1:00 PM", squads: [] }, sessions, [])).toBe(true);
   });
 });

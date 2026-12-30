@@ -68,6 +68,10 @@ describe("prep parser", () => {
     expect(snap.signoffs[0]?.suggestion).toMatch(/thank-you/);
     expect(snap.images.length).toBeGreaterThan(1);
     expect(snap.scenes[2]?.statBlocks.join(" ")).toMatch(/Clockwork guard/);
+    expect(snap.scenes[1]?.paragraphs.some((paragraph) => /landing checkpoint/i.test(paragraph.text))).toBe(true);
+    expect(snap.scenes[1]?.paragraphs.some((paragraph) => /crane repair must have started/i.test(paragraph.text))).toBe(true);
+    expect(snap.tabs.find((tab) => tab.kind === "npcs")?.title).toBe("Stat Blocks & NPCs");
+    expect(snap.loot[0]?.item).toMatch(/Brass key/);
   });
 
   it("rejects a file that is not a Word document", () => {

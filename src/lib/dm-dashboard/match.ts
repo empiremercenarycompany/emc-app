@@ -1,3 +1,5 @@
+import { parseClockMinutes } from "@/lib/dm-dashboard/clock";
+
 export type NamedRecord = { id: string; name: string; aliases?: string[] };
 
 function key(value: string): string {
@@ -28,24 +30,43 @@ export type SessionCandidate = {
 
 export type SquadCandidate = { id: string; name: string };
 
+export function denverClockMinutes(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Denver",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const hour = Number(parts.find((part) => part.type === "hour")?.value);
+  const minute = Number(parts.find((part) => part.type === "minute")?.value);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null;
+  return hour * 60 + minute;
+}
+
 export function matchSession(
   input: { sessionDate: string | null; startTime: string | null; squads: string[] },
   sessions: SessionCandidate[],
   squads: SquadCandidate[],
 ): { sessionId: string; squadIds: string[] } | { error: string } {
   if (!input.sessionDate) return { error: "The prep has no session date to match." };
+  const startMinutes = parseClockMinutes(input.startTime);
+  if (startMinutes == null) return { error: "The prep has no start time to match." };
   const squadIds = input.squads
     .map((name) => matchName(name, squads)?.id)
     .filter((id): id is string => Boolean(id));
   if (input.squads.length > 0 && squadIds.length !== input.squads.length) {
     return { error: "One or more squads in the prep could not be matched." };
   }
-  let hits = sessions.filter((session) => session.sessionDate === input.sessionDate);
-  if (squadIds.length === 1) {
-    const bySquad = hits.filter((session) => !session.squadId || session.squadId === squadIds[0]);
-    if (bySquad.length) hits = bySquad;
+  let hits = sessions.filter(
+    (session) => session.sessionDate === input.sessionDate && denverClockMinutes(session.scheduledAt) === startMinutes,
+  );
+  if (squadIds.length > 0) {
+    hits = hits.filter((session) => session.squadId != null && squadIds.includes(session.squadId));
   }
   if (hits.length === 1) return { sessionId: hits[0].id, squadIds };
-  if (hits.length === 0) return { error: "No session matches that date." };
-  return { error: "More than one session matches that date. The prep is waiting in the inbox." };
+  if (hits.length === 0) return { error: "No session matches that date and start time." };
+  return { error: "More than one session matches that date and start time. The prep is waiting in the inbox." };
 }

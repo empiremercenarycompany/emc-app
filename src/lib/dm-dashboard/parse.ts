@@ -177,6 +177,11 @@ function parseScenes(paragraphs: RichParagraph[], warnings: PrepWarning[]): Prep
     }
     if (paragraph.heading === 3 && /landing checkpoint/i.test(text)) {
       push();
+      current = scenes.pop() ?? null;
+      if (current) {
+        current.paragraphs.push(paragraph);
+        current.imageIds.push(...paragraph.imageIds);
+      }
       continue;
     }
     if (paragraph.heading === 3 && /^scene\s+\d+/i.test(text)) {
@@ -353,6 +358,13 @@ function parseNpcs(paragraphs: RichParagraph[], warnings: PrepWarning[]): PrepNp
   }
   if (current) npcs.push(current);
   for (const npc of npcs) {
+    const blockText = npc.paragraphs.map((paragraph) => paragraph.text).join("\n");
+    const selfStat = /\bAC\s*\d+/i.test(blockText) && /\bHP\s*\d+/i.test(blockText);
+    if (selfStat && npc.statBlocks.length === 0) {
+      npc.statBlocks.push({ id: npc.id, title: npc.name, paragraphs: npc.paragraphs });
+      npc.role = npc.role ?? "stat block";
+    }
+    if (selfStat && !npc.look && !npc.voice && !npc.manner) continue;
     if (!npc.voice) warnings.push({ code: "missing-voice", message: `${npc.name} has no voice anchor.` });
     if (!npc.portraitImageId) warnings.push({ code: "missing-portrait", message: `${npc.name} has no portrait.` });
     if (!npc.look) warnings.push({ code: "missing-look", message: `${npc.name} has no look.` });
@@ -482,8 +494,8 @@ export function parsePrepDocx(bytes: Uint8Array): ParseResult {
     flags,
     conflicts,
     proposed,
-    loot: collectLoot(knowledge.paragraphs),
-    signoffs: collectSignoffs(knowledge.paragraphs),
+    loot: collectLoot(paragraphs),
+    signoffs: collectSignoffs(paragraphs),
     images: raw.images.map((image) => ({
       id: `media/${image.name}`,
       name: image.name,

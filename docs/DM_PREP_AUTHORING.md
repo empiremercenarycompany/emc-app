@@ -21,7 +21,7 @@ Squads: Test Squad
 Characters: Piper Vale, Rowan Mox
 ```
 
-`Status: LOCKED` means the assistant may send the file. Session date, start time, and squads are how intake finds the session. Use the squad name as it appears in the app.
+`Status: LOCKED` is required before intake will accept the file. Session date, start time, and squads are how intake finds the session. Use the squad name as it appears in the app.
 
 ## Scenes
 
@@ -53,6 +53,8 @@ Success: Mira admits she hid the spare key.
 Fail: Mira changes the subject.
 ```
 
+A Landing Checkpoint heading and the lines under it stay at the end of the scene before the next scene.
+
 ## Reveals, loot, and sign-off
 
 ```
@@ -61,7 +63,7 @@ Recipients: attending
 Kind: truth
 ```
 
-`Kind` is `truth`, `rumor`, or `false`. `Recipients` is `attending` or one character name. Import never shows these to players.
+`Kind` is `truth`, `rumor`, or `false`. `Recipients` is `attending` or one character name. Import never shows these to players. Loot and sign-off labels are read on any tab.
 
 ```
 Loot: Brass key

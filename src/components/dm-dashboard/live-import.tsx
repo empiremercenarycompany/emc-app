@@ -1,18 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { previewPrepUpload, savePrepUpload } from "@/lib/actions/dm-dashboard";
+import { assignInboxPrep, previewPrepUpload, savePrepUpload } from "@/lib/actions/dm-dashboard";
 import type { PrepSnapshot } from "@/lib/dm-dashboard/types";
 import { RichText } from "@/components/dm-dashboard/rich-text";
 
 export function LiveImport({
   sessions,
   squads,
+  inbox,
 }: {
   sessions: { id: string; label: string }[];
   squads: { id: string; name: string }[];
+  inbox: { id: string; filename: string; error: string }[];
 }) {
   const [preview, setPreview] = useState<PrepSnapshot | null>(null);
+  const [diff, setDiff] = useState<string[]>([]);
   const [unmatched, setUnmatched] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -30,6 +33,7 @@ export function LiveImport({
           if (!file) return;
           const data = new FormData();
           data.set("file", file);
+          data.set("session_id", sessionId);
           const result = await previewPrepUpload(data);
           if (!("preview" in result)) {
             setError("error" in result ? result.error : "Preview failed.");
@@ -38,6 +42,7 @@ export function LiveImport({
           }
           setError(null);
           setPreview(result.preview);
+          setDiff(result.diff);
           setUnmatched(result.unmatched);
         }}
       >
@@ -79,6 +84,9 @@ export function LiveImport({
           <p>
             {preview.header.title} · {preview.header.startTime ?? "no start"} · {preview.scenes.length} scenes
           </p>
+          {diff.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
           {preview.warnings.map((warning) => (
             <p key={warning.message} className="text-mute">
               {warning.message}
@@ -107,6 +115,29 @@ export function LiveImport({
           </button>
         </div>
       ) : null}
+      <h2 className="mt-4">Inbox</h2>
+      {inbox.length === 0 ? <p className="text-mute">No unmatched prep.</p> : null}
+      <ul className="mt-2 flex flex-col gap-2">
+        {inbox.map((item) => (
+          <li key={item.id}>
+            <p>{item.filename}</p>
+            <p className="text-mute">{item.error}</p>
+            <form
+              className="mt-2 flex flex-col gap-2"
+              action={async (formData) => {
+                formData.set("inbox_id", item.id);
+                formData.set("session_id", sessionId);
+                formData.set("squad_ids", squadPick.join(","));
+                const result = await assignInboxPrep(formData);
+                if ("error" in result) setError(result.error);
+                else window.location.href = `/dm/live/${sessionId}`;
+              }}
+            >
+              <button type="submit">Assign to selected session</button>
+            </form>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

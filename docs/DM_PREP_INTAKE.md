@@ -6,11 +6,11 @@ Locked prep is sent server to server. There is no Google sign-in.
 
 1. Set `EMC_DM_PREP_INTAKE_SECRET` to a value of at least 16 characters.
 2. Apply `supabase/migrations/20261230234500_dm_live_dashboard.sql` only after review. This repo change does not apply it.
-3. Set the same value in SQL:
+3. Store the SHA-256 hash of that value in SQL. Do not store the secret itself:
 
 ```sql
 update public.dm_prep_intake_runtime
-set write_secret = '<EMC_DM_PREP_INTAKE_SECRET>'
+set write_secret_hash = encode(sha256(convert_to('<EMC_DM_PREP_INTAKE_SECRET>', 'UTF8')), 'hex')
 where id = 1;
 ```
 
@@ -36,7 +36,9 @@ curl -sS -X POST "$APP_ORIGIN/api/dm/prep-intake" \
 
 ## Matching
 
-Intake reads session date, start time, and squads from the doc. One matching company session becomes the active prep. The same content hash is reused and does not create a second version.
+Intake requires `Status: LOCKED`. It matches one company session by session date and start time in America/Denver. Squads disambiguate when more than one session shares that time. A session with no squad does not match every squad, and an unknown squad does not fall back to every session that day. If the match is not unique, the file waits in the DM inbox, and the DM can assign it to a session.
+
+The same content hash is reused. If that file is an older version and play has not started, intake activates it again. If play has started, the response says the older file was not activated.
 
 If play has already started, the new file is stored as `pending`. The DM accepts it with one tap. Live scene, clock, notes, reveals, and decisions stay.
 

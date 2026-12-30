@@ -3,9 +3,28 @@ import { XMLParser } from "fast-xml-parser";
 import { hex } from "@/lib/dm-dashboard/labels";
 import type { RichParagraph, RichRun } from "@/lib/dm-dashboard/types";
 
-export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+/** Vercel request bodies are capped at 4.5 MB. */
+export const MAX_UPLOAD_BYTES = Math.floor(4.5 * 1024 * 1024);
 export const MAX_DECOMPRESSED_BYTES = 32 * 1024 * 1024;
 export const MAX_ZIP_ENTRIES = 200;
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};
+
+/** Decode standard and numeric XML entities once. Unknown or invalid entities stay literal. */
+export function decodeXmlEntities(value: string): string {
+  return value.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (whole, body: string) => {
+    if (body[0] !== "#") return NAMED_ENTITIES[body] ?? whole;
+    const code = body[1] === "x" || body[1] === "X" ? Number.parseInt(body.slice(2), 16) : Number.parseInt(body.slice(1), 10);
+    if (!Number.isFinite(code) || code < 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return whole;
+    return String.fromCodePoint(code);
+  });
+}
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -74,11 +93,11 @@ function findFirst(nodes: unknown, name: string): unknown | null {
 
 function textOf(node: unknown): string {
   if (node == null) return "";
-  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (typeof node === "string" || typeof node === "number") return decodeXmlEntities(String(node));
   if (Array.isArray(node)) return node.map(textOf).join("");
   const rec = asRecord(node);
   if (!rec) return "";
-  if (typeof rec["#text"] === "string" || typeof rec["#text"] === "number") return String(rec["#text"]);
+  if (typeof rec["#text"] === "string" || typeof rec["#text"] === "number") return decodeXmlEntities(String(rec["#text"]));
   return childrenOf(node).map(textOf).join("");
 }
 
@@ -247,7 +266,7 @@ export function readDocx(bytes: Uint8Array): OoxmlDoc {
     throw new Error("That file is not a Word document.");
   }
   if (bytes.byteLength > MAX_UPLOAD_BYTES) {
-    throw new Error("That file is over 8 MB.");
+    throw new Error("That file is over 4.5 MB.");
   }
   let unzipped: Record<string, Uint8Array>;
   try {

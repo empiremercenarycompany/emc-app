@@ -31,7 +31,9 @@ export function LiveBoard(props: {
   pending: { id: string; filename: string } | null;
   live: LiveRow[];
   squads: { id: string; name: string }[];
-  notes: { id: string; body: string; sceneId: string | null }[];
+  notes: { id: string; body: string; sceneId: string | null; squadId: string | null }[];
+  sessionSquadIds: string[];
+  savedPortraits: { npcName: string; mime: string; bytesBase64: string }[];
   facts: { id: string; text: string; kind: string; approved: boolean; sceneId: string | null }[];
   knowledge: { characterId: string; wording: string; kind: string; sceneId: string | null; learnedAt: string }[];
   attendance: string[];
@@ -40,12 +42,14 @@ export function LiveBoard(props: {
   queue: { key: string; title: string; source: string }[];
   dossiers: { name: string; looks: string; voice: string; personality: string; secrets: string }[];
 }) {
-  const tables = props.squads.filter((squad) => props.live.some((row) => row.squadId === squad.id) || props.characters.some((person) => person.squadId === squad.id));
-  const [squadId, setSquadId] = useState(tables[0]?.id ?? props.squads[0]?.id ?? "");
+  const tables = props.squads.filter((squad) => props.sessionSquadIds.includes(squad.id));
+  const [squadId, setSquadId] = useState(tables[0]?.id ?? props.sessionSquadIds[0] ?? "");
   const live = props.live.find((row) => row.squadId === squadId);
   const [sceneId, setSceneId] = useState(live?.sceneId ?? props.snapshot.scenes[0]?.id ?? "");
   const [hidden, setHidden] = useState(false);
   const [drawer, setDrawer] = useState<PrepNpc | null>(null);
+  const [openTab, setOpenTab] = useState<string | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [noteStatus, setNoteStatus] = useState("Saved");
   const [now, setNow] = useState(Date.now());
@@ -64,11 +68,17 @@ export function LiveBoard(props: {
     now,
   );
   const pace = scene ? paceForScene(elapsed, scene) : "unknown";
-  const currentNote = props.notes.find((item) => item.sceneId === scene?.id);
+  const noteKey = squadId && scene ? `${squadId}:${scene.id}` : scene?.id;
+  const currentNote = props.notes.find((item) => item.sceneId === noteKey || item.sceneId === scene?.id);
 
   useEffect(() => {
     setNote(currentNote?.body ?? "");
-  }, [currentNote?.body, scene?.id]);
+  }, [currentNote?.body, scene?.id, squadId]);
+
+  useEffect(() => {
+    if (!focusId) return;
+    document.getElementById(focusId)?.scrollIntoView({ block: "center" });
+  }, [focusId, openTab, sceneId, drawer]);
 
   useEffect(() => {
     document.body.classList.toggle("dm-live-privacy", hidden);
@@ -100,16 +110,26 @@ export function LiveBoard(props: {
       const data = new FormData();
       data.set("session_id", props.session.id);
       data.set("scene_id", scene.id);
+      data.set("squad_id", squadId);
       data.set("body", note);
       if (currentNote?.id) data.set("note_id", currentNote.id);
       const result = await saveDashboardNote(data);
       setNoteStatus("error" in result ? "Could not save. Your text is still here." : "Saved");
     }, 400);
     return () => window.clearTimeout(handle);
-  }, [note, scene, currentNote?.body, currentNote?.id, props.session.id]);
+  }, [note, scene, currentNote?.body, currentNote?.id, props.session.id, squadId]);
 
   const queue = useMemo(() => {
     const items = [
+      ...props.snapshot.signoffs.map((item) => ({
+        key: `signoff:${item.title}`,
+        title: item.title,
+        suggestion: item.suggestion ?? "Hold this until the table decides.",
+        why: item.why ?? "The prep asks for a sign-off.",
+        rebuttal: item.rebuttal ?? "The table may already have settled it.",
+        mitigation: item.mitigation ?? "Record the decision and keep the original wording.",
+        source: "prep sign-off",
+      })),
       ...props.snapshot.flags.filter((flag) => !flag.resolved).map((flag) => ({
         key: flag.text,
         title: flag.text,
@@ -161,11 +181,37 @@ export function LiveBoard(props: {
 
   async function go(nextId: string) {
     setSceneId(nextId);
+    setOpenTab(null);
     const data = new FormData();
     data.set("session_id", props.session.id);
     data.set("squad_id", squadId);
     data.set("scene_id", nextId);
     await saveLiveScene(data);
+  }
+
+  function openInternal(id: string) {
+    const sceneTarget = props.snapshot.scenes.find((item) => item.id === id || item.paragraphs.some((paragraph) => paragraph.id === id || paragraph.bookmark === id));
+    if (sceneTarget) {
+      void go(sceneTarget.id);
+      setFocusId(id);
+      return;
+    }
+    const npc = props.snapshot.npcs.find(
+      (item) =>
+        item.id === id ||
+        item.paragraphs.some((paragraph) => paragraph.id === id || paragraph.bookmark === id) ||
+        item.statBlocks.some((block) => block.id === id || block.paragraphs.some((paragraph) => paragraph.id === id || paragraph.bookmark === id)),
+    );
+    if (npc) {
+      setDrawer(npc);
+      setFocusId(id);
+      return;
+    }
+    const tab = props.snapshot.tabs.find((item) => item.id === id || item.paragraphs.some((paragraph) => paragraph.id === id || paragraph.bookmark === id));
+    if (tab) {
+      setOpenTab(tab.id);
+      setFocusId(id);
+    }
   }
 
   if (hidden) {
@@ -224,10 +270,18 @@ export function LiveBoard(props: {
             ))}
           </select>
         </label>
-        {tables.length > 1 ? (
+        {tables.length > 0 ? (
           <label>
             Table
-            <select value={squadId} onChange={(event) => setSquadId(event.target.value)}>
+            <select
+              value={squadId}
+              onChange={(event) => {
+                const next = event.target.value;
+                setSquadId(next);
+                const row = props.live.find((item) => item.squadId === next);
+                setSceneId(row?.sceneId ?? props.snapshot.scenes[0]?.id ?? "");
+              }}
+            >
               {tables.map((squad) => (
                 <option key={squad.id} value={squad.id}>
                   {squad.name}
@@ -281,10 +335,9 @@ export function LiveBoard(props: {
           <p>{shiftClockLabel(scene.clockLabel, plannedStart, actualMinutes) ?? scene.clockLabel}</p>
           {scene.environment ? <p className="dm-live-environment">{scene.environment}</p> : null}
           {scene.people ? <p className="dm-live-environment">{scene.people}</p> : <p className="text-mute">People in the room: blank</p>}
-          {readAloud.length ? <RichText paragraphs={readAloud} onInternal={(id) => {
-            const target = props.snapshot.scenes.find((item) => item.id === id || item.paragraphs.some((paragraph) => paragraph.id === id));
-            if (target) go(target.id);
-          }} /> : null}
+          {scene.music ? <p>Music: {scene.music}</p> : null}
+          {scene.nova ? <p>Nova Board: {scene.nova}</p> : null}
+          {readAloud.length ? <RichText paragraphs={readAloud} onInternal={openInternal} /> : null}
           {scene.trim ? <p>Trim: {scene.trim}</p> : null}
           {scene.checks.map((check) => (
             <p key={check.source}>
@@ -316,15 +369,7 @@ export function LiveBoard(props: {
                   </button>
                 ))
             : null}
-          <RichText
-            paragraphs={scene.paragraphs}
-            onInternal={(id) => {
-              const target = props.snapshot.scenes.find((item) => item.id === id || item.paragraphs.some((paragraph) => paragraph.id === id));
-              if (target) go(target.id);
-              const npc = props.snapshot.npcs.find((item) => item.id === id);
-              if (npc) setDrawer(npc);
-            }}
-          />
+          <RichText paragraphs={scene.paragraphs} onInternal={openInternal} />
           <div className="dm-live-nav">
             <button type="button" disabled={sceneIndex <= 0} onClick={() => go(props.snapshot.scenes[sceneIndex - 1].id)}>
               Previous
@@ -418,15 +463,45 @@ export function LiveBoard(props: {
             <input type="hidden" name="squad_id" value={squadId} />
             <p>Ready to reveal: {fact.text}</p>
             <button type="submit">Reveal to attending characters</button>
+            {props.characters
+              .filter((person) => person.squadId === squadId && props.attendance.includes(person.id))
+              .map((person) => (
+                <button key={person.id} type="submit" name="character_id" value={person.id} className="secondary">
+                  Reveal to {person.name}
+                </button>
+              ))}
           </form>
         ))}
       </section>
       <section className="card">
-        <h2>One-page sheet</h2>
-        <RichText paragraphs={props.snapshot.tabs.find((tab) => tab.kind === "sheet")?.paragraphs ?? []} />
-        <h2>What actually happened</h2>
-        <p className="text-mute">Read-only history. Not planned prep.</p>
-        <RichText paragraphs={props.snapshot.tabs.find((tab) => tab.kind === "history")?.paragraphs ?? []} />
+        <h2>Loot</h2>
+        {props.snapshot.loot.length === 0 ? <p className="text-mute">No loot listed.</p> : null}
+        {props.snapshot.loot.map((item) => (
+          <p key={`${item.item}:${item.holder ?? ""}`}>
+            {item.item}
+            {item.holder ? ` · ${item.holder}` : ""}
+          </p>
+        ))}
+      </section>
+      <section className="card">
+        <div className="dm-live-nav">
+          {props.snapshot.tabs
+            .filter((tab) => tab.kind !== "flow")
+            .map((tab) => (
+              <button key={tab.id} type="button" className={openTab === tab.id ? "" : "secondary"} onClick={() => setOpenTab(tab.id)}>
+                {tab.kind === "knowledge" ? "DM Knowledge" : tab.kind === "unknown" ? tab.title : tab.title}
+              </button>
+            ))}
+        </div>
+        {props.snapshot.tabs
+          .filter((tab) => tab.kind !== "flow" && (openTab == null ? tab.kind === "knowledge" || tab.kind === "unknown" || tab.kind === "sheet" || tab.kind === "history" || tab.kind === "npcs" : tab.id === openTab || tab.kind === "sheet" || tab.kind === "history"))
+          .map((tab) => (
+            <article key={tab.id} id={tab.id}>
+              <h2>{tab.kind === "knowledge" ? "DM Knowledge" : tab.title}</h2>
+              {tab.kind === "history" ? <p className="text-mute">Read-only history. Not planned prep.</p> : null}
+              <RichText paragraphs={tab.paragraphs} onInternal={openInternal} />
+            </article>
+          ))}
       </section>
       {drawer ? (
         <aside className="dm-live-drawer">
@@ -434,15 +509,21 @@ export function LiveBoard(props: {
             Close
           </button>
           {(() => {
+            const saved = props.savedPortraits.find((image) => image.npcName === drawer.name);
             const portrait = props.snapshot.images.find(
               (image) =>
                 image.id === drawer.portraitImageId ||
                 `media/${image.name}` === drawer.portraitImageId ||
                 image.name === drawer.portraitImageId,
             );
-            return portrait ? (
+            const src = saved
+              ? `data:${saved.mime};base64,${saved.bytesBase64}`
+              : portrait?.bytesBase64
+                ? `data:${portrait.mime};base64,${portrait.bytesBase64}`
+                : null;
+            return src ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img alt="" src={`data:${portrait.mime};base64,${portrait.bytesBase64}`} />
+              <img alt="" src={src} />
             ) : (
               <p>No portrait.</p>
             );
@@ -464,7 +545,7 @@ export function LiveBoard(props: {
               </p>
             ))}
           {drawer.statBlocks.map((block) => (
-            <RichText key={block.id} paragraphs={block.paragraphs} />
+            <RichText key={block.id} paragraphs={block.paragraphs} onInternal={openInternal} />
           ))}
           <form
             action={async (formData) => {

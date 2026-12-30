@@ -8,6 +8,12 @@ import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
+function portraitBase64(value: unknown): string {
+  if (typeof value !== "string" || !value) return "";
+  if (value.startsWith("\\x")) return Buffer.from(value.slice(2), "hex").toString("base64");
+  return value;
+}
+
 export default async function LiveSessionPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;
   const viewer = await loadViewer();
@@ -24,12 +30,12 @@ export default async function LiveSessionPage({ params }: { params: Promise<{ se
   }
   const { data: session } = await supabase.from("sessions").select("id, title, session_date, squad_id").eq("id", sessionId).maybeSingle();
   if (!session) redirect("/dm/live");
-  const [{ data: versions }, { data: live }, { data: squads }, { data: notes }, { data: facts }, { data: knowledge }, { data: attendance }, { data: characters }, { data: signoffs }, { data: queue }, { data: npcQueue }, { data: rewards }, { data: glossary }] =
+  const [{ data: versions }, { data: live }, { data: squads }, { data: notes }, { data: facts }, { data: knowledge }, { data: attendance }, { data: characters }, { data: signoffs }, { data: queue }, { data: npcQueue }, { data: rewards }, { data: glossary }, { data: portraits }] =
     await Promise.all([
-      supabase.from("dm_dashboard_versions").select("id, status, parsed, warnings, filename, version_number").eq("session_id", sessionId).order("version_number", { ascending: false }),
+      supabase.from("dm_dashboard_versions").select("id, status, parsed, warnings, filename, version_number, squad_ids").eq("session_id", sessionId).order("version_number", { ascending: false }),
       supabase.from("dm_dashboard_live").select("*").eq("session_id", sessionId),
       supabase.from("squads").select("id, name").eq("guild_id", viewer.guildId),
-      supabase.from("dm_notes").select("id, body, dashboard_scene_key").eq("session_id", sessionId).not("dashboard_scene_key", "is", null),
+      supabase.from("dm_notes").select("id, body, dashboard_scene_key, squad_id").eq("session_id", sessionId).not("dashboard_scene_key", "is", null),
       supabase.from("dm_dashboard_facts").select("*").eq("session_id", sessionId),
       supabase.from("dm_dashboard_knowledge").select("*").eq("session_id", sessionId),
       supabase.from("session_attendance").select("character_id").eq("session_id", sessionId),
@@ -39,6 +45,7 @@ export default async function LiveSessionPage({ params }: { params: Promise<{ se
       supabase.from("character_npcs").select("id, name, status").eq("status", "pending"),
       supabase.from("goal_rewards").select("id, status, story_reward").eq("status", "ready"),
       supabase.from("glossary_entries").select("id, name, kind").eq("guild_id", viewer.guildId),
+      supabase.from("dm_dashboard_images").select("npc_name, mime, bytes").eq("session_id", sessionId),
     ]);
   const active = (versions ?? []).find((row) => row.status === "active");
   const pending = (versions ?? []).find((row) => row.status === "pending");
@@ -76,7 +83,21 @@ export default async function LiveSessionPage({ params }: { params: Promise<{ se
         running: Boolean(row.clock_running),
       }))}
       squads={(squads ?? []).map((squad) => ({ id: squad.id, name: squad.name }))}
-      notes={(notes ?? []).map((note) => ({ id: note.id, body: note.body, sceneId: note.dashboard_scene_key }))}
+      notes={(notes ?? []).map((note) => ({ id: note.id, body: note.body, sceneId: note.dashboard_scene_key, squadId: note.squad_id }))}
+      sessionSquadIds={
+        active.squad_ids?.length
+          ? active.squad_ids
+          : session.squad_id
+            ? [session.squad_id]
+            : (live ?? []).map((row) => row.squad_id)
+      }
+      savedPortraits={(portraits ?? [])
+        .filter((row) => row.npc_name)
+        .map((row) => ({
+          npcName: row.npc_name as string,
+          mime: row.mime,
+          bytesBase64: portraitBase64(row.bytes),
+        }))}
       facts={(facts ?? []).map((fact) => ({
         id: fact.id,
         text: fact.player_text,

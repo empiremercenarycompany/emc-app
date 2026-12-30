@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: "Send source_doc_id." }, { status: 400 });
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    return Response.json({ ok: false, error: "That file is over 8 MB." }, { status: 400 });
+    return Response.json({ ok: false, error: "That file is over 4.5 MB." }, { status: 400 });
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -37,6 +37,8 @@ export async function POST(request: Request) {
     stored!.images = snapshot.images;
   }
 
+  const locked = snapshot?.header.locked === true;
+  const parseError = parsed.ok ? (locked ? null : "Status must be LOCKED.") : parsed.error;
   const { data, error } = await supabase.rpc("dm_prep_intake", {
     p_secret: auth.secret,
     p_source_doc_id: sourceDocId,
@@ -45,9 +47,10 @@ export async function POST(request: Request) {
     p_original_b64: Buffer.from(bytes).toString("base64"),
     p_parsed: stored,
     p_warnings: snapshot?.warnings ?? [],
-    p_parse_error: parsed.ok ? null : parsed.error,
+    p_parse_error: parseError,
     p_session_date: snapshot?.header.sessionDate ?? null,
     p_squad_names: snapshot?.header.squads ?? [],
+    p_start_time: snapshot?.header.startTime ?? null,
   });
 
   if (error) {

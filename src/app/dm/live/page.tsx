@@ -42,6 +42,7 @@ export default async function LivePrepPage() {
           label: `${session.session_date ?? "No date"} · ${session.title}`,
         }))}
         squads={(squads ?? []).map((squad) => ({ id: squad.id, name: squad.name }))}
+        inbox={(inbox ?? []).map((item) => ({ id: item.id, filename: item.filename, error: item.error }))}
       />
       <section className="card mt-4">
         <h2>Sessions</h2>
@@ -50,18 +51,6 @@ export default async function LivePrepPage() {
             <li key={session.id}>
               <Link href={`/dm/live/${session.id}`}>{session.title}</Link>
               <span className="text-mute"> {session.session_date ?? ""} {active.get(session.id) ? "· prep ready" : "· no prep yet"}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="card mt-4">
-        <h2>Inbox</h2>
-        {(inbox ?? []).length === 0 ? <p className="text-mute">No unmatched prep.</p> : null}
-        <ul className="mt-2 flex flex-col gap-2">
-          {(inbox ?? []).map((item) => (
-            <li key={item.id}>
-              <p>{item.filename}</p>
-              <p className="text-mute">{item.error}</p>
             </li>
           ))}
         </ul>
