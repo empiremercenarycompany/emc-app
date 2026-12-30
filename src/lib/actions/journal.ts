@@ -85,6 +85,7 @@ export async function logLifting(payload: {
   revalidatePath("/goals");
   revalidatePath("/work");
   revalidatePath("/check-in");
+  revalidatePath("/missions");
   const impact = await withWorkoutGoalProgress(supabase, asImpact(data), {
     type: "strength",
     bankPool: "physical",

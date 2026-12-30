@@ -14,7 +14,7 @@ import { embeddedTitle, postedSessionLine } from "@/lib/rules/adventures";
 import { sessionStartLabel } from "@/lib/rules/session-time";
 import { attendanceOpen } from "@/lib/rules/table-sessions";
 import { createClient } from "@/lib/supabase/server";
-import { filterMissionsForSquad, MANUAL_PROGRESS_GUARD } from "@/lib/rules/missions";
+import { automaticProgressCopy, filterMissionsForSquad, MANUAL_PROGRESS_GUARD } from "@/lib/rules/missions";
 import { canAddMissionProgress, missionGroup, missionTypeLabel } from "@/lib/rules/mission-copy";
 import { isStaff } from "@/lib/types";
 
@@ -39,7 +39,7 @@ export default async function MissionsPage() {
     }
     return query.limit(16).then((result) => result.data);
   };
-  const [missionRows, sessions, squads, people] = await Promise.all([
+  const [missionRows, sessions, squads, people, mappingRows] = await Promise.all([
     supabase && viewer.guildId
       ? supabase
           .from("missions")
@@ -60,7 +60,16 @@ export default async function MissionsPage() {
           .is("archived_at", null)
           .then((result) => result.data)
       : Promise.resolve([]),
+    supabase && viewer.guildId
+      ? supabase
+          .from("mission_progress_mappings")
+          .select("objective_id, source_type")
+          .then((result) => (result.error ? [] : (result.data ?? [])))
+      : Promise.resolve([]),
   ]);
+  const mappedObjectives = new Map(
+    (mappingRows ?? []).map((row: { objective_id: string; source_type: string }) => [row.objective_id, row.source_type]),
+  );
   const missions = filterMissionsForSquad(missionRows ?? [], {
     staff: isStaff(viewer.role),
     playerSquadId: viewer.character?.squad_id ?? null,
@@ -128,7 +137,9 @@ export default async function MissionsPage() {
                   <progress max={objective.target_value} value={Math.min(objective.current_value, objective.target_value)} />
                 ) : null}
                 <p className="text-mute">Pass if the target is met by the due date. Fail if it is not.</p>
-                {viewer.character &&
+                {mappedObjectives.has(objective.id) ? (
+                  <p className="text-mute">{automaticProgressCopy(mappedObjectives.get(objective.id))}</p>
+                ) : viewer.character &&
                 canAddMissionProgress({
                   staff: isStaff(viewer.role),
                   missionSquadId: mission.squad_id,

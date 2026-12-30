@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterMissionsForSquad, manualProgressBlocked, missionVisibleToSquad } from "./missions";
+import { automaticProgressCopy, filterMissionsForSquad, manualProgressBlocked, missionVisibleToSquad } from "./missions";
 
 describe("missions squad filter", () => {
   it("shows company missions and the player's own squad, and hides other squads", () => {
@@ -22,5 +22,12 @@ describe("missions squad filter", () => {
   it("blocks a manual add until the player confirms it is not already counted", () => {
     expect(manualProgressBlocked(null)).toMatch(/Train/);
     expect(manualProgressBlocked("yes")).toBeNull();
+  });
+
+  it("explains automatic credit for each mapped source", () => {
+    expect(automaticProgressCopy("workout_logs")).toMatch(/workouts/);
+    expect(automaticProgressCopy("goal_logs")).toMatch(/goal/);
+    expect(automaticProgressCopy("weekly_checkins")).toMatch(/check-ins/);
+    expect(automaticProgressCopy(null)).toBeNull();
   });
 });

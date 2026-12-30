@@ -60,6 +60,8 @@ export async function submitCheckin(formData: FormData): Promise<ActionResult> {
   const weeks = typeof weeksResult.data === "number" ? weeksResult.data : 0;
   revalidatePath("/check-in");
   revalidatePath("/");
+  revalidatePath("/missions");
+  revalidatePath("/squad");
   return {
     ok: true,
     note: `Filed. Thank you. ${weeksShowedUpLabel(weeks)} Your coach sees this before Saturday. Your squad: ${filed} of ${size} have filed.`,
