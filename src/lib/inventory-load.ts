@@ -72,7 +72,7 @@ function settingsFrom(row: Record<string, unknown> | null): InventorySettings {
     downtimePerSession: Number(row.downtime_per_session ?? 1),
     downtimePerLog: Number(row.downtime_per_log ?? 1),
     downtimeLogWeekCap: Number(row.downtime_log_week_cap ?? 2),
-    downtimeMinTry: Number(row.downtime_min_try ?? 4),
+    downtimeMinTry: Number(row.downtime_min_try ?? 2),
     downtimeResolver: row.downtime_resolver === "player" ? "player" : "staff",
   };
 }

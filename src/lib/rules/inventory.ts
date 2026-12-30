@@ -46,7 +46,7 @@ export const DEFAULT_INVENTORY_SETTINGS: InventorySettings = {
   downtimePerSession: 1,
   downtimePerLog: 1,
   downtimeLogWeekCap: 2,
-  downtimeMinTry: 4,
+  downtimeMinTry: 2,
   downtimeResolver: "staff",
 };
 

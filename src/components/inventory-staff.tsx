@@ -68,7 +68,7 @@ export function InventoryStaff({
           <input name="downtime_log_week_cap" inputMode="numeric" defaultValue={settings.downtimeLogWeekCap} />
         </label>
         <label>
-          Downtime points needed before a try opens
+          Smallest downtime spend for one try
           <input name="downtime_min_try" inputMode="numeric" defaultValue={settings.downtimeMinTry} />
         </label>
         <label>

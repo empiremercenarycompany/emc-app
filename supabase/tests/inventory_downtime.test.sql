@@ -119,6 +119,16 @@ begin
   perform set_config('request.jwt.claim.sub', '99999999-9999-4999-8999-999999999991', false);
   set role authenticated;
   v_goal := public.open_downtime_goal(v_character, 'weapon_proficiency', 'Longsword');
+  begin
+    perform public.submit_downtime_request(v_goal, 1);
+  exception
+    when others then
+      v_failed := true;
+  end;
+  if not v_failed then
+    raise exception 'a 1-point downtime try should fail';
+  end if;
+  v_failed := false;
   v_request := public.submit_downtime_request(v_goal, 2);
   begin
     perform public.resolve_downtime_request(v_request, 15);

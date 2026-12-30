@@ -56,7 +56,7 @@ export default async function DmPage({
         downtimePerSession: Number(settingsRow.data.downtime_per_session ?? 1),
         downtimePerLog: Number(settingsRow.data.downtime_per_log ?? 1),
         downtimeLogWeekCap: Number(settingsRow.data.downtime_log_week_cap ?? 2),
-        downtimeMinTry: Number(settingsRow.data.downtime_min_try ?? 4),
+        downtimeMinTry: Number(settingsRow.data.downtime_min_try ?? 2),
         downtimeResolver: settingsRow.data.downtime_resolver === "player" ? ("player" as const) : ("staff" as const),
       }
     : DEFAULT_INVENTORY_SETTINGS;

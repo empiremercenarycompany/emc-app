@@ -47,6 +47,7 @@ export function DowntimePanel({
     perSession: inventory.settings.downtimePerSession,
     perLog: inventory.settings.downtimePerLog,
     logWeekCap: inventory.settings.downtimeLogWeekCap,
+    minTry: inventory.settings.downtimeMinTry,
   });
   const openTraining = inventory.goals.filter((goal) => goal.status === "open");
   const [howOpen, setHowOpen] = useState(true);
@@ -115,7 +116,9 @@ export function DowntimePanel({
         {available > 0 && available < 4 ? <p>{downtimeMoreForGuarantee(missingForFive)}</p> : null}
         {characterId && !readOnly && openTraining.length > 0 ? (
           <div className="downtime-spend">
-            {available < inventory.settings.downtimeMinTry && !tryAnyway ? (
+            {available < inventory.settings.downtimeMinTry ? (
+              <p className="sheet-note">A try needs at least {inventory.settings.downtimeMinTry} downtime points.</p>
+            ) : available < 4 && !tryAnyway ? (
               <button type="button" className="secondary" onClick={() => setTryAnyway(true)}>
                 Try now anyway
               </button>
@@ -142,7 +145,7 @@ export function DowntimePanel({
                   >
                     <option value="">Choose</option>
                     {[1, 2, 3, 4, 5]
-                      .filter((count) => count <= available)
+                      .filter((count) => count >= inventory.settings.downtimeMinTry && count <= available)
                       .map((count) => (
                         <option key={count} value={count}>
                           {count} · {downtimeNeedLine(count)} · {count === 5 ? "Guaranteed" : `${downtimeChance(count)}%`}

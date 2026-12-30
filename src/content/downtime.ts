@@ -6,6 +6,7 @@ export type DowntimeCopyConfig = {
   perSession: number;
   perLog: number;
   logWeekCap: number;
+  minTry?: number;
 };
 
 function unit(count: number, word: string): string {
@@ -49,7 +50,7 @@ export function downtimeRulesCopy(config: DowntimeCopyConfig) {
     })).sort((a, b) => a.successes - b.successes || a.name.localeCompare(b.name)),
     spendTitle: "Spending downtime points",
     spendIntro: "Choose how many downtime points to put into one try. Then roll a d20, the 20-sided die. If you roll the target number or higher, you earn one success.",
-    spendRows: [1, 2, 3, 4, 5].map((spend) => ({
+    spendRows: [1, 2, 3, 4, 5].filter((spend) => spend >= (config.minTry ?? 2)).map((spend) => ({
       spend,
       need: downtimeNeedLine(spend),
       chance: spend === 5 ? "Guaranteed" : `${downtimeChance(spend)}%`,
@@ -61,7 +62,7 @@ export function downtimeRulesCopy(config: DowntimeCopyConfig) {
       "If a roll misses, you only lose the downtime points you put into that try. The successes you've already earned stay.",
     ],
     beforeTitle: "Good to know before you spend",
-    before: "Saving up goes further. On average, 4 or 5 downtime points per try gets you the most for your downtime points. A 1-downtime-point try almost always misses.",
+    before: "Saving up goes further. On average, 4 or 5 downtime points per try gets you the most for your downtime points. A try needs at least 2 downtime points.",
     guaranteedTitle: "Spending 5 downtime points on every success gives you a guaranteed total:",
     guaranteed: LOCKED_DOWNTIME_TIERS.map((tier) => ({
       name: tier.id === "language_or_tool" ? "A language or a tool" : tier.name,
