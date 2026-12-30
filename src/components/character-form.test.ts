@@ -165,7 +165,7 @@ describe("sheet training", () => {
     );
     expect(sheet).toContain("Recruit · Fighter");
     expect(sheet).not.toContain("Not yet inducted");
-    expect(sheet).toContain(">19<");
+    expect(sheet).toContain("19 / 19 HP");
     expect(sheet).toContain("3d10");
     expect(sheet).toContain("Passive Perception");
     expect(sheet).toContain("Saving throws");

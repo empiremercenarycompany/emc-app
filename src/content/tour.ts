@@ -70,9 +70,9 @@ export const TOUR_STOPS: TourStop[] = [
     title: "Your character",
     route: "/character",
     target: "character",
-    show: "And here you are. Overview, Skills, Gear, Story, Progress. The whole person in one sheet, with a likeness if you want one. This is the one sheet you'll bring to the table.",
+    show: "And here you are. Stats, Actions, Spells, Inventory, Features, Downtime, Growth. The whole person in one sheet, with a likeness if you want one. This is the one sheet you'll bring to the table.",
     why: "When you sit down, you're not hunting through three rooms for your numbers. This is the page you open.",
-    how: "Character is on the bottom bar. Tap the tabs along the top of the sheet. Save a portrait if you like. JPEG, PNG, or WebP. Skills and Gear have a Roll button that opens the dice right here. Story is where you can submit people you've met: name, how you know them, what they're like, then Submit for review. Gear lists what you carry. Personal gear notes sit under that list. An empty list is a space waiting to be filled as you pick things up, not a missing room.",
+    how: "Character is on the bottom bar. The bar at the top of the sheet keeps HP, armor, initiative, speed, and rest close. Tap the tabs under that bar. Save a portrait if you like. JPEG, PNG, or WebP. Stats has a Roll button that opens the dice right here. Features is where you can submit people you've met: name, how you know them, what they're like, then Submit for review. Inventory lists coins, carried items, and personal notes. Downtime is training between adventures. An empty list is a space waiting to be filled as you pick things up, not a missing room.",
   },
   {
     id: "shieldmate",
@@ -90,7 +90,7 @@ export const TOUR_STOPS: TourStop[] = [
     target: "progress",
     show: "Progress is where your growth lives. What's ready to assign, what you can raise, and under Record of changes, the honest history of the work you did. We kept this clean on purpose. Nothing here spends itself while you're not looking.",
     why: "You can see what your week actually did for your character. A DM or trainer confirms the change before it locks. You choose every increase.",
-    how: "On Character, open the Progress tab. Growth ready shows what workouts, sleep and food, mind, people, and attendance have earned. Record those workouts from Train on the bottom bar. When an increase is ready, tap Raise and pick the ability. Record of changes lists each entry underneath. Target scores and your personal notes are on this tab too.",
+    how: "On Character, open the Growth tab. Growth ready shows what workouts, sleep and food, mind, people, and attendance have earned. Record those workouts from Train on the bottom bar. When an increase is ready, tap Raise and pick the ability. Record of changes lists each entry underneath. Target scores and your personal notes are on this tab too.",
   },
   {
     id: "goals",

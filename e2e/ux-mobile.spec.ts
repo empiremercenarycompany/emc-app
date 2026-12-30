@@ -14,14 +14,15 @@ test("mobile shots of the recruit path", async ({ page }) => {
     await page.goto(path);
     if (path === "/character") {
       const crest = page.locator(".crest").first();
+      await expect(crest).toBeVisible();
       const box = await crest.boundingBox();
       const score = await crest.locator(".crest-mod").boundingBox();
       expect(box).not.toBeNull();
       expect(score).not.toBeNull();
       expect(score!.x).toBeGreaterThanOrEqual(box!.x - 1);
       expect(score!.x + score!.width).toBeLessThanOrEqual(box!.x + box!.width + 1);
-      await page.getByRole("tab", { name: "Skills" }).click();
-      await expect(page.getByRole("tabpanel", { name: "Overview" })).toBeHidden();
+      await page.getByRole("tab", { name: "Actions" }).click();
+      await expect(page.getByRole("tabpanel", { name: "Stats" })).toBeHidden();
     }
     await page.screenshot({ path: `e2e/screenshots/ux-390-${name}.png`, fullPage: true });
   }

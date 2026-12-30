@@ -15,6 +15,7 @@ import { speciesLabel } from "./species-names";
 import { SPELLS, spellcastingCard, type SpellcastingCard } from "./spells";
 import { ABILITIES, type AbilityName, type AbilityScores } from "./starting-array";
 import { WEAPONS, magicBonusFromName, weaponById, weaponFromName, weaponProperties, MASTERY_TEXT, type WeaponDef } from "./weapons";
+import { weaponRange } from "./weapon-range";
 import { skillLabel } from "./skill-names";
 import { carrySize, carryingCapacity } from "./carry";
 import { featureCounters, type FeatureCounter } from "./feature-uses";
@@ -80,6 +81,7 @@ export type AttackRow = {
   damageRoll: string | null;
   weaponId: string | null;
   properties: string | null;
+  range: string;
   critMin: number;
 };
 
@@ -305,13 +307,27 @@ export function buildCombatSheet(input: CombatInput): CombatSheet {
   const spellMod = def?.spellAbility ? abilityModifier(scores[def.spellAbility]) : 0;
   const spells =
     def && level >= 1
-      ? spellcastingCard({ def, level, abilityMod: spellMod, proficiency, extraNames: input.recordedSpells })
+      ? spellcastingCard({
+          def,
+          level,
+          abilityMod: spellMod,
+          proficiency,
+          extraNames: [...(input.recordedSpells ?? []), ...play.grantedSpells, ...play.customSpells.map((spell) => spell.name)],
+        })
       : null;
+  if (spells) {
+    spells.spells = spells.spells.map((spell) => {
+      const custom = play.customSpells.find((row) => row.name.toLowerCase() === spell.name.toLowerCase());
+      return custom ? { ...spell, level: custom.level, text: custom.text } : spell;
+    });
+  }
+  const heldNames = [...(input.recordedSpells ?? []), ...play.grantedSpells, ...play.customSpells.map((spell) => spell.name)];
   const otherSpells = spells
-    ? []
-    : (input.recordedSpells ?? []).map((name) => {
+    ? play.customSpells.map((spell) => ({ name: spell.name, text: spell.text }))
+    : heldNames.map((name) => {
+        const custom = play.customSpells.find((spell) => spell.name.toLowerCase() === name.trim().toLowerCase());
         const known = SPELLS.find((spell) => spell.name.toLowerCase() === name.trim().toLowerCase());
-        return { name, text: known?.text ?? "Named on your card." };
+        return { name, text: custom?.text ?? known?.text ?? "Named on your card." };
       });
 
   return {
@@ -631,7 +647,24 @@ function buildAttacks(input: {
       ? fromRecorded
       : chosenRows;
   const mastery = new Set(input.play.masteryIds);
-  return base.map((row, index) => attackRow({ ...input, row, mastery, index }));
+  const built = base.map((row, index) => attackRow({ ...input, row, mastery, index }));
+  const custom = input.play.customAttacks.map((attack, index) => ({
+    key: `custom-${index}`,
+    name: attack.name,
+    toHit: attack.toHit,
+    damage: attack.damage,
+    type: "",
+    mastery: null,
+    masteryText: null,
+    note: "Custom attack",
+    attackRoll: `1d20${attack.toHit >= 0 ? "+" : ""}${attack.toHit}`,
+    damageRoll: null,
+    weaponId: null,
+    properties: null,
+    range: attack.range || "5 ft",
+    critMin: input.critMin,
+  }));
+  return [...built, ...custom];
 }
 
 function attackRow(input: {
@@ -665,6 +698,7 @@ function attackRow(input: {
       damageRoll: null,
       weaponId: null,
       properties: null,
+      range: "5 ft",
       critMin: input.critMin,
     };
   }
@@ -682,6 +716,7 @@ function attackRow(input: {
       damageRoll: null,
       weaponId: null,
       properties: null,
+      range: "5 ft",
       critMin: input.critMin,
     };
   }
@@ -724,6 +759,7 @@ function attackRow(input: {
     damageRoll: dice.includes("d") ? formatDamage(dice, weapon.id === "blowgun" ? 0 : damageMod).split(" ")[0] ?? null : null,
     weaponId: weapon.id,
     properties: weaponProperties(weapon) || null,
+    range: weaponRange(weapon),
     critMin: input.critMin,
   };
 }

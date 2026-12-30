@@ -13,6 +13,9 @@ import { useBuff } from "@/lib/actions/muster";
 import { saveNotes, spendIncrease } from "@/lib/actions/character";
 import { setSubclass } from "@/lib/actions/staff";
 import { CHARACTER_SHEET_COLUMNS } from "@/lib/character-columns";
+import { sheetTabIndex } from "@/components/sheet/tabs";
+import { loadSheetInventory } from "@/lib/inventory-load";
+import { sheetPreviewFixture } from "@/lib/sheet-preview-fixtures";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
 import { preInductionHp } from "@/lib/rules/checkin";
@@ -29,7 +32,7 @@ import { currentWeekStart } from "@/lib/rules/dates";
 import { backgroundLabel, featLabel } from "@/lib/rules/backgrounds";
 import { alsoTrainedLabels, characterSkillIds } from "@/lib/rules/proficiency-grants";
 import { speciesLabel } from "@/lib/rules/species-names";
-import { increaseBankLabel } from "@/lib/rules/impact";
+import { affordableIncreases, increaseBankLabel } from "@/lib/rules/impact";
 import { ABILITIES, type AbilityName } from "@/lib/rules/starting-array";
 import type { CombatInput } from "@/lib/rules/sheet-math";
 import { GrewUpForm } from "@/components/grew-up-form";
@@ -117,16 +120,59 @@ export default async function CharacterPage({
   const viewer = await loadViewer();
   const setup = setupMessage(viewer);
   const params = await searchParams;
-  const sheetTabs = ["overview", "skills", "gear", "story", "progress"];
-  const initialTab = Math.max(0, sheetTabs.indexOf((params?.tab ?? "").trim().toLowerCase()));
+  const initialTab = sheetTabIndex(params?.tab);
   const previewName = params?.preview;
   const host = (await headers()).get("host");
   if (!viewer.userId && previewName && devLoginAllowed(process.env.NEXT_PUBLIC_DEV_LOGIN, host)) {
+    const fixture = sheetPreviewFixture(previewName);
+    if (fixture) {
+      return (
+        <Page mark={false}>
+          <CharacterSheet
+            initialTab={initialTab}
+            name={fixture.name}
+            classLabel={fixture.classLabel}
+            level={fixture.level}
+            scores={fixture.scores}
+            hp={fixture.hp}
+            skillId={null}
+            skillIds={fixture.skillIds}
+            combat={fixture.combat}
+            sheetInventory={fixture.inventory}
+            features={<p className="text-mute">{fixture.features}</p>}
+            inventory={<GearInventory play={fixture.combat.play} />}
+            npcs={<p className="text-mute">No notes yet.</p>}
+            progress={
+              <>
+                <p className="text-mute">{fixture.progress}</p>
+                {fixture.growthPools
+                  ? affordableIncreases(fixture.scores, fixture.growthPools).map((increase) => (
+                      <p key={`${increase.ability}-${increase.to}`}>
+                        Raise {LABELS[increase.ability]} · costs {increase.cost} Growth. From{" "}
+                        {increaseBankLabel(increase, BANK)} · {increase.from} to {increase.to}.
+                      </p>
+                    ))
+                  : null}
+              </>
+            }
+            subclass={
+              fixture.level >= 3
+                ? {
+                    name: fixture.combat.subclassName,
+                    features: null,
+                    spells: null,
+                  }
+                : null
+            }
+          />
+        </Page>
+      );
+    }
     const row = roster.characters.find((item) => item.name === previewName);
     if (row) {
       const scores = row.scores;
       return (
-        <Page title="Character" mark={false}>
+        <Page mark={false}>
           <CharacterSheet initialTab={initialTab}
             name={row.name}
             classLabel={`${speciesLabel(row.species, row.species.charAt(0).toUpperCase() + row.species.slice(1))}${row.lineage ? ` · ${row.lineage}` : ""} · ${row.className}`}
@@ -181,7 +227,7 @@ export default async function CharacterPage({
   }
   if (!viewer.userId) {
     return (
-      <Page title="Character" mark={false}>
+      <Page mark={false}>
         {setup ? <Notice>{setup}</Notice> : null}
         <p>Sign in to open your sheet.</p>
         <CharacterSheet initialTab={initialTab}
@@ -254,7 +300,7 @@ export default async function CharacterPage({
     ) as CharacterRow | null;
     if (!recruit) {
       return (
-        <Page title="Character" mark={false}>
+        <Page mark={false}>
           <p>That sheet is not in this company.</p>
         </Page>
       );
@@ -269,7 +315,7 @@ export default async function CharacterPage({
     };
     const recruitPortrait = recruitClient ? await signedPortraitUrl(recruitClient, recruit.portrait_url) : null;
     return (
-      <Page title="Character" lede={recruit.name} mark={false}>
+        <Page lede={recruit.name} mark={false}>
         <CharacterSheet initialTab={initialTab}
           portraitSrc={recruitPortrait}
           name={recruit.name}
@@ -457,6 +503,23 @@ export default async function CharacterPage({
     supabase ? signedPortraitUrl(supabase, viewerCharacter.portrait_url) : Promise.resolve(null),
   ]);
   const character = ((sheetResult.data as CharacterRow | null) ?? viewerCharacter) as CharacterRow;
+  const heldRows = supabase
+    ? (
+        await supabase
+          .from("character_items")
+          .select("quantity, equipped, content_items(name)")
+          .eq("character_id", character.id)
+      ).data
+    : [];
+  const sheetInventory = supabase
+    ? await loadSheetInventory(supabase, { id: character.id, squad_id: character.squad_id, play: character.play })
+    : null;
+  const heldItems = (heldRows ?? []).flatMap((row) => {
+    const item = row.content_items as { name?: string } | { name?: string }[] | null;
+    const name = Array.isArray(item) ? item[0]?.name : item?.name;
+    if (!name) return [];
+    return [{ name, quantity: Number(row.quantity) || 0, equipped: Boolean(row.equipped) }];
+  });
   const earned = (earnedRows ?? []).reduce((sum, row) => sum + Number(row.points_awarded), 0);
   const pace = allowanceFor(viewer.week, earned);
   const impact = impactResult;
@@ -501,17 +564,12 @@ export default async function CharacterPage({
       }
     | undefined;
   return (
-    <Page title="Character" mark={false}>
+    <Page mark={false}>
       {params?.welcomed ? <Notice>Welcome to Bleakspire, recruit.</Notice> : null}
-      <Panel title="This week">
-        <p>
-          {pace.behind ? "Catch-up is on: you can count a little more this week." : "On pace."} This week, {pace.weeklyCap} can count, and {pace.poolCap} from one
-          kind of work.
-        </p>
-        <p className="text-mute">A session you attend counts as 2 outside that.</p>
-      </Panel>
-      <PortraitForm hasPortrait={Boolean(character.portrait_url)} />
       <CharacterSheet initialTab={initialTab}
+        heldItems={heldItems}
+        sheetInventory={sheetInventory}
+        staff={isStaff(viewer.role)}
         portraitSrc={portraitSrc}
         name={character.name}
         classLabel={`${character.rank} · ${character.class ?? "Not yet inducted"}`}
@@ -750,6 +808,14 @@ export default async function CharacterPage({
           </>
         }
       />
+      <Panel title="This week">
+        <p>
+          {pace.behind ? "Catch-up is on: you can count a little more this week." : "On pace."} This week, {pace.weeklyCap} can count, and {pace.poolCap} from one
+          kind of work.
+        </p>
+        <p className="text-mute">A session you attend counts as 2 outside that.</p>
+      </Panel>
+      <PortraitForm hasPortrait={Boolean(character.portrait_url)} />
       <GrewUpForm
         request={
           shared

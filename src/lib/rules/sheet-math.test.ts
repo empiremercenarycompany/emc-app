@@ -229,4 +229,22 @@ describe("table facts", () => {
     expect(sheet.abilityNotes.join(" ")).toContain("+2 raised since you enlisted");
     expect(sheet.abilityNotes.join(" ")).toContain("Constitution: +1 from your past");
   });
+
+  it("adds a custom attack and a granted spell", () => {
+    const sheet = buildCombatSheet(
+      input({
+        className: "Bard",
+        level: 3,
+        inducted: true,
+        scores: { ...EIGHTS, charisma: 16 },
+        play: {
+          customAttacks: [{ name: "Hand crossbow", toHit: 5, damage: "1d6+3", range: "30/120 ft" }],
+          grantedSpells: ["Healing Word"],
+        },
+      }),
+    );
+    expect(sheet.attacks.some((attack) => attack.name === "Hand crossbow" && attack.range === "30/120 ft")).toBe(true);
+    expect(sheet.spells?.spells.some((spell) => spell.name === "Healing Word")).toBe(true);
+    expect(sheet.spells?.spells.some((spell) => spell.name === "Vicious Mockery")).toBe(true);
+  });
 });

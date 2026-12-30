@@ -168,7 +168,7 @@ test("the sheet asks you to sign in", async ({ page }) => {
   await page.goto("/character");
   await expect(page.getByText("Sign in to open your sheet.")).toBeVisible();
   await expect(page.locator("img[src='/art/header-band-placeholder.jpg']").first()).toBeVisible();
-  await page.getByRole("tab", { name: "Progress" }).click();
+  await page.getByRole("tab", { name: "Growth" }).click();
   await expect(page.getByText("Not final yet: see your DM or coach to lock these in")).toBeVisible();
   await expect(page.getByText("Ready to move")).toBeVisible();
   await expect(page.getByText("Locked")).toBeVisible();
@@ -227,11 +227,11 @@ test("staff notes are not on the player sheet", async ({ page }) => {
 
 test("the sheet sections swipe", async ({ page }) => {
   await page.goto("/character");
-  const skills = page.getByRole("tab", { name: "Skills" });
-  await skills.focus();
+  const stats = page.getByRole("tab", { name: "Stats" });
+  await stats.focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Gear" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel", { name: "Skills" })).toBeHidden();
+  await expect(page.getByRole("tab", { name: "Actions" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "Stats" })).toBeHidden();
   await expect(page.getByRole("button", { name: /Unarmed strike/ })).toBeVisible();
 });
 
@@ -244,7 +244,7 @@ test("the dice roller keeps a d20", async ({ page }) => {
 
 test("an NPC note can be submitted for review", async ({ page }) => {
   await page.goto("/character");
-  await page.getByRole("tab", { name: "Story" }).click();
+  await page.getByRole("tab", { name: "Features" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Mara");
   await page.getByLabel("Relationship to me").fill("Sister");
   await expect(page.getByTestId("npc-counter")).toHaveText("6 / 500");

@@ -14,7 +14,7 @@ export function GrowthSlots({
 }) {
   const states = growthSlotStates(rows);
   return (
-    <Link href="/character?tab=progress" className="block" aria-label="Growth slots. Open Progress.">
+    <Link href="/character?tab=progress" className="block" aria-label="Growth slots. Open Growth.">
       <ul className="flex flex-wrap gap-2">
         {GROWTH_SLOTS.map((slot) => (
           <li key={slot.id} className="border border-steel px-2 py-1">

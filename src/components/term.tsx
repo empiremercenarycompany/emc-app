@@ -6,14 +6,24 @@ import { useTermSheet } from "@/components/codex-provider";
 
 const HOLD_MS = 550;
 
-export function Term({ id, children, className }: { id: string; children?: React.ReactNode; className?: string }) {
+export function Term({
+  id,
+  children,
+  className,
+  label,
+}: {
+  id: string;
+  children?: React.ReactNode;
+  className?: string;
+  label?: string;
+}) {
   const term = visibleTerm(id);
   const sheet = useTermSheet();
   const timer = useRef<number | null>(null);
   const held = useRef(false);
-  const label = children ?? term?.short ?? term?.term;
+  const shown = children ?? term?.short ?? term?.term;
 
-  if (!term) return <span>{label}</span>;
+  if (!term) return <span>{shown}</span>;
 
   function open() {
     sheet.open(term!.id);
@@ -28,6 +38,7 @@ export function Term({ id, children, className }: { id: string; children?: React
     <button
       type="button"
       className={className ? `term-link ${className}` : "term-link"}
+      aria-label={label}
       aria-haspopup="dialog"
       aria-expanded={sheet.activeId === term.id}
       onClick={() => {
@@ -53,7 +64,7 @@ export function Term({ id, children, className }: { id: string; children?: React
       onPointerLeave={clearHold}
       onPointerCancel={clearHold}
     >
-      {label}
+      {shown}
     </button>
   );
 }

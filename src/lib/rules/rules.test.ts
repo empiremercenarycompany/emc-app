@@ -236,6 +236,18 @@ describe("attribute pools", () => {
       { physical: "workouts", free: "attendance" },
     )).toBe("workouts and attendance");
   });
+
+  it("lists a combined-pool raise from 19 to 20", () => {
+    const scores: AbilityScores = { ...baseScores, strength: 19 };
+    expect(affordableIncreases(scores, { physical: 1, constitution: 0, mental: 0, social: 0, free: 1 })).toContainEqual(
+      { ability: "strength", from: 19, to: 20, cost: 2, pool: "physical", from_pool: 1, from_free: 1 },
+    );
+    expect(
+      affordableIncreases({ ...scores, strength: 20 }, { physical: 4, constitution: 0, mental: 0, social: 0, free: 4 }).some(
+        (row) => row.ability === "strength",
+      ),
+    ).toBe(false);
+  });
 });
 
 describe("first-adventure awards", () => {
