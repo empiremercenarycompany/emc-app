@@ -31,7 +31,7 @@ import { currentWeekStart } from "@/lib/rules/dates";
 import { backgroundLabel, featLabel } from "@/lib/rules/backgrounds";
 import { alsoTrainedLabels, characterSkillIds } from "@/lib/rules/proficiency-grants";
 import { speciesLabel } from "@/lib/rules/species-names";
-import { increaseBankLabel } from "@/lib/rules/impact";
+import { affordableIncreases, increaseBankLabel } from "@/lib/rules/impact";
 import { ABILITIES, type AbilityName } from "@/lib/rules/starting-array";
 import type { CombatInput } from "@/lib/rules/sheet-math";
 import { GrewUpForm } from "@/components/grew-up-form";
@@ -140,7 +140,19 @@ export default async function CharacterPage({
             features={<p className="text-mute">{fixture.features}</p>}
             inventory={<GearInventory play={fixture.combat.play} />}
             npcs={<p className="text-mute">No notes yet.</p>}
-            progress={<p className="text-mute">{fixture.progress}</p>}
+            progress={
+              <>
+                <p className="text-mute">{fixture.progress}</p>
+                {fixture.growthPools
+                  ? affordableIncreases(fixture.scores, fixture.growthPools).map((increase) => (
+                      <p key={`${increase.ability}-${increase.to}`}>
+                        Raise {LABELS[increase.ability]} · costs {increase.cost} Growth. From{" "}
+                        {increaseBankLabel(increase, BANK)} · {increase.from} to {increase.to}.
+                      </p>
+                    ))
+                  : null}
+              </>
+            }
             subclass={
               fixture.level >= 3
                 ? {

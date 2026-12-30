@@ -17,9 +17,14 @@ test("the table sheet keeps vitals, tabs, and an HP drawer", async ({ page }) =>
   await expect(page.getByRole("button", { name: "Short rest" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Long rest" })).toBeVisible();
   const growthTab = page.getByRole("tab", { name: "Growth" });
-  await growthTab.scrollIntoViewIfNeeded();
-  await expect(growthTab).toBeVisible();
-  await page.getByRole("tab", { name: "Stats" }).click();
+  const growthBox = await growthTab.boundingBox();
+  expect(growthBox).not.toBeNull();
+  expect(growthBox!.x + growthBox!.width).toBeLessThanOrEqual(376);
+  await page.setViewportSize({ width: 360, height: 667 });
+  const narrowGrowth = await growthTab.boundingBox();
+  expect(narrowGrowth).not.toBeNull();
+  expect(narrowGrowth!.x + narrowGrowth!.width).toBeLessThanOrEqual(361);
+  await page.setViewportSize({ width: 375, height: 812 });
   const chrome = page.locator(".sheet-chrome");
   const chromeBox = await chrome.boundingBox();
   const navBox = await page.locator("nav.tab-bar").boundingBox();

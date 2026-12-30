@@ -1280,22 +1280,17 @@ p.cmart-name {
 }
 
 .segmented.sheet-tabs {
-  display: flex;
-  overflow-x: auto;
-  grid-template-columns: none;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  overflow: visible;
 }
 
 .segmented.sheet-tabs button {
-  flex: 1 0 auto;
-  min-width: 4.15rem;
-  padding-inline: 0.35rem;
-  font-size: 0.72rem;
+  min-width: 0;
+  padding: 0.3rem 0.05rem;
+  font-size: 0.62rem;
+  letter-spacing: 0;
   white-space: nowrap;
-}
-
-.segmented.sheet-tabs button {
-  font-size: 0.72rem;
-  padding: 0.35rem 0.05rem;
 }
 
 .segmented button {
@@ -1640,13 +1635,15 @@ button.weapon-row {
 
 .hp-bar-value {
   font-family: var(--font-display);
-  font-size: 1.8rem;
+  font-size: 1.45rem;
   line-height: 1;
 }
 
-.hp-bar-label {
-  color: var(--color-bronze-lt);
-  font-size: 0.85rem;
+.hp-bar-temp {
+  color: #f4f1e8;
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .sheet-sticky-vitals {
@@ -1866,6 +1863,29 @@ button.weapon-row {
 
 .sheet-abilities .crest {
   padding: 0.28rem 0.2rem 0.32rem;
+}
+
+.sheet-abilities .crest-name,
+.sheet-abilities ul .crest-name {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border-bottom: 0;
+  font-size: 0.78rem;
+}
+
+.sheet-abilities .crest-short {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .sheet-abilities .crest-full {
+    display: none;
+  }
+
+  .sheet-abilities .crest-short {
+    display: inline;
+  }
 }
 
 .sheet-abilities .crest-mod {
@@ -3973,6 +3993,13 @@ html[data-theme="dark"] .hp-bar .hp-bar-value,
   background: #1c1916;
 }
 
+html[data-theme="light"] .hp-bar .hp-bar-temp,
+html[data-theme="dark"] .hp-bar .hp-bar-temp,
+.hp-bar .hp-bar-temp {
+  color: #f4f1e8;
+  background: transparent;
+}
+
 html[data-theme="light"] .hp-bar::before,
 html[data-theme="dark"] .hp-bar::before,
 .hp-bar::before {
@@ -3989,14 +4016,15 @@ html[data-theme="dark"] .hp-bar::before,
 
 .sheet-play .sheet-doc .spell-rows .check-row,
 .sheet-play .sheet-doc .spell-rows button.feature-open {
-  min-height: 34px;
+  min-height: 44px;
+  font-size: 1rem;
 }
 
 .sheet-play .sheet-doc .spell-rows input[type="checkbox"] {
-  width: 1.15rem;
-  height: 1.15rem;
-  min-width: 1.15rem;
-  min-height: 1.15rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  min-width: 1.35rem;
+  min-height: 1.35rem;
 }
 
 .sheet-play .paper h3.sheet-abilities-title {
@@ -4007,6 +4035,11 @@ html[data-theme="dark"] .hp-bar::before,
 .sheet-play .spell-level h4 {
   margin: 0.2rem 0 0;
   font-size: 0.72rem;
+}
+
+.sheet-play .spell-book-filters button {
+  min-height: 36px;
+  font-size: 0.78rem;
 }
 
 .sheet-play .spell-rows .trained-pill {

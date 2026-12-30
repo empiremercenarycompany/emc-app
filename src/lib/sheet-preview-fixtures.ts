@@ -5,6 +5,7 @@
 
 import { EMPTY_PLAY, type PlayState } from "@/lib/rules/play-state";
 import type { CombatInput } from "@/lib/rules/sheet-math";
+import type { PoolBalances } from "@/lib/rules/pools";
 import type { AbilityScores } from "@/lib/rules/starting-array";
 
 export type SheetPreviewFixture = {
@@ -17,6 +18,7 @@ export type SheetPreviewFixture = {
   combat: CombatInput;
   features: string;
   progress: string;
+  growthPools?: PoolBalances;
 };
 
 function play(partial: Partial<PlayState>): PlayState {
@@ -96,6 +98,7 @@ export const SHEET_PREVIEW_FIXTURES: SheetPreviewFixture[] = [
     },
     features: "Soldier background. Local table fixture, not a company character.",
     progress: "Growth stays on this tab. This fixture does not spend Growth.",
+    growthPools: { physical: 1, constitution: 0, mental: 0, social: 0, free: 1 },
   },
   {
     name: "Sera Moss",
@@ -135,6 +138,7 @@ export const SHEET_PREVIEW_FIXTURES: SheetPreviewFixture[] = [
         weaponIds: ["quarterstaff", "scimitar", "unarmed"],
         primalOrder: "warden",
         preparedSpells: ["Cure Wounds", "Thunderwave", "Faerie Fire", "Moonbeam"],
+        knownCantrips: ["Druidcraft", "Shillelagh"],
         originLanguages: ["elvish", "gnomish"],
         gear: ["Leather armor", "Shield", "Quarterstaff", "Herbalism kit", "Healer pouch"],
         gp: 9,

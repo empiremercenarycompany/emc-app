@@ -936,6 +936,8 @@ export function StoryCombat({
 }) {
   const traits = speciesTraitsAt(species, Math.max(1, math.shownLevel), speciesOption);
   const play = math.play;
+  const [spellBook, setSpellBook] = useState<"ready" | "all">("ready");
+  const cantripLimit = (math.spells?.cantrips ?? 0) + (play.primalOrder === "magician" ? 1 : 0);
   return (
     <>
       {showFeatures && math.features.length > 0 ? (
@@ -1117,17 +1119,29 @@ export function StoryCombat({
               </li>
             ))}
           </ul>
-          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+          <div className="action-filters spell-book-filters" role="group" aria-label="Spell list">
+            <button type="button" className={spellBook === "ready" ? "is-on" : undefined} aria-pressed={spellBook === "ready"} onClick={() => setSpellBook("ready")}>
+              Ready
+            </button>
+            <button type="button" className={spellBook === "all" ? "is-on" : undefined} aria-pressed={spellBook === "all"} onClick={() => setSpellBook("all")}>
+              All spells
+            </button>
+          </div>
+          {spellBook === "ready" && play.knownCantrips.length === 0 ? (
+            <p className="sheet-note">Choose cantrips in All spells.</p>
+          ) : null}
+          {(spellBook === "ready" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 0] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
             .map((level) => ({
               level,
               rows: math.spells!.spells
                 .filter((spell) => spell.level === level)
+                .filter((spell) => {
+                  if (spellBook === "all") return true;
+                  if (spell.level === 0) return play.knownCantrips.includes(spell.name);
+                  return spell.always || play.preparedSpells.includes(spell.name);
+                })
                 .slice()
-                .sort((left, right) => {
-                  const leftReady = left.level === 0 || left.always || play.preparedSpells.includes(left.name) ? 0 : 1;
-                  const rightReady = right.level === 0 || right.always || play.preparedSpells.includes(right.name) ? 0 : 1;
-                  return leftReady - rightReady || left.name.localeCompare(right.name);
-                }),
+                .sort((left, right) => left.name.localeCompare(right.name)),
             }))
             .filter((group) => group.rows.length > 0)
             .map((group) => (
@@ -1137,7 +1151,24 @@ export function StoryCombat({
                   {group.rows.map((spell) => (
                     <li key={spell.name}>
                       <label className="check-row">
-                        {spell.level === 0 || spell.always ? <span className="trained-pill">Ready</span> : (
+                        {spell.always ? <span className="trained-pill">Ready</span> : spell.level === 0 ? (
+                          spellBook === "all" ? (
+                            <input
+                              type="checkbox"
+                              checked={play.knownCantrips.includes(spell.name)}
+                              aria-label={`Know ${spell.name}`}
+                              onChange={() => {
+                                const on = play.knownCantrips.includes(spell.name);
+                                const next = on
+                                  ? play.knownCantrips.filter((name) => name !== spell.name)
+                                  : [...play.knownCantrips, spell.name].slice(-Math.max(cantripLimit, 1));
+                                onPlay(patchPlay(play, { knownCantrips: next }));
+                              }}
+                            />
+                          ) : (
+                            <span className="trained-pill">Ready</span>
+                          )
+                        ) : (
                           <input
                             type="checkbox"
                             checked={play.preparedSpells.includes(spell.name)}

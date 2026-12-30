@@ -228,7 +228,12 @@ export function CharacterSheet({
             const modifier = abilityModifier(scores[ability]);
             return (
               <li key={ability} className="crest">
-                <Term id={crest.id}>{crest.label}</Term>
+                <Term id={crest.id} className="crest-name" label={crest.label}>
+                  <span className="crest-full">{crest.label}</span>
+                  <span className="crest-short" aria-hidden="true">
+                    {crest.id.toUpperCase()}
+                  </span>
+                </Term>
                 <div className="crest-mod">{formatModifier(modifier)}</div>
                 <div className="crest-score">{scores[ability]}</div>
               </li>
@@ -601,15 +606,14 @@ export function CharacterSheet({
         <button
           type="button"
           className="hp-bar"
-          aria-label="HP"
+          aria-label={`HP ${currentHp} of ${math?.maxHp ?? hp}${math && math.play.tempHp > 0 ? `, ${math.play.tempHp} temporary` : ""}`}
           style={{ ["--hp-fill" as string]: `${Math.max(0, Math.min(100, (currentHp / Math.max(1, math?.maxHp ?? hp)) * 100))}%` }}
           onClick={() => (math ? setDrawer({ kind: "hp" }) : undefined)}
         >
-          <span className="hp-bar-value">{currentHp}</span>
-          <span className="hp-bar-label">
-            HP of {math?.maxHp ?? hp}
-            {math && math.play.tempHp > 0 ? ` · ${math.play.tempHp} temp` : ""}
+          <span className="hp-bar-value">
+            {currentHp} / {math?.maxHp ?? hp} HP
           </span>
+          {math && math.play.tempHp > 0 ? <span className="hp-bar-temp">{math.play.tempHp} temp</span> : null}
         </button>
         <div className="sheet-sticky-vitals">
           <button

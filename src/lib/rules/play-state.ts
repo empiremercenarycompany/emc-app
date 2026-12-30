@@ -26,6 +26,8 @@ export type PlayState = {
   fightingStyle: string | null;
   expertiseIds: string[];
   preparedSpells: string[];
+  /** Cantrips this character knows. Stored on the table card, no schema change. */
+  knownCantrips: string[];
   slotsUsed: number[];
   primalOrder: "magician" | "warden" | null;
   gamingSet: string | null;
@@ -63,6 +65,7 @@ export const EMPTY_PLAY: PlayState = {
   fightingStyle: null,
   expertiseIds: [],
   preparedSpells: [],
+  knownCantrips: [],
   slotsUsed: [],
   primalOrder: null,
   gamingSet: null,
@@ -134,6 +137,7 @@ export function normalizePlay(value: unknown): PlayState {
     fightingStyle: typeof raw.fightingStyle === "string" && raw.fightingStyle.trim() ? raw.fightingStyle.trim().slice(0, 40) : null,
     expertiseIds: textList(raw.expertiseIds, 6),
     preparedSpells: textList(raw.preparedSpells, 30),
+    knownCantrips: textList(raw.knownCantrips, 8),
     slotsUsed: Array.isArray(raw.slotsUsed) ? raw.slotsUsed.slice(0, 9).map((item) => whole(item, 0, 9) ?? 0) : [],
     primalOrder: order,
     gamingSet: gaming,

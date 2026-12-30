@@ -19,7 +19,7 @@ test("dev login opens Alexandria's sheet", async ({ page }) => {
   await page.goto("/character?preview=Alexandria");
   await expect(page.getByRole("heading", { name: "Alexandria", exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /HP/ })).toBeVisible();
-  await expect(page.locator(".hp-bar-value")).toHaveText("13");
+  await expect(page.locator(".hp-bar-value")).toHaveText("13 / 13 HP");
   await expect(page.locator(".vital-chip").nth(1).locator(".stat-value")).toHaveText("14");
   await expect(page.getByText("35 ft")).toBeVisible();
   await expect(page.getByRole("button", { name: "Alchemy" })).toBeVisible();

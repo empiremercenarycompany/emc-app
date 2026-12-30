@@ -15,6 +15,7 @@ describe("local sheet preview fixtures", () => {
     expect(martial.counters.some((row) => row.id === "second_wind")).toBe(true);
     expect(caster.spells?.saveDc).toBeGreaterThan(10);
     expect(caster.spells?.spells.some((spell) => spell.name === "Cure Wounds")).toBe(true);
+    expect(caster.play.knownCantrips).toEqual(["Druidcraft", "Shillelagh"]);
     expect(caster.spells?.spells.some((spell) => spell.name === "Moonbeam")).toBe(true);
     expect(caster.attacks.some((attack) => attack.name === "Scimitar")).toBe(true);
     expect(caster.counters.some((row) => row.id === "wild_shape")).toBe(true);
