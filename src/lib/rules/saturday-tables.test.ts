@@ -23,20 +23,20 @@ const ROOT = path.resolve(__dirname, "../../..");
 describe("saturday table copy", () => {
   it("keeps Strategy's locked labels and sentences", () => {
     expect(Object.values(SATURDAY_TABLE_COPY.labels)).toEqual([
-      "Saturday mornings, 9 AM to 12 PM, first game Jan 2, 2027",
+      "Saturday mornings, 8 AM to 11 AM, first game Jan 2, 2027",
       "Saturday afternoons, 1 PM to 4 PM, first game Jan 2, 2027",
-      "Saturday evenings, 8 PM to 11 PM, first game Jan 2, 2027",
-      "Saturday mornings, 9 AM to 12 PM, first game Jan 9, 2027",
+      "Saturday evenings, 7 PM to 10 PM, first game Jan 2, 2027",
+      "Saturday mornings, 8 AM to 11 AM, first game Jan 9, 2027",
       "Saturday afternoons, 1 PM to 4 PM, first game Jan 9, 2027",
-      "Saturday evenings, 8 PM to 11 PM, first game Jan 9, 2027",
+      "Saturday evenings, 7 PM to 10 PM, first game Jan 9, 2027",
     ]);
     expect(SATURDAY_TABLE_COPY.timeHead).toEqual({
-      morning: "9 AM to 12 PM",
+      morning: "8 AM to 11 AM",
       afternoon: "1 PM to 4 PM",
-      evening: "8 PM to 11 PM",
+      evening: "7 PM to 10 PM",
     });
     expect(SATURDAY_TABLE_COPY.labels["morning:2027-01-02"]).toBe(
-      "Saturday mornings, 9 AM to 12 PM, first game Jan 2, 2027",
+      "Saturday mornings, 8 AM to 11 AM, first game Jan 2, 2027",
     );
     expect(SATURDAY_TABLE_COPY.labels["afternoon:2027-01-02"]).toBe(
       "Saturday afternoons, 1 PM to 4 PM, first game Jan 2, 2027",
@@ -80,7 +80,7 @@ describe("slot ids", () => {
 describe("saturday hall", () => {
   const squads = [
     { id: "ccc", name: "CCC", timeslotId: "afternoon", startsOn: "2027-01-02", placed: 2 },
-    { id: "rbm", name: "RBM", timeslotId: "evening", startsOn: "2027-01-02", placed: 6 },
+    { id: "rbm", name: "RBM", timeslotId: "morning", startsOn: "2027-01-02", placed: 6 },
     { id: "blank", name: "  ", timeslotId: "afternoon", startsOn: "2027-01-09", placed: 0 },
   ];
 
@@ -88,13 +88,13 @@ describe("saturday hall", () => {
     const hall = hallForApp(squads, true);
     expect(hall.map((table) => table.label)).toEqual(Object.values(SATURDAY_TABLE_COPY.labels));
     expect(hall).toHaveLength(6);
-    expect(hall[0]?.squadLine).toBe("Squad forming");
-    expect(hall[0]?.seatsLeft).toBe(6);
+    expect(hall[0]?.squadLine).toBe("RBM");
+    expect(hall[0]?.seatsLeft).toBe(0);
     expect(hall[1]?.squadLine).toBe("CCC");
     expect(hall[1]?.seatsLeft).toBe(4);
     expect(seatLine(4)).toBe("4 of 6 seats left");
-    expect(hall[2]?.squadLine).toBe("RBM");
-    expect(hall[2]?.seatsLeft).toBe(0);
+    expect(hall[2]?.squadLine).toBe("Squad forming");
+    expect(hall[2]?.seatsLeft).toBe(6);
     expect(seatLine(0)).toBe("Full");
     expect(hall[5]?.squadLine).toBe("Squad forming");
     expect(hall[5]?.squadId).toBeNull();
@@ -104,9 +104,9 @@ describe("saturday hall", () => {
   it("hides squad names when the caller is outside the signed-in app", () => {
     const hall = hallForApp(squads, false);
     expect(hall.every((table) => table.squadLine === null && table.squadId === null)).toBe(true);
-    expect(hall[0]?.seatsLeft).toBe(6);
+    expect(hall[0]?.seatsLeft).toBe(0);
     expect(hall[1]?.seatsLeft).toBe(4);
-    expect(hall[2]?.seatsLeft).toBe(0);
+    expect(hall[2]?.seatsLeft).toBe(6);
   });
 
   it("does not invent a filling band or a leftover guess", () => {
@@ -178,8 +178,8 @@ describe("saturday hall", () => {
   });
 
   it("uses the locked email sentence", () => {
-    expect(emailAskedLine("Saturday evenings, 8 PM to 11 PM, first game Jan 9, 2027")).toBe(
-      "You asked for Saturday evenings, 8 PM to 11 PM, first game Jan 9, 2027, at Empire Strength and Fitness, 1539 E Piper St, Idaho Falls. Your squad is set by the session time you choose. Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.",
+    expect(emailAskedLine("Saturday evenings, 7 PM to 10 PM, first game Jan 9, 2027")).toBe(
+      "You asked for Saturday evenings, 7 PM to 10 PM, first game Jan 9, 2027, at Empire Strength and Fitness, 1539 E Piper St, Idaho Falls. Your squad is set by the session time you choose. Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.",
     );
   });
 });

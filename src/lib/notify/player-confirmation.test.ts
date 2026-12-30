@@ -22,7 +22,7 @@ import { playerConfirmationEnabled, sendPlayerConfirmation } from "./player-conf
 
 const input: PlayerConfirmationInput = {
   firstName: "Recruit",
-  preferredSlot: "9 AM–12 PM",
+  preferredSlot: "8–11 AM",
   email: "recruit@example.test",
 };
 
@@ -41,7 +41,7 @@ describe("player confirmation template", () => {
     );
     expect(message.text).toContain("We've received your seat request for the Empire Mercenary Company.");
     expect(message.text).toContain(
-      "You asked for 9 AM–12 PM, at Empire Strength and Fitness, 1539 E Piper St, Idaho Falls. Your squad is set by the session time you choose. Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.",
+      "You asked for 8–11 AM, at Empire Strength and Fitness, 1539 E Piper St, Idaho Falls. Your squad is set by the session time you choose. Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.",
     );
     expect(message.text).not.toMatch(/18\+|18 and up|adults-only|adults only/i);
     expect(message.text).not.toContain("If you're 16 or 17, Empire Strength and Fitness may ask you to sign the gym's waiver.");
@@ -71,7 +71,7 @@ describe("player confirmation template", () => {
   it("names the friend on the enlistment letter only when the player is bringing one", () => {
     const named = confirmationForEnlist({
       displayName: "Ada",
-      trainingSlot: "9 AM–12 PM",
+      trainingSlot: "8–11 AM",
       ageBand: "18_plus",
       email: "ada@example.test",
       gymMember: "not_yet",
@@ -84,7 +84,7 @@ describe("player confirmation template", () => {
     expect(renderPlayerConfirmation(named).text).toContain("You're signing up as Shieldmates with A friend.");
     const alone = confirmationForEnlist({
       displayName: "box@example.test",
-      trainingSlot: "9 AM–12 PM",
+      trainingSlot: "8–11 AM",
       ageBand: "18_plus",
       email: "box@example.test",
       gymMember: null,

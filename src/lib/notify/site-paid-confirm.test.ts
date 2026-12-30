@@ -29,12 +29,12 @@ describe("paid confirmation letter", () => {
     expect(firstName(rec)).toBe("Jordan");
     expect(firstName({ name: "Sam Reed" })).toBe("Sam");
     expect(firstName({ email: "x@example.test" })).toBe("Recruit");
-    expect(paidSlotLine(rec)).toBe("9 AM to 12 PM");
+    expect(paidSlotLine(rec)).toBe("8 AM to 11 AM");
     expect(paidSlotLine({ seat_slot: "daytime", preferred_slot: "morning" })).toBe("1 to 4 PM");
     const letter = renderPaid(rec);
     expect(letter.subject).toBe("Your enlistment is accepted, Jordan");
     expect(letter.preview).toMatch(/^Your spot is locked in\./);
-    expect(letter.text).toContain("Your slot is 9 AM to 12 PM");
+    expect(letter.text).toContain("Your slot is 8 AM to 11 AM");
     expect(letter.text).toContain("January 2 or January 9, 2027");
     expect(letter.text).toContain("emc.thegiantdungeonmaster.com");
     expect(letter.text).toContain("jordan@example.test");
@@ -94,7 +94,7 @@ describe("paid confirmation send", () => {
     expect(rec.seat_slot).toBe("evening");
     expect(rec.company_call_you).toBe("Jo");
     expect(rec.second_choice).toBe("daytime");
-    expect(paidSlotLine(rec)).toBe("8 to 11 PM");
+    expect(paidSlotLine(rec)).toBe("7 to 10 PM");
   });
 });
 

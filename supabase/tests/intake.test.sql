@@ -27,21 +27,23 @@ begin
   if not exists (
     select 1 from public.session_timeslots
     where id = 'evening'
-      and label = '8–11'
-      and start_time = time '20:00'
-      and end_time = time '23:00'
+      and label = '7–10'
+      and start_time = time '19:00'
+      and end_time = time '22:00'
       and time_zone = 'America/Denver'
       and adults_only is not true
   ) then
-    raise exception 'evening is not 8-11 PM America/Denver';
+    raise exception 'evening is not 7-10 PM America/Denver';
   end if;
   if not exists (
     select 1 from public.session_timeslots
     where id = 'morning'
-      and start_time = time '09:00'
-      and end_time = time '12:00'
+      and label = '8–11'
+      and start_time = time '08:00'
+      and end_time = time '11:00'
+      and time_zone = 'America/Denver'
   ) then
-    raise exception 'morning slot times changed';
+    raise exception 'morning is not 8-11 AM America/Denver';
   end if;
   select c.relrowsecurity into v_rls
   from pg_class c
