@@ -22,8 +22,21 @@ test("the table sheet keeps vitals, tabs, and an HP drawer", async ({ page }) =>
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(375);
   }
-  await page.setViewportSize({ width: 360, height: 667 });
-  await expect(page.getByRole("tab", { name: "Downtime" })).toBeVisible();
+  for (const width of [360, 375]) {
+    await page.setViewportSize({ width, height: 812 });
+    for (const label of ["Stats", "Actions", "Spells", "Inventory", "Features", "Downtime", "Growth"]) {
+      const tab = page.getByRole("tab", { name: label });
+      await tab.click();
+      const overflow = await tab.evaluate((element) => element.scrollWidth - element.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+      const box = await tab.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    }
+    const pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(pageOverflow).toBeLessThanOrEqual(1);
+  }
   await page.setViewportSize({ width: 375, height: 812 });
   const chrome = page.locator(".sheet-chrome");
   const chromeBox = await chrome.boundingBox();

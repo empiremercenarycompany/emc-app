@@ -84,6 +84,9 @@ export function DowntimePanel({
             {inventory.downtimeReserved} downtime point{inventory.downtimeReserved === 1 ? " is" : "s are"} in a try waiting on a result.
           </p>
         ) : null}
+        <p className="sheet-note">
+          {Math.min(available, 5)} of 5 downtime points saved toward a guaranteed success.
+        </p>
         <p className="sheet-note">{copy.intro}</p>
         {inventory.goalAwardsThisWeek >= inventory.settings.downtimeLogWeekCap ? (
           <p className="sheet-note">{downtimeWeekCapReached(inventory.settings.downtimeLogWeekCap)}</p>
@@ -92,9 +95,6 @@ export function DowntimePanel({
 
       <article className="paper">
         <h3 className="sheet-abilities-title">Current training</h3>
-        <p className="sheet-note">
-          {Math.min(available, 5)} of 5 downtime points saved toward a guaranteed success.
-        </p>
         {inventory.goals.length === 0 ? <p>{downtimeNothingChosen()}</p> : null}
         <ul className="feature-list">
           {inventory.goals.map((goal) => (
@@ -115,7 +115,7 @@ export function DowntimePanel({
         {available > 0 && available < 4 ? <p>{downtimeMoreForGuarantee(missingForFive)}</p> : null}
         {characterId && !readOnly && openTraining.length > 0 ? (
           <div className="downtime-spend">
-            {available < 4 && !tryAnyway ? (
+            {available < inventory.settings.downtimeMinTry && !tryAnyway ? (
               <button type="button" className="secondary" onClick={() => setTryAnyway(true)}>
                 Try now anyway
               </button>

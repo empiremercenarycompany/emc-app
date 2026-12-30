@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gpEquivalent } from "./coins";
+import { gpEquivalent, gpTotalLabel } from "./coins";
 import { attunedCount, carriedWeight, sourceLabel, type SheetItem } from "./inventory";
 
 const mail: SheetItem = {
@@ -30,5 +30,6 @@ describe("inventory math", () => {
 
   it("totals gp-equivalent from every coin", () => {
     expect(gpEquivalent({ cp: 3, sp: 6, ep: 0, gp: 14, pp: 0 })).toBe(14.63);
+    expect(gpTotalLabel({ cp: 3, sp: 6, ep: 0, gp: 14, pp: 0 })).toBe("14.6");
   });
 });

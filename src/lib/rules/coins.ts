@@ -15,6 +15,12 @@ export function gpEquivalent(purse: CoinPurse): number {
   return Math.round(value * 100) / 100;
 }
 
+/** Table total: one decimal, and no trailing zero. */
+export function gpTotalLabel(purse: CoinPurse): string {
+  const rounded = Math.round(gpEquivalent(purse) * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
 export function addPurse(left: CoinPurse, right: CoinPurse): CoinPurse {
   return {
     cp: left.cp + right.cp,

@@ -628,8 +628,8 @@ export function AttackList({
             onClick={() => (onOpen ? onOpen(attack.key) : onRoll(attack.attackRoll))}
           >
             <span className="attack-name">{attack.name}</span>
-            <span className="attack-range">{attack.range}</span>
             <span className="attack-hit">{formatModifier(attack.toHit)}</span>
+            <span className="attack-range">{attack.range}</span>
             <span className="attack-damage">
               {attack.damage} {attack.type}
             </span>

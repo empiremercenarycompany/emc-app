@@ -31,6 +31,7 @@ export type InventorySettings = {
   downtimePerSession: number;
   downtimePerLog: number;
   downtimeLogWeekCap: number;
+  downtimeMinTry: number;
   downtimeResolver: "staff" | "player";
 };
 
@@ -45,6 +46,7 @@ export const DEFAULT_INVENTORY_SETTINGS: InventorySettings = {
   downtimePerSession: 1,
   downtimePerLog: 1,
   downtimeLogWeekCap: 2,
+  downtimeMinTry: 4,
   downtimeResolver: "staff",
 };
 

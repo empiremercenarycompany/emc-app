@@ -136,6 +136,7 @@ export function CharacterSheet({
   const [actionFilter, setActionFilter] = useState<"all" | "action" | "bonus" | "reaction">("all");
   const [itemRows, setItemRows] = useState<SheetItem[] | null>(null);
   const [collapsed, setCollapsed] = useState(false);
+  const [addingAttack, setAddingAttack] = useState(false);
   useEffect(() => {
     const onScroll = () => setCollapsed(window.scrollY > 24);
     onScroll();
@@ -404,9 +405,7 @@ export function CharacterSheet({
         <h3 className="sheet-abilities-title">Attacks</h3>
         <p className="attack-head" aria-hidden="true">
           <span>Attack</span>
-          <span>Range</span>
           <span>Hit</span>
-          <span>Damage</span>
         </p>
         {actionFilter === "all" || actionFilter === "action" ? (
         math ? (
@@ -449,7 +448,7 @@ export function CharacterSheet({
               {attack.name} · {attack.range} · {formatModifier(attack.toHit)} · {attack.damage}
             </p>
           ))}
-          {readOnly ? null : (
+          {readOnly ? null : addingAttack ? (
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -461,7 +460,7 @@ export function CharacterSheet({
                   ...math.play,
                   customAttacks: [...math.play.customAttacks, { name, toHit, damage: String(data.get("attack_damage") ?? ""), range: String(data.get("attack_range") ?? "5 ft") }].slice(0, 12),
                 });
-                event.currentTarget.reset();
+                setAddingAttack(false);
               }}
             >
               <input name="attack_name" placeholder="Attack name" aria-label="Custom attack name" />
@@ -470,6 +469,10 @@ export function CharacterSheet({
               <input name="attack_range" placeholder="Range" aria-label="Custom attack range" />
               <button type="submit" className="secondary">Add attack</button>
             </form>
+          ) : (
+            <button type="button" className="secondary" onClick={() => setAddingAttack(true)}>
+              Add custom attack
+            </button>
           )}
         </article>
       ) : null}

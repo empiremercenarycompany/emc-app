@@ -4278,18 +4278,19 @@ html[data-theme="dark"] .sheet-sticky .sheet-status-row button.secondary,
 }
 
 .sheet-play .vital-chip {
-  min-height: 28px;
+  min-height: 36px;
   border-radius: 8px;
 }
 
 .sheet-play .vital-chip .stat-value {
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   line-height: 1;
 }
 
 .sheet-play .vital-chip .stat-sub {
-  font-size: 0.58rem;
-  line-height: 1;
+  font-size: 0.72rem;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
 }
 
 .sheet-play .sheet-status-row {
@@ -4379,19 +4380,83 @@ html[data-theme="dark"] .sheet-sticky .sheet-status-row button.secondary,
 
 button.weapon-row,
 .attack-head {
-  grid-template-columns: minmax(0, 1.2fr) 3.8rem 2.2rem minmax(5.6rem, 1.1fr);
-  font-size: 0.86rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name hit"
+    "range damage";
+  gap: 0.1rem 0.6rem;
+  font-size: 0.92rem;
 }
 
-.attack-damage {
-  white-space: nowrap;
-  font-size: 0.78rem;
+.attack-head {
+  grid-template-areas: "name hit";
 }
 
 .attack-name {
+  grid-area: name;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.attack-hit {
+  grid-area: hit;
+  text-align: right;
+  font-weight: 700;
+}
+
+.attack-range,
+.attack-damage {
+  color: var(--color-ink-2);
+  font-size: 0.78rem;
+  white-space: normal;
+}
+
+.attack-range {
+  grid-area: range;
+  text-align: left;
+}
+
+.attack-damage {
+  grid-area: damage;
+  text-align: right;
+}
+
+.coin-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin: 0.2rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coin-grid li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.3rem;
+  padding: 0.25rem 0.35rem;
+  border-bottom: 1px solid rgba(107, 79, 39, 0.28);
+}
+
+.inventory-open {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0.25rem 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+
+.inventory-state {
+  color: var(--color-ink-2);
+  font-size: 0.78rem;
 }
 
 .downtime-pips .pip,

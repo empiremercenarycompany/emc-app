@@ -10,11 +10,12 @@ import {
   useConsumable as markConsumableUsed,
   withdrawInventoryRequest,
 } from "@/lib/actions/inventory";
-import { gpEquivalent } from "@/lib/rules/coins";
+import { gpTotalLabel } from "@/lib/rules/coins";
 import { carryingCapacity, carrySize } from "@/lib/rules/carry";
-import { attunedCount, carriedWeight, sourceLabel, type SheetItem } from "@/lib/rules/inventory";
+import { attunedCount, carriedWeight, type SheetItem } from "@/lib/rules/inventory";
 import type { SheetInventory } from "@/lib/inventory-load";
 import type { PlayState } from "@/lib/rules/play-state";
+import { DetailDrawer } from "@/components/sheet/detail-drawer";
 
 export function InventoryPanel({
   characterId,
@@ -36,6 +37,7 @@ export function InventoryPanel({
   onItems: (items: SheetItem[]) => void;
 }) {
   const [note, setNote] = useState(inventory.notes.join("\n"));
+  const [openId, setOpenId] = useState<string | null>(null);
   const held = inventory.items.filter((item) => item.status === "held");
   const containers = held.filter((item) => item.container);
   const weight = carriedWeight(held);
@@ -86,11 +88,34 @@ export function InventoryPanel({
             ))}
           </div>
         ) : (
-          <p>
-            Copper {coins.cp} · Silver {coins.sp} · Electrum {coins.ep} · Gold {coins.gp} · Platinum {coins.pp}
-          </p>
+          <ul className="coin-grid">
+            <li>
+              <span>GP</span>
+              <strong>{coins.gp}</strong>
+            </li>
+            <li>
+              <span>SP</span>
+              <strong>{coins.sp}</strong>
+            </li>
+            <li>
+              <span>CP</span>
+              <strong>{coins.cp}</strong>
+            </li>
+            {coins.ep > 0 ? (
+              <li>
+                <span>EP</span>
+                <strong>{coins.ep}</strong>
+              </li>
+            ) : null}
+            {coins.pp > 0 ? (
+              <li>
+                <span>PP</span>
+                <strong>{coins.pp}</strong>
+              </li>
+            ) : null}
+          </ul>
         )}
-        <p className="sheet-note">About {gpEquivalent(coins)} GP.</p>
+        <p className="sheet-note">About {gpTotalLabel(coins)} GP.</p>
         {!inventory.settings.playerCoinEdits && characterId && !readOnly ? (
           <form
             className="sheet-split"
@@ -122,61 +147,15 @@ export function InventoryPanel({
         <ul className="feature-list">
           {held.map((item) => (
             <li key={item.id} className="inventory-row">
-              <p>
-                {item.name} · {item.quantity} · {sourceLabel(item.source)} · {item.weight} lb
-                {item.containerId ? ` · in ${held.find((row) => row.id === item.containerId)?.name ?? "container"}` : ""}
-              </p>
-              {readOnly ? null : (
-                <div className="pip-row">
-                  <button type="button" className="secondary" onClick={() => void equip(item, !item.equipped)}>
-                    {item.equipped ? "Unequip" : "Equip"}
-                  </button>
-                  {item.requiresAttunement ? (
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => {
-                        onItems(inventory.items.map((row) => (row.id === item.id ? { ...row, attuned: !row.attuned } : row)));
-                        if (characterId) void setItemAttuned(item.id, !item.attuned);
-                      }}
-                    >
-                      {item.attuned ? "Unattune" : "Attune"}
-                    </button>
-                  ) : null}
-                  {item.kind === "consumable" ? (
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => {
-                        if (characterId) void markConsumableUsed(item.id);
-                      }}
-                    >
-                      Mark used
-                    </button>
-                  ) : null}
-                  {containers.length > 0 && !item.container ? (
-                    <label>
-                      Container
-                      <select
-                        aria-label={`Container for ${item.name}`}
-                        value={item.containerId ?? ""}
-                        onChange={(event) => {
-                          const containerId = event.target.value || null;
-                          onItems(inventory.items.map((row) => (row.id === item.id ? { ...row, containerId } : row)));
-                          if (characterId) void setItemContainer(item.id, containerId);
-                        }}
-                      >
-                        <option value="">Carried</option>
-                        {containers.map((box) => (
-                          <option key={box.id} value={box.id}>
-                            {box.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : null}
-                </div>
-              )}
+              <button type="button" className="inventory-open" onClick={() => setOpenId(item.id)}>
+                <span>
+                  {item.name}
+                  {item.quantity > 1 ? ` · ${item.quantity}` : ""}
+                </span>
+                <span className="inventory-state">
+                  {item.equipped ? "Equipped" : item.attuned ? "Attuned" : item.containerId ? "Stored" : "Carried"}
+                </span>
+              </button>
             </li>
           ))}
         </ul>
@@ -296,6 +275,78 @@ export function InventoryPanel({
           }}
         />
       </article>
+      {openId ? (
+        <DetailDrawer
+          title={held.find((item) => item.id === openId)?.name ?? "Item"}
+          eyebrow="Inventory"
+          onClose={() => setOpenId(null)}
+        >
+          {(() => {
+            const item = held.find((row) => row.id === openId);
+            if (!item) return null;
+            return (
+              <div className="inventory-drawer">
+                <p className="sheet-note">
+                  {item.quantity} · {item.weight} lb
+                  {item.equipped ? " · Equipped" : ""}
+                  {item.attuned ? " · Attuned" : ""}
+                </p>
+                {readOnly ? null : (
+                  <div className="pip-row">
+                    <button type="button" className="secondary" onClick={() => void equip(item, !item.equipped)}>
+                      {item.equipped ? "Unequip" : "Equip"}
+                    </button>
+                    {item.requiresAttunement ? (
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => {
+                          onItems(inventory.items.map((row) => (row.id === item.id ? { ...row, attuned: !row.attuned } : row)));
+                          if (characterId) void setItemAttuned(item.id, !item.attuned);
+                        }}
+                      >
+                        {item.attuned ? "Unattune" : "Attune"}
+                      </button>
+                    ) : null}
+                    {item.kind === "consumable" ? (
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => {
+                          if (characterId) void markConsumableUsed(item.id);
+                        }}
+                      >
+                        Mark used
+                      </button>
+                    ) : null}
+                  </div>
+                )}
+                {!readOnly && containers.length > 0 && !item.container ? (
+                  <label>
+                    Store in
+                    <select
+                      aria-label={`Container for ${item.name}`}
+                      value={item.containerId ?? ""}
+                      onChange={(event) => {
+                        const containerId = event.target.value || null;
+                        onItems(inventory.items.map((row) => (row.id === item.id ? { ...row, containerId } : row)));
+                        if (characterId) void setItemContainer(item.id, containerId);
+                      }}
+                    >
+                      <option value="">Carried</option>
+                      {containers.map((box) => (
+                        <option key={box.id} value={box.id}>
+                          {box.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+              </div>
+            );
+          })()}
+        </DetailDrawer>
+      ) : null}
     </div>
   );
 }
