@@ -1,4 +1,4 @@
-import { pointBuyCost } from "./point-buy";
+import { growthScoreCost } from "./point-buy";
 import { ABILITIES, type AbilityName, type AbilityScores } from "./starting-array";
 
 export const POOLS = ["physical", "constitution", "mental", "social", "free"] as const;
@@ -45,9 +45,10 @@ export type SpendCheck =
   | { ok: false; rejection: SpendRejection };
 
 /**
- * A pool pays only for its own abilities. Refunds return to that same pool.
+ * A pool pays first for its own abilities. Attendance Growth covers the rest.
+ * Refunds return to that same pool.
  * Purchases and refunds in one pool net out before the balance is checked.
- * Scores stay on the configured point-buy table (8 through 15 until John says otherwise).
+ * Growth raises stay between 8 and 20. Creation still uses the 8 through 15 table.
  */
 export function checkSpend(input: {
   from: AbilityScores;
@@ -57,8 +58,8 @@ export function checkSpend(input: {
   const deltas: PoolBalances = { physical: 0, constitution: 0, mental: 0, social: 0, free: 0 };
 
   for (const ability of ABILITIES) {
-    const oldCost = pointBuyCost(input.from[ability]);
-    const newCost = pointBuyCost(input.to[ability]);
+    const oldCost = growthScoreCost(input.from[ability]);
+    const newCost = growthScoreCost(input.to[ability]);
     if (oldCost == null || newCost == null) {
       return { ok: false, rejection: "scoreOutOfRange" };
     }
@@ -92,8 +93,8 @@ export function stepScore(input: {
   const to: AbilityScores = { ...input.scores, [input.ability]: next };
   const check = checkSpend({ from: input.scores, to, pools: input.pools });
   if (!check.ok) return null;
-  const oldCost = pointBuyCost(input.scores[input.ability]);
-  const newCost = pointBuyCost(next);
+  const oldCost = growthScoreCost(input.scores[input.ability]);
+  const newCost = growthScoreCost(next);
   if (oldCost == null || newCost == null) return null;
   return { scores: to, pools: check.poolsAfter, costDelta: newCost - oldCost };
 }

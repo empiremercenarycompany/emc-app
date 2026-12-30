@@ -31,6 +31,7 @@ import { currentWeekStart } from "@/lib/rules/dates";
 import { backgroundLabel, featLabel } from "@/lib/rules/backgrounds";
 import { alsoTrainedLabels, characterSkillIds } from "@/lib/rules/proficiency-grants";
 import { speciesLabel } from "@/lib/rules/species-names";
+import { increaseBankLabel } from "@/lib/rules/impact";
 import { ABILITIES, type AbilityName } from "@/lib/rules/starting-array";
 import type { CombatInput } from "@/lib/rules/sheet-math";
 import { GrewUpForm } from "@/components/grew-up-form";
@@ -661,7 +662,7 @@ export default async function CharacterPage({
         </div>
       </Panel>
       <Panel title="Raise an ability">
-        {increases.map((increase: { ability: string; to: number; cost: number; pool: string }) => {
+        {increases.map((increase: { ability: string; to: number; cost: number; pool: string; from_pool?: number; from_free?: number }) => {
           const next = { ...scores, [increase.ability]: increase.to };
           return (
             <ResultForm
@@ -674,7 +675,7 @@ export default async function CharacterPage({
                 <input key={ability} type="hidden" name={ability} value={next[ability]} />
               ))}
               <p className="text-sm text-mute">
-                From {BANK[increase.pool] ?? "workouts"} · {abilityLabel(increase.ability)} {scores[increase.ability as AbilityName]} to{" "}
+                From {increaseBankLabel(increase, BANK)} · {abilityLabel(increase.ability)} {scores[increase.ability as AbilityName]} to{" "}
                 {increase.to} · costs {increase.cost} Growth
               </p>
             </ResultForm>
