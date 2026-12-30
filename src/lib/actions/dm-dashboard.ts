@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requireDashboardDm } from "@/lib/dm-dashboard/access";
 import { parsePrepDocx } from "@/lib/dm-dashboard/parse";
+import { snapshotCues, unmappedCues } from "@/lib/dm-dashboard/cues";
 import { unmatchedNames } from "@/lib/dm-dashboard/match";
 import type { PrepSnapshot } from "@/lib/dm-dashboard/types";
 import type { ActionResult } from "@/lib/types";
@@ -37,7 +38,7 @@ function prepDiff(previous: PrepSnapshot | null, next: PrepSnapshot): string[] {
 }
 
 export async function previewPrepUpload(formData: FormData): Promise<
-  ActionResult | { preview: PrepSnapshot; unmatched: string[]; hash: string; filename: string; diff: string[] }
+  ActionResult | { preview: PrepSnapshot; unmatched: string[]; hash: string; filename: string; diff: string[]; unmapped: string[] }
 > {
   const gate = await requireDashboardDm();
   if (gate.error || !gate.supabase || !gate.guildId) return { error: gate.error ?? "Sign in first." };
@@ -73,12 +74,18 @@ export async function previewPrepUpload(formData: FormData): Promise<
       .maybeSingle();
     previous = (active?.parsed as PrepSnapshot | undefined) ?? null;
   }
+  const { data: mappings } = await gate.supabase.from("dm_sound_mappings").select("cue_type, cue_key").eq("guild_id", gate.guildId);
+  const unmapped = unmappedCues(
+    snapshotCues(parsed.snapshot),
+    (mappings ?? []).map((row) => ({ type: row.cue_type, key: row.cue_key })),
+  ).map((cue) => `${cue.type}: ${cue.name}`);
   return {
     preview: parsed.snapshot,
     unmatched,
     hash: createHash("sha256").update(bytes).digest("hex"),
     filename: file.name || "prep.docx",
     diff: prepDiff(previous, parsed.snapshot),
+    unmapped,
   };
 }
 

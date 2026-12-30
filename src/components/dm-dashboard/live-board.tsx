@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { RichText } from "@/components/dm-dashboard/rich-text";
+import { Soundboard, type SavedMapping, type SoundAsset } from "@/components/dm-dashboard/soundboard";
 import {
   acceptPendingPrep,
   attachNpcPortrait,
@@ -41,6 +42,9 @@ export function LiveBoard(props: {
   signoffs: { key: string; decision: string }[];
   queue: { key: string; title: string; source: string }[];
   dossiers: { name: string; looks: string; voice: string; personality: string; secrets: string }[];
+  soundAssets: SoundAsset[];
+  soundMappings: SavedMapping[];
+  combatAssetId: string | null;
 }) {
   const tables = props.squads.filter((squad) => props.sessionSquadIds.includes(squad.id));
   const [squadId, setSquadId] = useState(tables[0]?.id ?? props.sessionSquadIds[0] ?? "");
@@ -214,12 +218,24 @@ export function LiveBoard(props: {
     }
   }
 
+  const soundboard = (
+    <Soundboard
+      scene={scene}
+      squadId={squadId}
+      hidden={hidden}
+      assets={props.soundAssets}
+      mappings={props.soundMappings}
+      combatAssetId={props.combatAssetId}
+    />
+  );
+
   if (hidden) {
     return (
       <main id="main" className="dm-live-hidden">
         <div aria-hidden="true">
           <p>Screen hidden.</p>
         </div>
+        {soundboard}
         <button type="button" onClick={() => setHidden(false)}>
           Show dashboard
         </button>
@@ -244,6 +260,7 @@ export function LiveBoard(props: {
           Hide
         </button>
       </header>
+      {soundboard}
       {props.pending ? (
         <form
           className="notice"

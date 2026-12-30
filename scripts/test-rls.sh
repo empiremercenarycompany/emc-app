@@ -61,6 +61,7 @@ run_sql -f supabase/tests/downtime_earn.test.sql
 run_sql -f supabase/tests/auto_mission_progress.test.sql
 run_sql -f supabase/tests/archivist_loot.test.sql
 run_sql -f supabase/tests/dm_live_dashboard.test.sql
+run_sql -f supabase/tests/dm_soundboard.test.sql
 echo "RLS tests passed"
 
 echo "Test account seed"

@@ -2546,6 +2546,16 @@ html[data-display-face="corleone"] :is(h1, h2, h3, .display, .wordmark, .sheet-n
 }
 
 /* Live DM dashboard. Phone first, calm, pictures visible. */
+.dm-sound-bar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  margin: 0.6rem 0;
+  padding: 0.5rem;
+  background: #f4efe4;
+  color: #1c1916;
+  border: 1px solid rgba(210, 176, 122, 0.28);
+}
 .dm-live-shell {
   width: min(100%, 52rem);
   margin-inline: auto;

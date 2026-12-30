@@ -30,7 +30,7 @@ export default async function LiveSessionPage({ params }: { params: Promise<{ se
   }
   const { data: session } = await supabase.from("sessions").select("id, title, session_date, squad_id").eq("id", sessionId).maybeSingle();
   if (!session) redirect("/dm/live");
-  const [{ data: versions }, { data: live }, { data: squads }, { data: notes }, { data: facts }, { data: knowledge }, { data: attendance }, { data: characters }, { data: signoffs }, { data: queue }, { data: npcQueue }, { data: rewards }, { data: glossary }, { data: portraits }] =
+  const [{ data: versions }, { data: live }, { data: squads }, { data: notes }, { data: facts }, { data: knowledge }, { data: attendance }, { data: characters }, { data: signoffs }, { data: queue }, { data: npcQueue }, { data: rewards }, { data: glossary }, { data: portraits }, { data: soundAssets }, { data: soundMappings }, { data: soundSettings }] =
     await Promise.all([
       supabase.from("dm_dashboard_versions").select("id, status, parsed, warnings, filename, version_number, squad_ids").eq("session_id", sessionId).order("version_number", { ascending: false }),
       supabase.from("dm_dashboard_live").select("*").eq("session_id", sessionId),
@@ -46,6 +46,9 @@ export default async function LiveSessionPage({ params }: { params: Promise<{ se
       supabase.from("goal_rewards").select("id, status, story_reward").eq("status", "ready"),
       supabase.from("glossary_entries").select("id, name, kind").eq("guild_id", viewer.guildId),
       supabase.from("dm_dashboard_images").select("npc_name, mime, bytes").eq("session_id", sessionId),
+      supabase.from("dm_sound_assets").select("id, title, author, license, license_url, source_url").eq("guild_id", viewer.guildId).order("title"),
+      supabase.from("dm_sound_mappings").select("cue_type, cue_key, cue_label, asset_id, asset_id_b").eq("guild_id", viewer.guildId),
+      supabase.from("dm_sound_settings").select("combat_asset_id").eq("guild_id", viewer.guildId).maybeSingle(),
     ]);
   const active = (versions ?? []).find((row) => row.status === "active");
   const pending = (versions ?? []).find((row) => row.status === "pending");
@@ -120,6 +123,22 @@ export default async function LiveSessionPage({ params }: { params: Promise<{ se
         ...(npcQueue ?? []).map((row) => ({ key: `npc:${row.id}`, title: row.name, source: "character_npcs" })),
         ...(rewards ?? []).map((row) => ({ key: `reward:${row.id}`, title: "Goal reward ready", source: "goal_rewards" })),
       ]}
+      soundAssets={(soundAssets ?? []).map((asset) => ({
+        id: asset.id,
+        title: asset.title,
+        author: asset.author,
+        license: asset.license,
+        licenseUrl: asset.license_url,
+        sourceUrl: asset.source_url,
+      }))}
+      soundMappings={(soundMappings ?? []).map((mapping) => ({
+        type: mapping.cue_type,
+        key: mapping.cue_key,
+        label: mapping.cue_label,
+        assetId: mapping.asset_id,
+        assetIdB: mapping.asset_id_b,
+      }))}
+      combatAssetId={soundSettings?.combat_asset_id ?? null}
       dossiers={(glossary ?? []).map((entry) => {
         const dossier = (dossiers ?? []).find((row) => row.entry_id === entry.id);
         return {

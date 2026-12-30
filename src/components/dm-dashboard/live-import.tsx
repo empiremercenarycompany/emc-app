@@ -17,6 +17,7 @@ export function LiveImport({
   const [preview, setPreview] = useState<PrepSnapshot | null>(null);
   const [diff, setDiff] = useState<string[]>([]);
   const [unmatched, setUnmatched] = useState<string[]>([]);
+  const [unmapped, setUnmapped] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [sessionId, setSessionId] = useState(sessions[0]?.id ?? "");
@@ -44,6 +45,7 @@ export function LiveImport({
           setPreview(result.preview);
           setDiff(result.diff);
           setUnmatched(result.unmatched);
+          setUnmapped(result.unmapped);
         }}
       >
         <input
@@ -93,6 +95,7 @@ export function LiveImport({
             </p>
           ))}
           {unmatched.length ? <p>Unmatched names: {unmatched.join(", ")}</p> : <p>Every named person and place matched a record.</p>}
+          {unmapped.length ? <p>Unassigned sound cues: {unmapped.join(", ")}. Import does not play audio.</p> : null}
           <RichText paragraphs={preview.scenes[0]?.paragraphs.slice(0, 8) ?? []} />
           <button
             type="button"

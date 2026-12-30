@@ -39,7 +39,12 @@ Stat blocks: none
 Maps: Workshop floor
 Handouts: none
 Image: scene-gate
+Nova Board: Copper Workshop
+Music: Steady gears
+One-shots: Metal latch
 ```
+
+Nova Board is one ambience cue. Music is one music cue. Keep the whole line, including `/`, `&`, or parentheses. One-shots are separated by commas. Use `None` or omit a line for silence. Copy a cue name exactly when reusing a sound. The dashboard soundboard matches those names.
 
 `Priority` is `MUST-HIT` or `OPTIONAL`. `Trim` is the cut to make when the table is behind.
 
@@ -86,4 +91,4 @@ Name each image in text (`Image: portrait-mira`) and embed the picture near that
 
 Resolve comments and suggestions, or copy them into the document. The `.docx` export can drop them. The app does not connect to Google.
 
-A fictional example is `src/fixtures/dm-dashboard/fictional-prep.docx`. The older unlabeled sample is `fictional-prep-legacy.docx`.
+A fictional example is `src/fixtures/dm-dashboard/fictional-prep.docx`. The older unlabeled sample is `fictional-prep-legacy.docx`. Sound mapping and uploads are described in `docs/DM_SOUNDBOARD.md`.
