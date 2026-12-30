@@ -1,0 +1,50 @@
+import { expect, test } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+
+const ARTIFACTS = "/tmp/emc-sheet-shots";
+
+test("the table sheet keeps vitals, tabs, and an HP drawer", async ({ page }) => {
+  mkdirSync(ARTIFACTS, { recursive: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/character");
+  await expect(page.getByRole("button", { name: "HP" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Stats" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Actions" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Spells" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Gear" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Features" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Growth" })).toBeVisible();
+  await page.screenshot({ path: `${ARTIFACTS}/character-sheet-mobile-stats.png`, fullPage: true });
+
+  await page.getByRole("button", { name: "HP" }).click();
+  await expect(page.getByRole("dialog", { name: "HP" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Damage" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Heal" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Temp HP" })).toBeVisible();
+  await page.screenshot({ path: `${ARTIFACTS}/character-sheet-mobile-hp.png` });
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("tab", { name: "Actions" }).click();
+  await expect(page.getByRole("button", { name: /Unarmed strike/ })).toBeVisible();
+  await page.getByRole("button", { name: /Unarmed strike/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.screenshot({ path: `${ARTIFACTS}/character-sheet-mobile-actions.png`, fullPage: true });
+
+  await page.getByRole("button", { name: "Short rest" }).click();
+  await expect(page.getByRole("dialog", { name: "Rest" })).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  const bar = page.locator("nav.tab-bar");
+  const barBox = await bar.boundingBox();
+  const drawerPad = await page.locator("main").evaluate((element) => Number.parseFloat(getComputedStyle(element).paddingBottom));
+  expect(barBox).not.toBeNull();
+  expect(drawerPad).toBeGreaterThan(barBox!.height);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/character");
+  await expect(page.getByRole("tab", { name: "Stats" })).toBeVisible();
+  await page.screenshot({ path: `${ARTIFACTS}/character-sheet-desktop-stats.png`, fullPage: true });
+  await page.getByRole("tab", { name: "Actions" }).click();
+  await page.screenshot({ path: `${ARTIFACTS}/character-sheet-desktop-actions.png`, fullPage: true });
+});

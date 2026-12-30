@@ -14,9 +14,12 @@ import { SHEET_SKILLS, armorClass, proficiencyBonus, walkingSpeed } from "@/lib/
 import { buildCombatSheet, skillModifier, type CombatInput } from "@/lib/rules/sheet-math";
 import type { PlayState } from "@/lib/rules/play-state";
 import { saveTableCard } from "@/lib/actions/character";
-import { GearCombat, OverviewCombat, QuickActions, StoryCombat } from "@/components/sheet-combat";
+import { AttackList, GearCombat, OverviewCombat, QuickActions, RestPanel, StoryCombat } from "@/components/sheet-combat";
 import { Portrait } from "@/components/portrait";
 import { ABILITIES, type AbilityName } from "@/lib/rules/starting-array";
+import { DetailDrawer } from "@/components/sheet/detail-drawer";
+import { HpPanel } from "@/components/sheet/hp-panel";
+import { SHEET_TABS } from "@/components/sheet/tabs";
 
 const CRESTS: Record<AbilityName, { id: string; label: string; meaning: string; built: string }> = {
   strength: { id: "str", label: "Strength", meaning: "How hard you can push, pull and lift.", built: "workouts" },
@@ -32,7 +35,13 @@ const CRESTS: Record<AbilityName, { id: string; label: string; meaning: string; 
   charisma: { id: "cha", label: "Charisma", meaning: "How well you connect with people.", built: "social goals" },
 };
 
-const TABS = ["Overview", "Skills", "Gear", "Story", "Progress"] as const;
+type Drawer =
+  | { kind: "hp" }
+  | { kind: "rest" }
+  | { kind: "attack"; key: string }
+  | { kind: "spell"; name: string; text: string; level?: number }
+  | { kind: "action"; name: string; text: string }
+  | { kind: "stat"; title: string; detail: string };
 
 export function CharacterSheet({
   name,
@@ -112,6 +121,7 @@ export function CharacterSheet({
   const [roll, setRoll] = useState<string | null>(null);
   const [critMin, setCritMin] = useState(0);
   const [draft, setDraft] = useState<PlayState | null>(null);
+  const [drawer, setDrawer] = useState<Drawer | null>(null);
   const math = combat ? buildCombatSheet({ ...combat, play: draft ?? combat.play }) : null;
   const writePlay = (play: PlayState) => {
     if (!readOnly) setDraft(play);
@@ -127,9 +137,14 @@ export function CharacterSheet({
     showsLevelFourProgress(level) && levelFourCompleted != null
       ? levelFourProgress(levelFourCompleted, levelFourRequired)
       : null;
+  const currentHp = math ? (math.play.currentHp ?? math.currentHp) : hp;
+  const shownAc = math?.ac ?? ac;
+  const shownSpeed = math?.speed ?? speed;
+  const shownInit = math ? math.initiative : dex + initiativeBonus;
+  const shownProf = math?.proficiency ?? bonus;
 
   function show(index: number) {
-    setTab((index + TABS.length) % TABS.length);
+    setTab((index + SHEET_TABS.length) % SHEET_TABS.length);
   }
 
   function onKeys(event: KeyboardEvent<HTMLDivElement>) {
@@ -137,7 +152,7 @@ export function CharacterSheet({
     const delta = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (!delta || !Number.isInteger(index)) return;
     event.preventDefault();
-    const next = (index + delta + TABS.length) % TABS.length;
+    const next = (index + delta + SHEET_TABS.length) % SHEET_TABS.length;
     show(next);
     event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   }
@@ -169,189 +184,185 @@ export function CharacterSheet({
     );
   }
 
-  const overview = (
-    <article className="paper sheet-doc">
-      {math ? <QuickActions math={math} onPlay={writePlay} /> : null}
-      <div className="sheet-id">
-        <div className="portrait-frame">
-          <Portrait src={portraitSrc} />
+  function skillMod(skill: (typeof SHEET_SKILLS)[number]): number {
+    return skillModifier({
+      abilityMod: abilityModifier(scores[skill.ability]),
+      trained: trainedSkill(skill),
+      expert: (math?.play.expertiseIds ?? []).includes(skill.id),
+      proficiency: math?.proficiency ?? bonus,
+      exhaustion: math?.play.exhaustion ?? 0,
+    });
+  }
+
+  const investigation = SHEET_SKILLS.find((skill) => skill.id === "investigation");
+  const insight = SHEET_SKILLS.find((skill) => skill.id === "insight");
+  const openAttack = math?.attacks.find((attack) => attack.key === (drawer?.kind === "attack" ? drawer.key : ""));
+
+  const stats = (
+    <div className="sheet-doc sheet-stats">
+      <article className="paper">
+        <div className="sheet-id">
+          <div className="portrait-frame">
+            <Portrait src={portraitSrc} />
+          </div>
+          <div>
+            <h2 className="sheet-name">{name}</h2>
+            <p className="sheet-rank">
+              {math ? math.rankLine : classLabel}
+              {math?.subclassHomebrew ? <span className="trained-pill">Homebrew</span> : null}
+            </p>
+            <p className="sheet-level">
+              Level {math ? math.shownLevel : level}
+              {toward ? ` · Toward level 4 · ${toward.label}` : null}
+            </p>
+          </div>
         </div>
-        <div>
-          <h2 className="sheet-name">{name}</h2>
-          <p className="sheet-rank">
-            {math ? math.rankLine : classLabel}
-            {math?.subclassHomebrew ? <span className="trained-pill">Homebrew</span> : null}
+        {math?.classWarning ? (
+          <p className="sheet-alert" role="alert">
+            {math.classWarning}
           </p>
-          <p className="sheet-level">
-            Level {math ? math.shownLevel : level}
-            {toward ? ` · Toward level 4 · ${toward.label}` : null}
-          </p>
-        </div>
-      </div>
-      {math ? (
-        <div className="sheet-vitals">
-          {math.classWarning ? (
-            <p className="sheet-alert" role="alert">
-              {math.classWarning}
-            </p>
-          ) : null}
-          <div className="stat-row">
-            <div className="stat-chip">
-              <div className="stat-value">{math.currentHp}</div>
-              <Term id="hp">HP</Term>
-              <span className="stat-sub">of {math.maxHp}</span>
-            </div>
-            <div className="stat-chip" title={math.acDetail}>
-              <div className="stat-value">{math.ac}</div>
-              <Term id="ac">AC</Term>
-              <span className="stat-sub">{math.acDetail}</span>
-            </div>
-            <div className="stat-chip" title={math.speedDetail}>
-              <div className="stat-value">{math.speed} ft</div>
-              <Term id="speed">Speed</Term>
-              <span className="stat-sub">{math.speedDetail}</span>
-            </div>
-          </div>
-          <div className="stat-row">
-            <div className="stat-chip">
-              <div className="stat-value">{formatModifier(math.proficiency)}</div>
-              <span className="stat-sub">Proficiency</span>
-            </div>
-            <div className="stat-chip" title={math.initiativeDetail}>
-              <div className="stat-value">{formatModifier(math.initiative)}</div>
-              <Term id="initiative">Initiative</Term>
-              <span className="stat-sub">{math.initiativeDetail}</span>
-            </div>
-            <div className="stat-chip" title={math.passiveDetail}>
-              <div className="stat-value">{math.passivePerception}</div>
-              <span className="stat-sub">Passive Perception. {math.passiveDetail}</span>
-            </div>
-          </div>
-          <OverviewCombat
-            math={math}
-            species={combat?.species ?? null}
-            onPlay={writePlay}
-            tuckCombat={!combat?.inducted || level <= 1}
-          />
-          {conditionLabel && conditionTermId(conditionLabel) ? (
-            <p>
-              <Term id={conditionTermId(conditionLabel) ?? "initiative"} className="condition-chip">
-                {conditionLabel}
-              </Term>
-            </p>
-          ) : null}
-          {characterId && !readOnly ? (
-            <p className="sheet-note" role="status">
-              {saveState === "saving" ? "Saving" : saveState === "saved" ? "Saved" : saveState === "error" ? "Could not save yet" : "Changes save on their own"}
-            </p>
-          ) : null}
-        </div>
-      ) : (
-        <>
-      <div className="stat-row">
-        {(
-          [
-            ["hp", String(hp), "HP"],
-            ["ac", String(ac), "AC"],
-            ["speed", String(speed), "Speed"],
-          ] as const
-        ).map(([id, value, label]) => (
-          <div key={id} className="stat-chip">
-            <div className="stat-value">{value}</div>
-            <Term id={id}>{label}</Term>
-          </div>
-        ))}
-      </div>
-      <p className="sheet-note">
-        <Term id="initiative">Initiative {formatModifier(dex + initiativeBonus)}</Term>
+        ) : null}
         {conditionLabel && conditionTermId(conditionLabel) ? (
-          <Term id={conditionTermId(conditionLabel) ?? "initiative"} className="condition-chip">
-            {conditionLabel}
-          </Term>
-        ) : initiativeNote ? (
-          <span> · {initiativeNote}</span>
+          <p>
+            <Term id={conditionTermId(conditionLabel) ?? "initiative"} className="condition-chip">
+              {conditionLabel}
+            </Term>
+          </p>
+        ) : initiativeNote && !math ? (
+          <p className="sheet-note">{initiativeNote}</p>
         ) : null}
-        {saves && saves.length > 0 ? (
-          <>
-            {" · "}
+        {saves && saves.length > 0 && !math ? (
+          <p className="sheet-note">
             <Term id="saves">Saves {saves.join(", ")}</Term>
-          </>
+          </p>
         ) : null}
-      </p>
-        </>
-      )}
-      <h3 className="sheet-abilities-title">Your six abilities</h3>
-      <p className="sheet-note">Your real life builds these. Tap a name to learn more.</p>
-      <ul className="crest-grid">
+        <h3 className="sheet-abilities-title">Your six abilities</h3>
+        <p className="sheet-note">Your real life builds these. Tap a name to learn more.</p>
+        <ul className="crest-grid">
+          {ABILITIES.map((ability) => {
+            const crest = CRESTS[ability];
+            const modifier = abilityModifier(scores[ability]);
+            return (
+              <li key={ability} className="crest">
+                <Term id={crest.id}>{crest.label}</Term>
+                <div className="crest-mod">{formatModifier(modifier)}</div>
+                <div className="crest-score">Score {scores[ability]}</div>
+                <p>{crest.meaning}</p>
+                <span className="built-tag">Built by {crest.built}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </article>
+      {math ? (
+        <article className="paper">
+          <h3 className="sheet-abilities-title">Saving throws</h3>
+          <ul className="save-grid">
+            {math.saves.map((save) => (
+              <li key={save.id}>
+                <button
+                  type="button"
+                  className="skill-row save-tap"
+                  onClick={() => offer(checkExpression(save.modifier))}
+                >
+                  <span>
+                    {save.proficient ? <span className="trained-pill">Proficient</span> : null} {save.label}
+                  </span>
+                  <span className="skill-mod">{formatModifier(save.modifier)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ) : null}
+      <article className="paper">
+        <h3 className="sheet-abilities-title">Skills</h3>
+        <p className="sheet-note">Trained skills are highlighted. Roll adds your number to a d20.</p>
         {ABILITIES.map((ability) => {
           const crest = CRESTS[ability];
-          const modifier = abilityModifier(scores[ability]);
+          const rows = SHEET_SKILLS.filter((skill) => skill.ability === ability);
+          if (rows.length === 0) return null;
           return (
-            <li key={ability} className="crest">
-              <Term id={crest.id}>{crest.label}</Term>
-              <div className="crest-mod">{formatModifier(modifier)}</div>
-              <div className="crest-score">Score {scores[ability]}</div>
-              <p>{crest.meaning}</p>
-              <span className="built-tag">Built by {crest.built}</span>
-            </li>
+            <section key={ability} className="skill-group">
+              <div className="skill-head">
+                <h3>{crest.label}</h3>
+                <span>{crest.built}</span>
+              </div>
+              <ul>
+                {rows.map((skill) => {
+                  const mod = skillMod(skill);
+                  const expression = checkExpression(mod);
+                  return (
+                    <li key={skill.id} className={trainedSkill(skill) ? "skill-row trained" : "skill-row"}>
+                      <span>
+                        {skillLabel(skill.id)}
+                        {trainedSkill(skill) ? <span className="trained-pill">Trained</span> : null}
+                        {skill.id === "athletics" && math?.remarkableAthlete ? <span className="trained-pill">Advantage</span> : null}
+                      </span>
+                      <span className="skill-mod">{formatModifier(mod)}</span>
+                      <button type="button" className="roll-btn" onClick={() => offer(expression)}>
+                        Roll
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           );
         })}
-      </ul>
-    </article>
-  );
-
-  const skills = (
-    <article className="paper sheet-doc">
-      <p className="sheet-note">Trained skills are highlighted. Roll adds your number to a d20.</p>
-      {ABILITIES.map((ability) => {
-        const crest = CRESTS[ability];
-        const rows = SHEET_SKILLS.filter((skill) => skill.ability === ability);
-        if (rows.length === 0) return null;
-        return (
-          <section key={ability} className="skill-group">
-            <div className="skill-head">
-              <h3>{crest.label}</h3>
-              <span>{crest.built}</span>
-            </div>
-            <ul>
-              {rows.map((skill) => {
-                const mod = skillModifier({
-                  abilityMod: abilityModifier(scores[skill.ability]),
-                  trained: trainedSkill(skill),
-                  expert: (math?.play.expertiseIds ?? []).includes(skill.id),
-                  proficiency: math?.proficiency ?? bonus,
-                  exhaustion: math?.play.exhaustion ?? 0,
-                });
-                const expression = checkExpression(mod);
-                return (
-                  <li key={skill.id} className={trainedSkill(skill) ? "skill-row trained" : "skill-row"}>
-                    <span>
-                      {skillLabel(skill.id)}
-                      {trainedSkill(skill) ? <span className="trained-pill">Trained</span> : null}
-                      {skill.id === "athletics" && math?.remarkableAthlete ? <span className="trained-pill">Advantage</span> : null}
-                    </span>
-                    <span className="skill-mod">{formatModifier(mod)}</span>
-                    <button type="button" className="roll-btn" onClick={() => offer(expression)}>
-                      Roll
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
-      {(alsoTrained ?? []).length > 0 ? (
-        <p className="sheet-note">Also trained: {(alsoTrained ?? []).join(", ")}</p>
-      ) : null}
-    </article>
-  );
-
-  const gear = (
-    <div className="flex flex-col gap-3 sheet-doc">
+        {(alsoTrained ?? []).length > 0 ? (
+          <p className="sheet-note">Also trained: {(alsoTrained ?? []).join(", ")}</p>
+        ) : null}
+      </article>
       <article className="paper">
+        <h3 className="sheet-abilities-title">Passive senses</h3>
+        <ul className="save-grid">
+          <li className="save-row">
+            <span>Passive Perception</span>
+            <span className="skill-mod">{math ? math.passivePerception : 10 + abilityModifier(scores.wisdom)}</span>
+          </li>
+          {investigation ? (
+            <li className="save-row">
+              <span>Passive Investigation</span>
+              <span className="skill-mod">{10 + skillMod(investigation)}</span>
+            </li>
+          ) : null}
+          {insight ? (
+            <li className="save-row">
+              <span>Passive Insight</span>
+              <span className="skill-mod">{10 + skillMod(insight)}</span>
+            </li>
+          ) : null}
+        </ul>
+        {math ? <p className="sheet-note">{math.passiveDetail}</p> : null}
+      </article>
+      {math ? (
+        <StoryCombat
+          math={math}
+          species={combat?.species ?? null}
+          speciesOption={combat?.speciesOption ?? null}
+          onPlay={writePlay}
+          showFeatures={false}
+          showTraining
+          showSpells={false}
+        />
+      ) : null}
+    </div>
+  );
+
+  const actions = (
+    <div className="flex flex-col gap-3 sheet-doc">
+      {math ? (
+        <QuickActions math={math} onPlay={writePlay} onOpen={(item) => setDrawer({ kind: "action", name: item.name, text: item.text })} />
+      ) : null}
+      <article className="paper">
+        <h3 className="sheet-abilities-title">Attacks</h3>
         {math ? (
-          <GearCombat math={math} onPlay={writePlay} onRoll={(expression) => offer(expression, math.critMin)} readOnly={readOnly} />
+          <AttackList
+            math={math}
+            onOpen={(key) => setDrawer({ kind: "attack", key })}
+            onRoll={(expression) => offer(expression, math.critMin)}
+          />
         ) : (recordedAttacks ?? []).length > 0 ? (
           <ul className="weapon-list">
             {recordedAttacks!.map((attack) => {
@@ -377,14 +388,137 @@ export function CharacterSheet({
           </EmptyState>
         )}
       </article>
+      {math ? (
+        <article className="paper">
+          <OverviewCombat
+            math={math}
+            species={combat?.species ?? null}
+            onPlay={writePlay}
+            tuckCombat={!combat?.inducted || level <= 1}
+            showHpFields={false}
+            showRests={false}
+            showSaves={false}
+            showCounters
+          />
+        </article>
+      ) : null}
+      {math && math.masteryLimit > 0 ? (
+        <article className="paper">
+          <h3>Weapon Mastery</h3>
+          {math.masteryOpen ? (
+            <p className="sheet-alert" role="status">
+              Choose {math.masteryLimit} weapon masteries. None are chosen yet.
+            </p>
+          ) : (
+            <p className="sheet-note">Choose {math.masteryLimit}. You can swap one after a long rest.</p>
+          )}
+          <ul className="save-grid">
+            {math.weaponChoices
+              .filter((weapon) => weapon.id !== "unarmed" && weapon.id !== "improvised")
+              .map((weapon) => {
+                const on = math.play.masteryIds.includes(weapon.id);
+                return (
+                  <li key={`m-${weapon.id}`}>
+                    <label className="check-row">
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => {
+                          if (on) {
+                            writePlay({ ...math.play, masteryIds: math.play.masteryIds.filter((id) => id !== weapon.id) });
+                            return;
+                          }
+                          const next = [...math.play.masteryIds, weapon.id].slice(-math.masteryLimit);
+                          writePlay({ ...math.play, masteryIds: next });
+                        }}
+                      />
+                      {weapon.name}
+                    </label>
+                  </li>
+                );
+              })}
+          </ul>
+        </article>
+      ) : null}
+    </div>
+  );
+
+  const spells = (
+    <div className="flex flex-col gap-3 sheet-doc">
+      {math?.spells || (math?.otherSpells.length ?? 0) > 0 ? (
+        <StoryCombat
+          math={math!}
+          species={combat?.species ?? null}
+          speciesOption={combat?.speciesOption ?? null}
+          onPlay={writePlay}
+          showFeatures={false}
+          showTraining={false}
+          showSpells
+          onOpenSpell={(spell) => setDrawer({ kind: "spell", name: spell.name, text: spell.text, level: spell.level })}
+        />
+      ) : (recordedSpells ?? []).length > 0 ? (
+        <article className="paper">
+          <h3>Spells</h3>
+          {(recordedSpells ?? []).map((spell) => (
+            <button
+              key={spell}
+              type="button"
+              className="feature-open"
+              onClick={() => setDrawer({ kind: "spell", name: spell, text: "Named on your card." })}
+            >
+              {spell}
+            </button>
+          ))}
+        </article>
+      ) : (
+        <article className="paper">
+          <EmptyState title="No spells on this sheet">
+            <p>Spellcasting arrives with a class that prepares spells.</p>
+          </EmptyState>
+        </article>
+      )}
+      {math && level >= 3 && subclass?.spells ? (
+        <article className="paper">
+          <h3>Notes from the DM</h3>
+          <p>Spells: {subclass.spells}</p>
+        </article>
+      ) : null}
+    </div>
+  );
+
+  const gear = (
+    <div className="flex flex-col gap-3 sheet-doc">
+      <article className="paper">
+        {math ? (
+          <GearCombat
+            math={math}
+            onPlay={writePlay}
+            onRoll={(expression) => offer(expression, math.critMin)}
+            readOnly={readOnly}
+            showAttacks={false}
+          />
+        ) : (
+          <EmptyState title="No kit chosen yet">
+            <p>Armor, weapons, and coin sit here once the table card is open.</p>
+          </EmptyState>
+        )}
+      </article>
       <article className="paper">{inventory}</article>
     </div>
   );
 
-  const story = (
+  const featuresPanel = (
     <div className="flex flex-col gap-3 sheet-doc">
       {math ? (
-        <StoryCombat math={math} species={combat?.species ?? null} speciesOption={combat?.speciesOption ?? null} onPlay={writePlay} />
+        <StoryCombat
+          math={math}
+          species={combat?.species ?? null}
+          speciesOption={combat?.speciesOption ?? null}
+          onPlay={writePlay}
+          showFeatures
+          showTraining={false}
+          showSpells={false}
+        />
       ) : null}
       {math && level >= 3 && (subclass?.features || subclass?.spells) ? (
         <article className="paper">
@@ -402,10 +536,8 @@ export function CharacterSheet({
         </article>
       ) : null}
       <article className="paper">
-        {math ? null : (recordedFeatures ?? []).map((feature) => (
-          <p key={feature}>{feature}</p>
-        ))}
-        {math?.spells || math?.otherSpells.length ? null : (recordedSpells ?? []).length > 0 ? <p>Spells: {(recordedSpells ?? []).join(", ")}</p> : null}
+        <h3>Company record</h3>
+        {math ? null : (recordedFeatures ?? []).map((feature) => <p key={feature}>{feature}</p>)}
         {math && math.feats.length > 0 ? null : (recordedFeats ?? []).length > 0 ? <p>Feats: {(recordedFeats ?? []).join(", ")}</p> : null}
         {(conflicts ?? []).length > 0 ? (
           <div>
@@ -419,11 +551,14 @@ export function CharacterSheet({
         ) : null}
         {features}
       </article>
-      <article className="paper">{npcs}</article>
+      <article className="paper">
+        <h3>People you have met</h3>
+        {npcs}
+      </article>
     </div>
   );
 
-  const progressPanel = (
+  const growthPanel = (
     <div className="flex flex-col gap-3">
       {showsMilestoneLevels(level) && milestone ? <article className="paper">{milestone}</article> : null}
       {toward ? (
@@ -437,28 +572,97 @@ export function CharacterSheet({
     </div>
   );
 
-  const panels = [overview, skills, gear, story, progressPanel];
+  const panels = [stats, actions, spells, gear, featuresPanel, growthPanel];
 
   return (
-    <div className={`span-all flex flex-col gap-4${readOnly ? " is-readonly" : ""}`}>
-      <div role="tablist" aria-label="Sheet sections" className="segmented" data-tour="character" onKeyDown={onKeys}>
-        {TABS.map((label, index) => (
+    <div className={`span-all flex flex-col gap-4 sheet-play${readOnly ? " is-readonly" : ""}`}>
+      <div className="sheet-chrome">
+      <div className="sheet-sticky" data-tour="character">
+        <div className="sheet-sticky-id">
+          <div>
+            <p className="sheet-sticky-name">{name}</p>
+            <p className="sheet-sticky-level">
+              Level {math ? math.shownLevel : level}
+              {math ? ` · ${math.rankLine}` : ` · ${classLabel}`}
+            </p>
+          </div>
+          {characterId && !readOnly ? (
+            <p className="sheet-note" role="status">
+              {saveState === "saving" ? "Saving" : saveState === "saved" ? "Saved" : saveState === "error" ? "Could not save yet" : "Changes save on their own"}
+            </p>
+          ) : null}
+        </div>
+        <div className="sheet-sticky-vitals">
+          <button type="button" className="vital-chip vital-hp" aria-label="HP" onClick={() => (math ? setDrawer({ kind: "hp" }) : undefined)}>
+            <span className="stat-value">{currentHp}</span>
+            <span className="stat-sub">HP</span>
+            <span className="stat-sub">
+              of {math?.maxHp ?? hp}
+              {math && math.play.tempHp > 0 ? ` · ${math.play.tempHp} temp` : ""}
+            </span>
+          </button>
           <button
-            key={label}
+            type="button"
+            className="vital-chip"
+            title={math?.acDetail}
+            onClick={() => setDrawer({ kind: "stat", title: "Armor Class", detail: math?.acDetail ?? `AC ${shownAc}` })}
+          >
+            <span className="stat-value">{shownAc}</span>
+            <span className="stat-sub">AC</span>
+          </button>
+          <button
+            type="button"
+            className="vital-chip"
+            title={math?.initiativeDetail}
+            onClick={() => offer(checkExpression(shownInit))}
+          >
+            <span className="stat-value">{formatModifier(shownInit)}</span>
+            <span className="stat-sub">Initiative</span>
+          </button>
+          <button
+            type="button"
+            className="vital-chip"
+            title={math?.speedDetail}
+            onClick={() => setDrawer({ kind: "stat", title: "Speed", detail: math?.speedDetail ?? `${shownSpeed} ft` })}
+          >
+            <span className="stat-value">{shownSpeed} ft</span>
+            <span className="stat-sub">Speed</span>
+          </button>
+          <div className="vital-chip">
+            <span className="stat-value">{formatModifier(shownProf)}</span>
+            <span className="stat-sub">Proficiency</span>
+          </div>
+        </div>
+        {math ? (
+          <div className="sheet-sticky-rest">
+            <button type="button" className="secondary" onClick={() => setDrawer({ kind: "rest" })}>
+              Short rest
+            </button>
+            <button type="button" className="secondary" onClick={() => setDrawer({ kind: "rest" })}>
+              Long rest
+            </button>
+          </div>
+        ) : null}
+      </div>
+      <div role="tablist" aria-label="Sheet sections" className="segmented sheet-tabs" onKeyDown={onKeys}>
+        {SHEET_TABS.map((item, index) => (
+          <button
+            key={item.id}
             role="tab"
             type="button"
             aria-selected={tab === index}
             data-index={index}
-            data-tour={label === "Progress" ? "progress" : undefined}
+            data-tour={item.id === "growth" ? "progress" : undefined}
             className={tab === index ? "is-on" : undefined}
             onClick={() => show(index)}
           >
-            {label}
+            {item.label}
           </button>
         ))}
       </div>
+      </div>
       {panels.map((panel, index) => (
-        <section key={TABS[index]} role="tabpanel" aria-label={TABS[index]} hidden={tab !== index}>
+        <section key={SHEET_TABS[index].id} role="tabpanel" aria-label={SHEET_TABS[index].label} hidden={tab !== index}>
           {readOnly ? <fieldset disabled className="sheet-readonly">{panel}</fieldset> : panel}
         </section>
       ))}
@@ -467,6 +671,69 @@ export function CharacterSheet({
           <h2>Roll</h2>
           <DiceRoller initialExpression={roll} critMin={critMin} />
         </section>
+      ) : null}
+      {drawer?.kind === "hp" && math ? (
+        <DetailDrawer title="HP" eyebrow={name} onClose={() => setDrawer(null)}>
+          <HpPanel math={math} onPlay={writePlay} />
+        </DetailDrawer>
+      ) : null}
+      {drawer?.kind === "rest" && math ? (
+        <DetailDrawer title="Rest" eyebrow={name} onClose={() => setDrawer(null)}>
+          <RestPanel math={math} species={combat?.species ?? null} current={currentHp} onPlay={writePlay} />
+        </DetailDrawer>
+      ) : null}
+      {drawer?.kind === "attack" && openAttack ? (
+        <DetailDrawer title={openAttack.name} eyebrow="Attack" onClose={() => setDrawer(null)}>
+          <p>
+            {formatModifier(openAttack.toHit)} to hit. {openAttack.damage} {openAttack.type}.
+          </p>
+          {openAttack.properties ? <p className="sheet-note">{openAttack.properties}</p> : null}
+          {openAttack.mastery ? (
+            <p>
+              {openAttack.mastery}. {openAttack.masteryText}
+            </p>
+          ) : null}
+          {openAttack.note ? <p className="sheet-note">{openAttack.note}</p> : null}
+          <div className="pip-row">
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                offer(openAttack.attackRoll, openAttack.critMin);
+                setDrawer(null);
+              }}
+            >
+              Roll attack
+            </button>
+            {openAttack.damageRoll ? (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  offer(openAttack.damageRoll ?? "1d4", openAttack.critMin);
+                  setDrawer(null);
+                }}
+              >
+                Roll damage
+              </button>
+            ) : null}
+          </div>
+        </DetailDrawer>
+      ) : null}
+      {drawer?.kind === "spell" ? (
+        <DetailDrawer title={drawer.name} eyebrow={drawer.level === 0 ? "Cantrip" : drawer.level ? `Level ${drawer.level}` : "Spell"} onClose={() => setDrawer(null)}>
+          <p className="sheet-plain">{drawer.text}</p>
+        </DetailDrawer>
+      ) : null}
+      {drawer?.kind === "action" ? (
+        <DetailDrawer title={drawer.name} eyebrow="Action" onClose={() => setDrawer(null)}>
+          <p className="sheet-plain">{drawer.text}</p>
+        </DetailDrawer>
+      ) : null}
+      {drawer?.kind === "stat" ? (
+        <DetailDrawer title={drawer.title} eyebrow={name} onClose={() => setDrawer(null)}>
+          <p className="sheet-plain">{drawer.detail}</p>
+        </DetailDrawer>
       ) : null}
     </div>
   );

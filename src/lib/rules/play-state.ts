@@ -39,6 +39,8 @@ export type PlayState = {
   dead: boolean;
   /** Phantom: skill or tool chosen after the last rest. */
   whispersPick: string | null;
+  /** Up to three attuned item names. Stored on the table card, no schema change. */
+  attuned: string[];
 };
 
 export const EMPTY_PLAY: PlayState = {
@@ -72,6 +74,7 @@ export const EMPTY_PLAY: PlayState = {
   kitGoldGranted: false,
   dead: false,
   whispersPick: null,
+  attuned: [],
 };
 
 function whole(value: unknown, min: number, max: number): number | null {
@@ -142,6 +145,7 @@ export function normalizePlay(value: unknown): PlayState {
     kitGoldGranted: raw.kitGoldGranted === true || Boolean(fighterKit || soldierKit),
     dead: raw.dead === true || exhaustion >= 6 || deathFailures >= 3,
     whispersPick: typeof raw.whispersPick === "string" && raw.whispersPick.trim() ? raw.whispersPick.trim().slice(0, 80) : null,
+    attuned: textList(raw.attuned, 3),
   };
 }
 

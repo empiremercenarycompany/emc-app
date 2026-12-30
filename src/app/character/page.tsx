@@ -13,6 +13,7 @@ import { useBuff } from "@/lib/actions/muster";
 import { saveNotes, spendIncrease } from "@/lib/actions/character";
 import { setSubclass } from "@/lib/actions/staff";
 import { CHARACTER_SHEET_COLUMNS } from "@/lib/character-columns";
+import { sheetTabIndex } from "@/components/sheet/tabs";
 import { loadViewer, setupMessage } from "@/lib/company";
 import { createClient } from "@/lib/supabase/server";
 import { preInductionHp } from "@/lib/rules/checkin";
@@ -116,8 +117,7 @@ export default async function CharacterPage({
   const viewer = await loadViewer();
   const setup = setupMessage(viewer);
   const params = await searchParams;
-  const sheetTabs = ["overview", "skills", "gear", "story", "progress"];
-  const initialTab = Math.max(0, sheetTabs.indexOf((params?.tab ?? "").trim().toLowerCase()));
+  const initialTab = sheetTabIndex(params?.tab);
   const previewName = params?.preview;
   const host = (await headers()).get("host");
   if (!viewer.userId && previewName && devLoginAllowed(process.env.NEXT_PUBLIC_DEV_LOGIN, host)) {

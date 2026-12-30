@@ -14,6 +14,7 @@ import type { CombatSheet } from "@/lib/rules/sheet-math";
 import { skillLabel } from "@/lib/rules/skill-names";
 import { speciesTraitsAt } from "@/lib/rules/species-traits";
 import { ARMORS } from "@/lib/rules/armor";
+import { tableFeatureName } from "@/components/sheet/counter-name";
 
 export function patchPlay(play: PlayState, partial: Partial<PlayState>): PlayState {
   return { ...play, ...partial };
@@ -33,11 +34,19 @@ export function OverviewCombat({
   species,
   onPlay,
   tuckCombat = false,
+  showHpFields = true,
+  showRests = true,
+  showSaves = true,
+  showCounters = true,
 }: {
   math: CombatSheet;
   species: string | null;
   onPlay: (play: PlayState) => void;
   tuckCombat?: boolean;
+  showHpFields?: boolean;
+  showRests?: boolean;
+  showSaves?: boolean;
+  showCounters?: boolean;
 }) {
   const play = math.play;
   const [openCondition, setOpenCondition] = useState<string | null>(null);
@@ -67,50 +76,65 @@ export function OverviewCombat({
           Dead.{play.exhaustion >= 6 ? " Exhaustion level 6." : ""}{play.deathFailures >= 3 ? " Three death save failures." : ""} A rest does not bring you back.
         </p>
       ) : null}
-      <div className="sheet-split">
-        <label>
-          Current HP
-          <input
-            inputMode="numeric"
-            aria-label="Current hit points"
-            value={current}
-            onChange={(event) => onPlay(patchPlay(play, { currentHp: clamp(event.target.value, 0, math.maxHp) }))}
-          />
-        </label>
-        <label>
-          Temporary HP
-          <input
-            inputMode="numeric"
-            aria-label="Temporary hit points"
-            value={play.tempHp}
-            onChange={(event) => onPlay(patchPlay(play, { tempHp: clamp(event.target.value, 0, 999) }))}
-          />
-        </label>
-        <label>
-          Hit dice left
-          <span className="sheet-note">
-            {math.hitDiceLeft} of {math.hitDiceTotal}
-          </span>
-        </label>
-      </div>
-      <p className="sheet-note">
-        {math.classKnown
-          ? `${math.hitDiceLeft} of ${math.hitDice} left. Spend them on a short rest. A long rest restores every spent hit die.`
-          : "Townsperson hit points, before induction. No hit dice yet."}
-      </p>
-      {combatOpen ? <RestPanel math={math} species={species} current={current} onPlay={onPlay} /> : null}
-      <FeatureCounters math={math} onPlay={onPlay} />
-      <h3 className="sheet-abilities-title">Saving throws</h3>
-      <ul className="save-grid">
-        {math.saves.map((save) => (
-          <li key={save.id} className="save-row">
-            <span>
-              {save.proficient ? <span className="trained-pill">Proficient</span> : null} {save.label}
-            </span>
-            <span className="skill-mod">{formatModifier(save.modifier)}</span>
-          </li>
-        ))}
-      </ul>
+      {showHpFields ? (
+        <>
+          <div className="sheet-split">
+            <label>
+              Current HP
+              <input
+                inputMode="numeric"
+                aria-label="Current hit points"
+                value={current}
+                onChange={(event) => onPlay(patchPlay(play, { currentHp: clamp(event.target.value, 0, math.maxHp) }))}
+              />
+            </label>
+            <label>
+              Temporary HP
+              <input
+                inputMode="numeric"
+                aria-label="Temporary hit points"
+                value={play.tempHp}
+                onChange={(event) => onPlay(patchPlay(play, { tempHp: clamp(event.target.value, 0, 999) }))}
+              />
+            </label>
+            <label>
+              Hit dice left
+              <span className="sheet-note">
+                {math.hitDiceLeft} of {math.hitDiceTotal}
+              </span>
+            </label>
+          </div>
+          <p className="sheet-note">
+            {math.classKnown
+              ? `${math.hitDiceLeft} of ${math.hitDice} left. Spend them on a short rest. A long rest restores every spent hit die.`
+              : "Townsperson hit points, before induction. No hit dice yet."}
+          </p>
+        </>
+      ) : null}
+      {!showHpFields ? (
+        <p className="sheet-note">
+          {math.classKnown
+            ? `${math.hitDiceLeft} of ${math.hitDice} left. Spend them on a short rest. A long rest restores every spent hit die.`
+            : "Townsperson hit points, before induction. No hit dice yet."}
+        </p>
+      ) : null}
+      {showRests && combatOpen ? <RestPanel math={math} species={species} current={current} onPlay={onPlay} /> : null}
+      {showCounters ? <FeatureCounters math={math} onPlay={onPlay} /> : null}
+      {showSaves ? (
+        <>
+          <h3 className="sheet-abilities-title">Saving throws</h3>
+          <ul className="save-grid">
+            {math.saves.map((save) => (
+              <li key={save.id} className="save-row">
+                <span>
+                  {save.proficient ? <span className="trained-pill">Proficient</span> : null} {save.label}
+                </span>
+                <span className="skill-mod">{formatModifier(save.modifier)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {combatOpen ? (
       <>
       <h3 className="sheet-abilities-title">Death saves</h3>
@@ -215,7 +239,7 @@ export function OverviewCombat({
   );
 }
 
-function RestPanel({
+export function RestPanel({
   math,
   species,
   current,
@@ -307,7 +331,15 @@ function RestPanel({
   );
 }
 
-export function QuickActions({ math, onPlay }: { math: CombatSheet; onPlay: (play: PlayState) => void }) {
+export function QuickActions({
+  math,
+  onPlay,
+  onOpen,
+}: {
+  math: CombatSheet;
+  onPlay: (play: PlayState) => void;
+  onOpen?: (item: { name: string; text: string }) => void;
+}) {
   if (math.quickActions.length === 0) return null;
   const play = math.play;
   return (
@@ -315,14 +347,18 @@ export function QuickActions({ math, onPlay }: { math: CombatSheet; onPlay: (pla
       <h3 className="sheet-abilities-title">Quick Actions</h3>
       {math.quickActions.map((group) => (
         <div key={group.id} className="quick-group">
-          <h4>{group.label}</h4>
+          <h4>{group.id === "free" ? "Other" : group.label}</h4>
           <ul className="feature-list">
             {group.items.map((item) => (
               <li key={item.id}>
-                <p>
+                <button
+                  type="button"
+                  className="feature-open"
+                  onClick={() => onOpen?.({ name: item.name, text: item.text })}
+                >
                   {item.name}
                   {item.badge ? <span className="trained-pill">{item.badge}</span> : null}
-                </p>
+                </button>
                 <p className="sheet-note">{item.text}</p>
                 {item.id === "rage" ? (
                   <button
@@ -403,7 +439,7 @@ export function QuickActions({ math, onPlay }: { math: CombatSheet; onPlay: (pla
   );
 }
 
-function FeatureCounters({ math, onPlay }: { math: CombatSheet; onPlay: (play: PlayState) => void }) {
+export function FeatureCounters({ math, onPlay }: { math: CombatSheet; onPlay: (play: PlayState) => void }) {
   if (math.counters.length === 0 && math.subclassId !== "phantom") return null;
   const play = math.play;
   return (
@@ -427,13 +463,48 @@ function FeatureCounters({ math, onPlay }: { math: CombatSheet; onPlay: (play: P
         </label>
       ) : null}
       <ul className="feature-list">
-        {math.counters.map((row) => (
+        {math.counters.map((row) => {
+          const label = tableFeatureName(row.id, row.name);
+          return (
           <li key={row.id}>
             <p>
-              {row.name}: {row.remaining} of {row.max}
+              {label}: {row.remaining} of {row.max}
               {row.spends ? " (spends Second Wind)" : ""}
             </p>
             <p className="sheet-note">{row.text}</p>
+            {row.max <= 8 ? (
+              <div className="pip-row" role="group" aria-label={`${label} uses`}>
+                {Array.from({ length: row.max }, (_, index) => {
+                  const filled = index < row.remaining;
+                  return (
+                    <button
+                      key={`${row.id}-${index}`}
+                      type="button"
+                      className={filled ? "pip is-on" : "pip"}
+                      aria-label={`${label} use ${index + 1}`}
+                      aria-pressed={filled}
+                      onClick={() => {
+                        if (filled) {
+                          const next = spendUse(play.featureUses, math.counters, row.id);
+                          if (!next) return;
+                          if (row.id === "uncanny_metabolism") {
+                            onPlay(patchPlay(play, { featureUses: restorePool(next, math.counters, "focus_points") }));
+                            return;
+                          }
+                          if (row.id === "rage") {
+                            onPlay(patchPlay(play, { featureUses: { ...next, raging: 1 } }));
+                            return;
+                          }
+                          onPlay(patchPlay(play, { featureUses: next }));
+                          return;
+                        }
+                        onPlay(patchPlay(play, { featureUses: refundUse(play.featureUses, math.counters, row.id) }));
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            ) : null}
             <div className="pip-row">
               <button
                 type="button"
@@ -453,7 +524,7 @@ function FeatureCounters({ math, onPlay }: { math: CombatSheet; onPlay: (play: P
                   onPlay(patchPlay(play, { featureUses: next }));
                 }}
               >
-                Use {row.name}
+                Use {label}
               </button>
               {row.id === "focus_points" ? (
                 <>
@@ -527,9 +598,55 @@ function FeatureCounters({ math, onPlay }: { math: CombatSheet; onPlay: (play: P
               ) : null}
             </div>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </div>
+  );
+}
+
+export function AttackList({
+  math,
+  onOpen,
+  onRoll,
+}: {
+  math: CombatSheet;
+  onOpen?: (key: string) => void;
+  onRoll: (expression: string) => void;
+}) {
+  return (
+    <ul className="weapon-list">
+      {math.attacks.map((attack) => (
+        <li key={attack.key}>
+          <button
+            className="weapon-row"
+            type="button"
+            onClick={() => (onOpen ? onOpen(attack.key) : onRoll(attack.attackRoll))}
+          >
+            <span>
+              {attack.name}
+              {attack.critMin <= 19 ? <span className="trained-pill">Crit 19-20</span> : null}
+            </span>
+            <span>{formatModifier(attack.toHit)}</span>
+            <span>
+              {attack.damage} {attack.type}
+            </span>
+          </button>
+          {attack.properties ? <p className="sheet-note">{attack.properties}</p> : null}
+          {attack.mastery ? (
+            <p className="sheet-note" title={attack.masteryText ?? undefined}>
+              {attack.mastery}. {attack.masteryText}
+            </p>
+          ) : null}
+          {attack.note ? <p className="sheet-note">{attack.note}</p> : null}
+          {attack.damageRoll ? (
+            <button type="button" className="secondary" onClick={() => onRoll(attack.damageRoll ?? "1d4")}>
+              Roll damage
+            </button>
+          ) : null}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -538,11 +655,13 @@ export function GearCombat({
   onPlay,
   onRoll,
   readOnly = false,
+  showAttacks = true,
 }: {
   math: CombatSheet;
   onPlay: (play: PlayState) => void;
   onRoll: (expression: string) => void;
   readOnly?: boolean;
+  showAttacks?: boolean;
 }) {
   const play = math.play;
   const weapons = selectedWeapons(math);
@@ -569,34 +688,7 @@ export function GearCombat({
           onPick={(id) => pickSoldierKit(play, id, onPlay, gamingLabel)}
         />
       ) : null}
-      <ul className="weapon-list">
-        {math.attacks.map((attack) => (
-          <li key={attack.key}>
-            <button className="weapon-row" type="button" onClick={() => onRoll(attack.attackRoll)}>
-              <span>
-                {attack.name}
-                {attack.critMin <= 19 ? <span className="trained-pill">Crit 19-20</span> : null}
-              </span>
-              <span>{formatModifier(attack.toHit)}</span>
-              <span>
-                {attack.damage} {attack.type}
-              </span>
-            </button>
-            {attack.properties ? <p className="sheet-note">{attack.properties}</p> : null}
-            {attack.mastery ? (
-              <p className="sheet-note" title={attack.masteryText ?? undefined}>
-                {attack.mastery}. {attack.masteryText}
-              </p>
-            ) : null}
-            {attack.note ? <p className="sheet-note">{attack.note}</p> : null}
-            {attack.damageRoll ? (
-              <button type="button" className="secondary" onClick={() => onRoll(attack.damageRoll ?? "1d4")}>
-                Roll damage
-              </button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      {showAttacks ? <AttackList math={math} onRoll={onRoll} /> : null}
       {math.weaponChoices.length > 1 ? (
         <>
           <h3>Weapons</h3>
@@ -736,6 +828,24 @@ export function GearCombat({
       ) : null}
       <h3>Equipment</h3>
       <p className="sheet-note">{math.carryDetail}</p>
+      {play.gear.length > 0 ? (
+        <ul className="gear-use-list">
+          {play.gear.map((item) => (
+            <li key={item} className="gear-use-row">
+              <span>{item}</span>
+              {readOnly ? null : (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => onPlay(patchPlay(play, { gear: play.gear.filter((line) => line !== item) }))}
+                >
+                  Mark used
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <label>
         Personal gear notes
         <textarea
@@ -755,6 +865,27 @@ export function GearCombat({
           }
         />
       </label>
+      <h3>Attunement</h3>
+      <p className="sheet-note">Attune up to three items. A short rest is not enough to swap one.</p>
+      <ul className="save-grid">
+        {[0, 1, 2].map((index) => (
+          <li key={`attune-${index}`}>
+            <label>
+              Item {index + 1}
+              <input
+                aria-label={`Attuned item ${index + 1}`}
+                readOnly={readOnly}
+                value={play.attuned[index] ?? ""}
+                onChange={(event) => {
+                  const next = [play.attuned[0] ?? "", play.attuned[1] ?? "", play.attuned[2] ?? ""];
+                  next[index] = event.target.value;
+                  onPlay(patchPlay(play, { attuned: next }));
+                }}
+              />
+            </label>
+          </li>
+        ))}
+      </ul>
       <div className="sheet-split">
         {(
           [
@@ -783,50 +914,63 @@ export function StoryCombat({
   species,
   speciesOption,
   onPlay,
+  showFeatures = true,
+  showTraining = true,
+  showSpells = true,
+  onOpenSpell,
 }: {
   math: CombatSheet;
   species: string | null;
   speciesOption: string | null;
   onPlay: (play: PlayState) => void;
+  showFeatures?: boolean;
+  showTraining?: boolean;
+  showSpells?: boolean;
+  onOpenSpell?: (spell: { name: string; text: string; level?: number }) => void;
 }) {
   const traits = speciesTraitsAt(species, Math.max(1, math.shownLevel), speciesOption);
   const play = math.play;
   return (
     <>
-      {math.features.length > 0 ? (
+      {showFeatures && math.features.length > 0 ? (
         <article className="paper">
           <h3>Class features</h3>
           <ul className="feature-list">
             {math.features.map((feature) => (
               <li key={`${feature.source}-${feature.level}-${feature.name}`}>
-                <h3>
-                  {feature.name}
-                  {math.subclassHomebrew && feature.source === math.subclassName ? <span className="trained-pill">Homebrew</span> : null}
-                </h3>
-                <p className="sheet-note">
-                  {feature.source} · level {feature.level}
-                  {math.subclassHomebrew && feature.source === math.subclassName ? " · Homebrew, not SRD 5.2" : ""}
-                </p>
-                <p>{feature.text}</p>
+                <details className="feature-card">
+                  <summary className="tap-target">
+                    {feature.name}
+                    {math.subclassHomebrew && feature.source === math.subclassName ? <span className="trained-pill">Homebrew</span> : null}
+                  </summary>
+                  <p className="sheet-note">
+                    {feature.source} · level {feature.level}
+                    {math.subclassHomebrew && feature.source === math.subclassName ? " · Homebrew, not SRD 5.2" : ""}
+                  </p>
+                  <p>{feature.text}</p>
+                </details>
               </li>
             ))}
           </ul>
           {math.shownLevel >= 3 && !math.subclassName ? <p className="sheet-note">Your DM records a subclass here.</p> : null}
         </article>
       ) : null}
-      {traits.length > 0 ? (
+      {showFeatures && traits.length > 0 ? (
         <article className="paper">
           <h3>Species traits</h3>
           <ul className="feature-list">
             {traits.map((trait) => (
               <li key={trait.id}>
-                <h3>{trait.name}</h3>
-                <p>{trait.text}</p>
+                <details className="feature-card">
+                  <summary className="tap-target">{trait.name}</summary>
+                  <p>{trait.text}</p>
+                </details>
               </li>
             ))}
           </ul>
         </article>
       ) : null}
+      {showTraining ? (
       <article className="paper">
         <h3>Training</h3>
         <p>Size. {math.sizeDetail}</p>
@@ -858,7 +1002,8 @@ export function StoryCombat({
         <p>Weapons. {math.weaponTraining}</p>
         {math.tools.length > 0 ? <p>Tools. {math.tools.join(", ")}</p> : null}
       </article>
-      {math.counters.some((row) => row.id === "second_wind") ? (
+      ) : null}
+      {showTraining && math.counters.some((row) => row.id === "second_wind") ? (
         <article className="paper">
           <h3>Fighter skills</h3>
           <p className="sheet-note">Choose 2: Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Persuasion, Perception, or Survival.</p>
@@ -881,7 +1026,7 @@ export function StoryCombat({
           </ul>
         </article>
       ) : null}
-      {math.expertiseLimit > 0 ? (
+      {showTraining && math.expertiseLimit > 0 ? (
         <article className="paper">
           <h3>Expertise</h3>
           <p className="sheet-note">Choose {math.expertiseLimit}. Your proficiency bonus is doubled for each.</p>
@@ -907,20 +1052,22 @@ export function StoryCombat({
           </ul>
         </article>
       ) : null}
-      {math.feats.length > 0 ? (
+      {showFeatures && math.feats.length > 0 ? (
         <article className="paper">
           <h3>Feats</h3>
           <ul className="feature-list">
             {math.feats.map((feat) => (
               <li key={feat.name}>
-                <h3>{feat.name}</h3>
-                <p>{feat.text}</p>
+                <details className="feature-card">
+                  <summary className="tap-target">{feat.name}</summary>
+                  <p>{feat.text}</p>
+                </details>
               </li>
             ))}
           </ul>
         </article>
       ) : null}
-      {math.abilityNotes.length > 0 ? (
+      {showFeatures && math.abilityNotes.length > 0 ? (
         <article className="paper">
           <h3>Ability increases</h3>
           {math.abilityNotes.map((line) => (
@@ -928,7 +1075,7 @@ export function StoryCombat({
           ))}
         </article>
       ) : null}
-      {math.spells ? (
+      {showSpells && math.spells ? (
         <article className="paper">
           <h3>Spellcasting</h3>
           <p>
@@ -944,7 +1091,26 @@ export function StoryCombat({
                 <p>
                   Level {slot.level}: {Math.max(0, slot.total - (play.slotsUsed[slot.level - 1] ?? 0))} of {slot.total} slots left
                 </p>
-                <span className="pip-row">
+                <span className="pip-row" role="group" aria-label={`Level ${slot.level} spell slots`}>
+                  {Array.from({ length: slot.total }, (_, index) => {
+                    const left = Math.max(0, slot.total - (play.slotsUsed[slot.level - 1] ?? 0));
+                    const filled = index < left;
+                    return (
+                      <button
+                        key={`slot-${slot.level}-${index}`}
+                        type="button"
+                        className={filled ? "pip is-on" : "pip"}
+                        aria-label={`Level ${slot.level} slot ${index + 1}`}
+                        aria-pressed={filled}
+                        onClick={() => {
+                          const used = [...play.slotsUsed];
+                          while (used.length < slot.level) used.push(0);
+                          used[slot.level - 1] = filled ? Math.min(slot.total, (used[slot.level - 1] ?? 0) + 1) : Math.max(0, (used[slot.level - 1] ?? 0) - 1);
+                          onPlay(patchPlay(play, { slotsUsed: used }));
+                        }}
+                      />
+                    );
+                  })}
                   <button
                     type="button"
                     className="secondary"
@@ -973,40 +1139,52 @@ export function StoryCombat({
               </li>
             ))}
           </ul>
-          <ul className="feature-list">
-            {math.spells.spells.map((spell) => {
-              return (
-                <li key={spell.name}>
-                  <label className="check-row">
-                    {spell.level === 0 || spell.always ? <span className="trained-pill">Ready</span> : (
-                      <input
-                        type="checkbox"
-                        checked={play.preparedSpells.includes(spell.name)}
-                        aria-label={`Prepare ${spell.name}`}
-                        onChange={() => {
-                          const on = play.preparedSpells.includes(spell.name);
-                          onPlay(
-                            patchPlay(play, {
-                              preparedSpells: on
-                                ? play.preparedSpells.filter((name) => name !== spell.name)
-                                : [...play.preparedSpells, spell.name],
-                            }),
-                          );
-                        }}
-                      />
-                    )}
-                    {spell.name}
-                    {spell.level === 0 ? " (cantrip)" : ` (level ${spell.level})`}
-                    {spell.always ? " (always prepared)" : ""}
-                  </label>
-                  <p>{spell.text}</p>
-                </li>
-              );
-            })}
-          </ul>
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+            .map((level) => ({ level, rows: math.spells!.spells.filter((spell) => spell.level === level) }))
+            .filter((group) => group.rows.length > 0)
+            .map((group) => (
+              <section key={`spell-level-${group.level}`} className="spell-level">
+                <h4>{group.level === 0 ? "Cantrips" : `Level ${group.level}`}</h4>
+                <ul className="feature-list">
+                  {group.rows.map((spell) => (
+                    <li key={spell.name}>
+                      <label className="check-row">
+                        {spell.level === 0 || spell.always ? <span className="trained-pill">Ready</span> : (
+                          <input
+                            type="checkbox"
+                            checked={play.preparedSpells.includes(spell.name)}
+                            aria-label={`Prepare ${spell.name}`}
+                            onChange={() => {
+                              const on = play.preparedSpells.includes(spell.name);
+                              onPlay(
+                                patchPlay(play, {
+                                  preparedSpells: on
+                                    ? play.preparedSpells.filter((name) => name !== spell.name)
+                                    : [...play.preparedSpells, spell.name],
+                                }),
+                              );
+                            }}
+                          />
+                        )}
+                        <button
+                          type="button"
+                          className="feature-open"
+                          onClick={() => onOpenSpell?.({ name: spell.name, text: spell.text, level: spell.level })}
+                        >
+                          {spell.name}
+                          {spell.level === 0 ? " (cantrip)" : ` (level ${spell.level})`}
+                          {spell.always ? " (always prepared)" : ""}
+                        </button>
+                      </label>
+                      <p>{spell.text}</p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
         </article>
       ) : null}
-      {math.otherSpells.length > 0 ? (
+      {showSpells && math.otherSpells.length > 0 ? (
         <article className="paper">
           <h3>Spells</h3>
           <ul className="feature-list">
@@ -1023,7 +1201,7 @@ export function StoryCombat({
   );
 }
 
-function clamp(value: string, min: number, max: number): number {
+export function clamp(value: string, min: number, max: number): number {
   const number = Number(value);
   if (!Number.isFinite(number)) return min;
   return Math.min(max, Math.max(min, Math.floor(number)));

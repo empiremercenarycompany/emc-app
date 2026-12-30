@@ -52,6 +52,8 @@ const PLAYER_COPY = [
   "src/components/nav.tsx",
   "src/components/train-nav.tsx",
   "src/components/character-sheet.tsx",
+  "src/components/sheet/detail-drawer.tsx",
+  "src/components/sheet/hp-panel.tsx",
   "src/components/npc-form.tsx",
   "src/components/dice-roller.tsx",
   "src/app/profile/page.tsx",
