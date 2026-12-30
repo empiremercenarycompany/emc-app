@@ -80,7 +80,7 @@ export function mapSiteSignup(row: Record<string, unknown> | null): SiteSignupSe
     age: ageFromSite(text(row.age_group)),
     gymMember: parseGymMember(text(row.gym_membership_status)) ?? "",
     membershipNumber: normalizeMembershipNumber(text(row.gym_membership_number ?? "")),
-    timeslot: normalizeTimeslotId(text(row.preferred_slot)) ?? "",
+    timeslot: normalizeTimeslotId(text(row.preferred_slot) || text(row.seat_slot)) ?? "",
     dnd: dndFromSite(text(row.dnd_experience)),
     gym: gymFromSite(text(row.fitness_experience)),
     phone: text(row.phone),

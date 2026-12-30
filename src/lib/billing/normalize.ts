@@ -146,6 +146,20 @@ function isHandled(type: string): type is BillingEventType {
   return (BILLING_EVENT_TYPES as readonly string[]).includes(type);
 }
 
+export function siteCheckoutFromSession(
+  session: Stripe.Checkout.Session,
+  paid: boolean,
+): SiteCheckoutWrite | null {
+  const email = session.metadata?.signup_email ?? session.customer_details?.email ?? session.customer_email ?? null;
+  return siteCheckoutWrite(session.metadata, {
+    email,
+    stripeCustomerId: stripeId(session.customer),
+    stripeSubscriptionId: stripeId(session.subscription),
+    checkoutSessionId: session.id,
+    paid,
+  });
+}
+
 function fromCheckout(event: Stripe.Event): BillingWrite | null {
   if (event.type !== "checkout.session.completed") return null;
   const session = event.data.object;

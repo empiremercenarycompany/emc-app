@@ -1,9 +1,10 @@
 import Stripe from "stripe";
-import { billingWriteFromEvent } from "@/lib/billing/normalize";
+import { billingWriteFromEvent, siteCheckoutFromSession } from "@/lib/billing/normalize";
 import { notifyStaffOfPayment } from "@/lib/billing/notices";
-import { recordBillingEvent } from "@/lib/billing/record";
+import { recordBillingEvent, recordSiteCheckoutOnly } from "@/lib/billing/record";
 import { sendAppInvite } from "@/lib/billing/app-invite";
 import { flagOversoldPayment, paidSeatFromEvent } from "@/lib/billing/oversold";
+import { convertSiteSeatHold, expireSiteSeatHoldCheckout } from "@/lib/billing/site-seat-holds";
 import { safeBillingMessage, stripeWebhookSecret } from "@/lib/billing/stripe";
 import { NO_TIME_SUBJECT, OWNER_ALERT_EMAIL, noTimeNotice } from "@/lib/notify/no-time";
 import { sendStaffNotice } from "@/lib/notify/staff-notice";
@@ -21,6 +22,14 @@ export type BillingWebhookDeps = {
   confirmPaid?: (site: SiteCheckoutWrite) => Promise<void>;
   /** Re-check the sold Saturday table. A full table keeps the payment and flags staff. */
   flagNoTime?: (input: { secret: string; email: string; slot: string }) => Promise<boolean>;
+  convertHold?: (
+    secret: string,
+    token: string,
+    checkoutSessionId: string | null,
+  ) => Promise<{ ok: boolean; result: string; idempotent?: boolean }>;
+  expireHold?: (secret: string, checkoutSessionId: string) => Promise<boolean>;
+  recordSite?: (secret: string, write: SiteCheckoutWrite) => Promise<{ invite: boolean }>;
+  notifyUnseated?: (input: { email: string; slot: string; holdToken: string }) => Promise<void>;
 };
 
 export function defaultWebhookDeps(): BillingWebhookDeps {
@@ -32,6 +41,10 @@ export function defaultWebhookDeps(): BillingWebhookDeps {
     invite: sendAppInvite,
     confirmPaid: sendSitePaidConfirmation,
     flagNoTime: flagOversoldPayment,
+    convertHold: convertSiteSeatHold,
+    expireHold: expireSiteSeatHoldCheckout,
+    recordSite: recordSiteCheckoutOnly,
+    notifyUnseated: mailPaidUnseated,
   };
 }
 
@@ -43,8 +56,67 @@ async function mailNoTime(input: { email: string; slot: string }) {
   );
 }
 
+async function mailPaidUnseated(input: { email: string; slot: string; holdToken: string }) {
+  await sendStaffNotice(
+    "Paid seat hold could not be seated",
+    [
+      { label: "What happened", value: "Payment completed after the hold ended, and that table no longer has a seat." },
+      { label: "Email", value: input.email },
+      { label: "Table", value: input.slot || "Not chosen" },
+      { label: "Hold", value: input.holdToken },
+      {
+        label: "Next",
+        value: "Offer another table or a refund. Do not refund automatically. The payment stays recorded.",
+      },
+    ],
+    OWNER_ALERT_EMAIL,
+  );
+}
+
 function log(result: string, extra: Record<string, string>) {
   console.error(JSON.stringify({ source: "stripe-webhook", result, ...extra }));
+}
+
+function checkoutSession(event: Stripe.Event): Stripe.Checkout.Session | null {
+  if (
+    event.type !== "checkout.session.completed" &&
+    event.type !== "checkout.session.async_payment_succeeded" &&
+    event.type !== "checkout.session.expired"
+  ) {
+    return null;
+  }
+  const object = event.data?.object;
+  if (!object || typeof object !== "object") return null;
+  return object as Stripe.Checkout.Session;
+}
+
+function sessionPaid(session: Stripe.Checkout.Session): boolean {
+  return session.payment_status === "paid" || session.payment_status === "no_payment_required";
+}
+
+async function convertHoldIfPresent(
+  event: Stripe.Event,
+  secret: string,
+  deps: BillingWebhookDeps,
+): Promise<void> {
+  const session = checkoutSession(event);
+  if (!session) return;
+  const token = session.metadata?.hold_token?.trim() ?? "";
+  if (!token) return;
+  if (event.type === "checkout.session.completed" && !sessionPaid(session) && session.status !== "complete") return;
+  if (event.type === "checkout.session.completed" && session.payment_status === "unpaid") return;
+  const convert = deps.convertHold ?? convertSiteSeatHold;
+  const converted = await convert(secret, token, session.id);
+  if (converted.result === "paid_unseated") {
+    const email = session.metadata?.signup_email ?? session.customer_email ?? "";
+    const slot = session.metadata?.seat_slot || session.metadata?.preferred_slot || "";
+    const notifyUnseated = deps.notifyUnseated ?? mailPaidUnseated;
+    try {
+      await notifyUnseated({ email, slot, holdToken: token });
+    } catch {
+      log("paid_unseated_mail_failed", { eventId: event.id, type: event.type });
+    }
+  }
 }
 
 /**
@@ -71,6 +143,40 @@ export async function handleStripeWebhook(request: Request, deps: BillingWebhook
   } catch {
     log("rejected", { reason: "signature" });
     return Response.json({ error: "Invalid signature." }, { status: 400 });
+  }
+
+  if (event.type === "checkout.session.expired") {
+    const session = checkoutSession(event);
+    if (session?.id) {
+      try {
+        const expire = deps.expireHold ?? expireSiteSeatHoldCheckout;
+        await expire(deps.secret, session.id);
+      } catch (error) {
+        log("hold_expire_failed", { eventId: event.id, type: event.type, message: safeBillingMessage(error) });
+        return Response.json({ error: "Could not release the hold." }, { status: 500 });
+      }
+    }
+    return Response.json({ received: true });
+  }
+
+  if (event.type === "checkout.session.async_payment_succeeded") {
+    const session = checkoutSession(event);
+    const site = session ? siteCheckoutFromSession(session, true) : null;
+    if (site && deps.recordSite) {
+      try {
+        await deps.recordSite(deps.secret, site);
+      } catch (error) {
+        log("record_failed", { eventId: event.id, type: event.type, message: safeBillingMessage(error) });
+        return Response.json({ error: "Could not record the event." }, { status: 500 });
+      }
+    }
+    try {
+      await convertHoldIfPresent(event, deps.secret, deps);
+    } catch (error) {
+      log("hold_convert_failed", { eventId: event.id, type: event.type, message: safeBillingMessage(error) });
+      return Response.json({ error: "Could not convert the hold." }, { status: 500 });
+    }
+    return Response.json({ received: true });
   }
 
   const write = billingWriteFromEvent(event);
@@ -127,6 +233,15 @@ export async function handleStripeWebhook(request: Request, deps: BillingWebhook
       } catch (error) {
         log("no_time_failed", { eventId: event.id, type: event.type, message: safeBillingMessage(error) });
       }
+    }
+  }
+
+  if (event.type === "checkout.session.completed") {
+    try {
+      await convertHoldIfPresent(event, deps.secret, deps);
+    } catch (error) {
+      log("hold_convert_failed", { eventId: event.id, type: event.type, message: safeBillingMessage(error) });
+      return Response.json({ error: "Could not convert the hold." }, { status: 500 });
     }
   }
 

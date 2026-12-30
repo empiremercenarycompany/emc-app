@@ -59,9 +59,13 @@ export function soldSlotKey(
     preferred_slot?: string | null;
     preferred_slot_2?: string | null;
     checkout_slot?: string | null;
+    seat_slot?: string | null;
   } | null | undefined,
 ): string | null {
   if (!metadata) return null;
-  const raw = metadata.checkout_slot === "second" ? metadata.preferred_slot_2 : metadata.preferred_slot;
+  const raw =
+    metadata.checkout_slot === "second"
+      ? metadata.preferred_slot_2
+      : metadata.seat_slot || metadata.preferred_slot;
   return canonicalSlotKey(raw);
 }

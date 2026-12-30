@@ -4,7 +4,7 @@ import { createAnonClient } from "@/lib/supabase/server";
 import { normalizeSignupEmail } from "@/lib/billing/site-checkout";
 
 export function paidSeatFromEvent(event: Stripe.Event): { email: string; slot: string } | null {
-  if (event.type !== "checkout.session.completed") return null;
+  if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.async_payment_succeeded") return null;
   const session = event.data.object as Stripe.Checkout.Session;
   const paid = session.payment_status === "paid" || session.status === "complete";
   if (!paid) return null;

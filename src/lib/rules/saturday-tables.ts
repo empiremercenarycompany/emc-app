@@ -49,8 +49,9 @@ export function fillCopy(template: string, values: Record<string, string | numbe
 
 /** Site id daytime and app id afternoon are the same 1 to 4 PM block. */
 export function normalizeTimeslotId(value: string | null | undefined): TableSlotId | null {
-  const key = (value ?? "").trim().toLowerCase();
-  if (!key) return null;
+  const raw = (value ?? "").trim().toLowerCase();
+  if (!raw) return null;
+  const key = raw.split(":")[0] ?? "";
   return SLOT_IDS[key as keyof typeof SLOT_IDS] ?? null;
 }
 
