@@ -42,6 +42,7 @@ run_sql -f supabase/tests/intake.test.sql
 run_sql -f supabase/tests/saturday_tables.test.sql
 run_sql -f supabase/tests/evening_slot.test.sql
 run_sql -f supabase/tests/saturday_choice.test.sql
+run_sql -f supabase/tests/site_seat_holds.test.sql
 run_sql -f supabase/tests/signup_lookup_secret.test.sql
 run_sql -f supabase/tests/signup_notice.test.sql
 run_sql -f supabase/tests/staff_edit.test.sql
@@ -57,6 +58,7 @@ run_sql -f supabase/tests/growth_bundle.test.sql
 run_sql -f supabase/tests/growth_raise.test.sql
 run_sql -f supabase/tests/inventory_downtime.test.sql
 run_sql -f supabase/tests/downtime_earn.test.sql
+run_sql -f supabase/tests/auto_mission_progress.test.sql
 run_sql -f supabase/tests/archivist_loot.test.sql
 echo "RLS tests passed"
 
