@@ -1,0 +1,483 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { RichText } from "@/components/dm-dashboard/rich-text";
+import {
+  acceptPendingPrep,
+  attachNpcPortrait,
+  prepareFact,
+  revealFact,
+  saveDashboardNote,
+  saveLiveClock,
+  saveLiveScene,
+  saveSignoff,
+} from "@/lib/actions/dm-dashboard";
+import { actualStartMinutes, elapsedPlayMinutes, paceForScene, parseClockMinutes, shiftClockLabel } from "@/lib/dm-dashboard/clock";
+import type { PrepNpc, PrepSnapshot } from "@/lib/dm-dashboard/types";
+
+type LiveRow = {
+  squadId: string;
+  sceneId: string | null;
+  startedAt: string | null;
+  pausedAt: string | null;
+  pausedMs: number;
+  running: boolean;
+};
+
+export function LiveBoard(props: {
+  session: { id: string; title: string };
+  snapshot: PrepSnapshot;
+  pending: { id: string; filename: string } | null;
+  live: LiveRow[];
+  squads: { id: string; name: string }[];
+  notes: { id: string; body: string; sceneId: string | null }[];
+  facts: { id: string; text: string; kind: string; approved: boolean; sceneId: string | null }[];
+  knowledge: { characterId: string; wording: string; kind: string; sceneId: string | null; learnedAt: string }[];
+  attendance: string[];
+  characters: { id: string; name: string; squadId: string | null }[];
+  signoffs: { key: string; decision: string }[];
+  queue: { key: string; title: string; source: string }[];
+  dossiers: { name: string; looks: string; voice: string; personality: string; secrets: string }[];
+}) {
+  const tables = props.squads.filter((squad) => props.live.some((row) => row.squadId === squad.id) || props.characters.some((person) => person.squadId === squad.id));
+  const [squadId, setSquadId] = useState(tables[0]?.id ?? props.squads[0]?.id ?? "");
+  const live = props.live.find((row) => row.squadId === squadId);
+  const [sceneId, setSceneId] = useState(live?.sceneId ?? props.snapshot.scenes[0]?.id ?? "");
+  const [hidden, setHidden] = useState(false);
+  const [drawer, setDrawer] = useState<PrepNpc | null>(null);
+  const [note, setNote] = useState("");
+  const [noteStatus, setNoteStatus] = useState("Saved");
+  const [now, setNow] = useState(Date.now());
+  const scene = props.snapshot.scenes.find((item) => item.id === sceneId) ?? props.snapshot.scenes[0];
+  const sceneIndex = props.snapshot.scenes.findIndex((item) => item.id === scene?.id);
+  const plannedStart = parseClockMinutes(props.snapshot.header.startTime);
+  const actualMinutes = live?.startedAt ? actualStartMinutes(new Date(live.startedAt).getTime()) : null;
+  const elapsed = elapsedPlayMinutes(
+    {
+      plannedStartMinutes: plannedStart,
+      actualStartMs: live?.startedAt ? new Date(live.startedAt).getTime() : null,
+      pausedAtMs: live?.pausedAt ? new Date(live.pausedAt).getTime() : null,
+      pausedMs: live?.pausedMs ?? 0,
+      running: Boolean(live?.running),
+    },
+    now,
+  );
+  const pace = scene ? paceForScene(elapsed, scene) : "unknown";
+  const currentNote = props.notes.find((item) => item.sceneId === scene?.id);
+
+  useEffect(() => {
+    setNote(currentNote?.body ?? "");
+  }, [currentNote?.body, scene?.id]);
+
+  useEffect(() => {
+    document.body.classList.toggle("dm-live-privacy", hidden);
+    if (hidden) document.title = "EMC";
+    return () => document.body.classList.remove("dm-live-privacy");
+  }, [hidden]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.altKey && event.key.toLowerCase() === "h") {
+        event.preventDefault();
+        setHidden(true);
+        document.title = "EMC";
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!scene) return;
+    const handle = window.setTimeout(async () => {
+      if (note === (currentNote?.body ?? "")) return;
+      setNoteStatus("Saving");
+      const data = new FormData();
+      data.set("session_id", props.session.id);
+      data.set("scene_id", scene.id);
+      data.set("body", note);
+      if (currentNote?.id) data.set("note_id", currentNote.id);
+      const result = await saveDashboardNote(data);
+      setNoteStatus("error" in result ? "Could not save. Your text is still here." : "Saved");
+    }, 400);
+    return () => window.clearTimeout(handle);
+  }, [note, scene, currentNote?.body, currentNote?.id, props.session.id]);
+
+  const queue = useMemo(() => {
+    const items = [
+      ...props.snapshot.flags.filter((flag) => !flag.resolved).map((flag) => ({
+        key: flag.text,
+        title: flag.text,
+        suggestion: props.snapshot.signoffs[0]?.suggestion ?? "Hold this until the table decides.",
+        why: "This flag is still open in the prep.",
+        rebuttal: "The table may already have settled it.",
+        mitigation: "Record the decision and keep the original wording.",
+        source: "prep flag",
+      })),
+      ...props.snapshot.proposed.map((text) => ({
+        key: text,
+        title: text,
+        suggestion: "Keep this labeled PROPOSED for this session only.",
+        why: "Approving prep does not make canon.",
+        rebuttal: "The table may ignore the proposal.",
+        mitigation: "Leave the original document unchanged.",
+        source: "PROPOSED",
+      })),
+      ...props.snapshot.conflicts.map((text) => ({
+        key: text,
+        title: text,
+        suggestion: "Show every source. Do not pick one automatically.",
+        why: "The prep names conflicting sources.",
+        rebuttal: "One source may be newer, but that is not stated.",
+        mitigation: "Ask the table or leave both visible.",
+        source: "conflict",
+      })),
+      ...props.snapshot.warnings.slice(0, 6).map((warning) => ({
+        key: warning.message,
+        title: warning.message,
+        suggestion: "Leave the gap blank.",
+        why: "The dashboard invents nothing.",
+        rebuttal: "The missing field may not matter tonight.",
+        mitigation: "Fill it at the table if needed.",
+        source: "warning",
+      })),
+      ...props.queue.map((item) => ({
+        key: item.key,
+        title: item.title,
+        suggestion: "Use the existing approval path for this queue.",
+        why: "This item was already waiting in a staff queue.",
+        rebuttal: "It may belong to another session.",
+        mitigation: "Hold it if it is not needed for the current scene.",
+        source: item.source,
+      })),
+    ];
+    return items.filter((item) => !props.signoffs.some((row) => row.key === item.key && row.decision !== "hold")).slice(0, 3);
+  }, [props]);
+
+  async function go(nextId: string) {
+    setSceneId(nextId);
+    const data = new FormData();
+    data.set("session_id", props.session.id);
+    data.set("squad_id", squadId);
+    data.set("scene_id", nextId);
+    await saveLiveScene(data);
+  }
+
+  if (hidden) {
+    return (
+      <main id="main" className="dm-live-hidden">
+        <div aria-hidden="true">
+          <p>Screen hidden.</p>
+        </div>
+        <button type="button" onClick={() => setHidden(false)}>
+          Show dashboard
+        </button>
+      </main>
+    );
+  }
+
+  const sceneImage = props.snapshot.images.find(
+    (image) => scene?.imageIds.includes(image.id) || scene?.imageIds.includes(`media/${image.name}`) || scene?.imageIds.includes(image.name),
+  );
+  const readAloud = scene?.paragraphs.filter((paragraph) => paragraph.kind === "read-aloud" || paragraph.kind === "environment") ?? [];
+
+  return (
+    <main id="main" className="dm-live-shell">
+      <header className="dm-live-top">
+        <div>
+          <Link href="/dm/live">Live session</Link>
+          <h1>{props.session.title}</h1>
+          <p className="text-mute">2024 rules. DM only.</p>
+        </div>
+        <button type="button" onClick={() => { setHidden(true); document.title = "EMC"; }}>
+          Hide
+        </button>
+      </header>
+      {props.pending ? (
+        <form
+          className="notice"
+          action={async (formData) => {
+            await acceptPendingPrep(formData);
+            window.location.reload();
+          }}
+        >
+          <input type="hidden" name="session_id" value={props.session.id} />
+          <input type="hidden" name="version_id" value={props.pending.id} />
+          <p>A new locked prep is waiting: {props.pending.filename}</p>
+          <button type="submit">Accept new prep</button>
+        </form>
+      ) : null}
+      <div className="dm-live-bar">
+        <label>
+          Scene
+          <select value={scene?.id} onChange={(event) => go(event.target.value)}>
+            {props.snapshot.scenes.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.stableId ? `${item.stableId} · ` : ""}
+                {item.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        {tables.length > 1 ? (
+          <label>
+            Table
+            <select value={squadId} onChange={(event) => setSquadId(event.target.value)}>
+              {tables.map((squad) => (
+                <option key={squad.id} value={squad.id}>
+                  {squad.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        <p>
+          Clock: {live?.running ? "running" : live?.startedAt ? "paused" : "not started"}
+          {elapsed != null ? ` · ${elapsed} min` : ""}
+          {` · ${pace}`}
+        </p>
+        <form
+          action={async (formData) => {
+            await saveLiveClock(formData);
+          }}
+        >
+          <input type="hidden" name="session_id" value={props.session.id} />
+          <input type="hidden" name="squad_id" value={squadId} />
+          <button name="clock" value={live?.startedAt ? (live.running ? "pause" : "resume") : "start"}>
+            {live?.startedAt ? (live.running ? "Pause" : "Resume") : "Start play"}
+          </button>
+        </form>
+      </div>
+      <p className="dm-live-beats">Must-hit: {props.snapshot.beats.join(" · ") || "None listed"}</p>
+      {pace === "behind" ? (
+        <section className="card">
+          <h2>Behind</h2>
+          {props.snapshot.trimCues.map((cue) => (
+            <p key={cue}>{cue}</p>
+          ))}
+          {props.snapshot.neverCut.map((item) => (
+            <p key={item}>Never cut: {item}</p>
+          ))}
+        </section>
+      ) : null}
+      {scene ? (
+        <article className="dm-live-scene">
+          {sceneImage ? (
+            // Private prep image, served from the parsed snapshot.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img alt="" src={`data:${sceneImage.mime};base64,${sceneImage.bytesBase64}`} />
+          ) : null}
+          <h2>{scene.title}</h2>
+          <p>
+            {scene.stableId ? `${scene.stableId} · ` : ""}
+            {scene.plannedMinutes != null ? `${scene.plannedMinutes} min · ` : ""}
+            {scene.priority ?? ""}
+          </p>
+          <p>{shiftClockLabel(scene.clockLabel, plannedStart, actualMinutes) ?? scene.clockLabel}</p>
+          {scene.environment ? <p className="dm-live-environment">{scene.environment}</p> : null}
+          {scene.people ? <p className="dm-live-environment">{scene.people}</p> : <p className="text-mute">People in the room: blank</p>}
+          {readAloud.length ? <RichText paragraphs={readAloud} onInternal={(id) => {
+            const target = props.snapshot.scenes.find((item) => item.id === id || item.paragraphs.some((paragraph) => paragraph.id === id));
+            if (target) go(target.id);
+          }} /> : null}
+          {scene.trim ? <p>Trim: {scene.trim}</p> : null}
+          {scene.checks.map((check) => (
+            <p key={check.source}>
+              Check: {check.skill ?? "skill blank"} DC {check.dc ?? "blank"}
+              {check.success ? ` · Success: ${check.success}` : ""}
+              {check.fail ? ` · Fail: ${check.fail}` : ""}
+            </p>
+          ))}
+          <p>
+            NPCs:{" "}
+            {(scene.npcs.length ? scene.npcs : scene.who ? [scene.who] : []).map((name) => {
+              const npc = props.snapshot.npcs.find((item) => item.name === name || name.includes(item.name));
+              return (
+                <button key={name} type="button" className="secondary" onClick={() => npc && setDrawer(npc)}>
+                  {name}
+                </button>
+              );
+            })}
+          </p>
+          {scene.statBlocks.length ? <p>Stat blocks: {scene.statBlocks.join(", ")}</p> : null}
+          {scene.maps.length ? <p>Maps: {scene.maps.join(", ")}</p> : null}
+          {scene.encounter && scene.encounter !== "none"
+            ? props.snapshot.npcs
+                .flatMap((npc) => npc.statBlocks)
+                .filter((block) => scene.encounter && block.title.includes(scene.encounter))
+                .map((block) => (
+                  <button key={block.id} type="button" onClick={() => setDrawer(props.snapshot.npcs.find((npc) => npc.statBlocks.some((item) => item.id === block.id)) ?? null)}>
+                    {block.title}
+                  </button>
+                ))
+            : null}
+          <RichText
+            paragraphs={scene.paragraphs}
+            onInternal={(id) => {
+              const target = props.snapshot.scenes.find((item) => item.id === id || item.paragraphs.some((paragraph) => paragraph.id === id));
+              if (target) go(target.id);
+              const npc = props.snapshot.npcs.find((item) => item.id === id);
+              if (npc) setDrawer(npc);
+            }}
+          />
+          <div className="dm-live-nav">
+            <button type="button" disabled={sceneIndex <= 0} onClick={() => go(props.snapshot.scenes[sceneIndex - 1].id)}>
+              Previous
+            </button>
+            <button type="button" disabled={sceneIndex >= props.snapshot.scenes.length - 1} onClick={() => go(props.snapshot.scenes[sceneIndex + 1].id)}>
+              Next
+            </button>
+          </div>
+        </article>
+      ) : null}
+      <section className="card">
+        <h2>Quick notes</h2>
+        <textarea value={note} onChange={(event) => setNote(event.target.value)} />
+        <p className="text-mute">{noteStatus}</p>
+      </section>
+      <section className="card">
+        <h2>Sign-off</h2>
+        {queue.map((item) => (
+          <article key={item.key} className="mt-2">
+            <p>{item.title}</p>
+            <p>Suggestion: {item.suggestion}</p>
+            <p>Why: {item.why}</p>
+            <p>Best rebuttal: {item.rebuttal}</p>
+            <p>Mitigation: {item.mitigation}</p>
+            <form
+              className="dm-live-nav"
+              action={async (formData) => {
+                await saveSignoff(formData);
+              }}
+            >
+              <input type="hidden" name="session_id" value={props.session.id} />
+              <input type="hidden" name="item_key" value={item.key} />
+              <input type="hidden" name="suggestion" value={item.suggestion} />
+              <input type="hidden" name="why" value={item.why} />
+              <input type="hidden" name="rebuttal" value={item.rebuttal} />
+              <input type="hidden" name="mitigation" value={item.mitigation} />
+              <input type="hidden" name="source" value={item.source} />
+              <button name="decision" value="approve">Approve</button>
+              <button name="decision" value="reject" className="secondary">Reject</button>
+              <button name="decision" value="hold" className="secondary">Hold</button>
+            </form>
+          </article>
+        ))}
+      </section>
+      <section className="card">
+        <h2>Player knowledge</h2>
+        {props.characters
+          .filter((person) => !squadId || person.squadId === squadId)
+          .map((person) => (
+            <article key={person.id}>
+              <h3>{person.name}</h3>
+              {props.knowledge
+                .filter((row) => row.characterId === person.id)
+                .map((row) => (
+                  <p key={row.learnedAt}>
+                    {row.kind}: {row.wording} · {row.sceneId ?? "scene"} · {row.learnedAt}
+                  </p>
+                ))}
+            </article>
+          ))}
+        {scene?.reveals.map((reveal) => (
+          <p key={reveal.text}>
+            Suggested {reveal.kind}: {reveal.text} · {reveal.recipients} · unverified
+          </p>
+        ))}
+        <form
+          action={async (formData) => {
+            formData.set("session_id", props.session.id);
+            formData.set("scene_id", scene?.id ?? "");
+            await prepareFact(formData);
+            window.location.reload();
+          }}
+        >
+          <textarea name="player_text" placeholder="Player-safe fact" defaultValue={scene?.reveals[0]?.text ?? ""} />
+          <select name="kind" defaultValue={scene?.reveals[0]?.kind === "unknown" ? "truth" : (scene?.reveals[0]?.kind ?? "truth")}>
+            <option value="truth">Truth</option>
+            <option value="rumor">Rumor</option>
+            <option value="false">False belief</option>
+          </select>
+          <button name="approve" value="yes">Preview and approve text</button>
+        </form>
+        {props.facts.filter((fact) => fact.approved).map((fact) => (
+          <form
+            key={fact.id}
+            action={async (formData) => {
+              await revealFact(formData);
+            }}
+          >
+            <input type="hidden" name="session_id" value={props.session.id} />
+            <input type="hidden" name="fact_id" value={fact.id} />
+            <input type="hidden" name="squad_id" value={squadId} />
+            <p>Ready to reveal: {fact.text}</p>
+            <button type="submit">Reveal to attending characters</button>
+          </form>
+        ))}
+      </section>
+      <section className="card">
+        <h2>One-page sheet</h2>
+        <RichText paragraphs={props.snapshot.tabs.find((tab) => tab.kind === "sheet")?.paragraphs ?? []} />
+        <h2>What actually happened</h2>
+        <p className="text-mute">Read-only history. Not planned prep.</p>
+        <RichText paragraphs={props.snapshot.tabs.find((tab) => tab.kind === "history")?.paragraphs ?? []} />
+      </section>
+      {drawer ? (
+        <aside className="dm-live-drawer">
+          <button type="button" className="secondary" onClick={() => setDrawer(null)}>
+            Close
+          </button>
+          {(() => {
+            const portrait = props.snapshot.images.find(
+              (image) =>
+                image.id === drawer.portraitImageId ||
+                `media/${image.name}` === drawer.portraitImageId ||
+                image.name === drawer.portraitImageId,
+            );
+            return portrait ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img alt="" src={`data:${portrait.mime};base64,${portrait.bytesBase64}`} />
+            ) : (
+              <p>No portrait.</p>
+            );
+          })()}
+          <h2>{drawer.name}</h2>
+          <p>Look: {drawer.look ?? ""}</p>
+          <p>Manner: {drawer.manner ?? ""}</p>
+          <p>Voice: {drawer.voice ?? ""}</p>
+          <p>Backstory: {drawer.backstory ?? ""}</p>
+          <p>Lines: {drawer.lines ?? ""}</p>
+          {drawer.secrets.map((secret) => (
+            <p key={secret}>{secret}</p>
+          ))}
+          {props.dossiers
+            .filter((dossier) => dossier.name === drawer.name)
+            .map((dossier) => (
+              <p key={dossier.name}>
+                Glossary look: {dossier.looks || "blank"}. Prep look: {drawer.look ?? "blank"}.
+              </p>
+            ))}
+          {drawer.statBlocks.map((block) => (
+            <RichText key={block.id} paragraphs={block.paragraphs} />
+          ))}
+          <form
+            action={async (formData) => {
+              await attachNpcPortrait(formData);
+            }}
+          >
+            <input type="hidden" name="session_id" value={props.session.id} />
+            <input type="hidden" name="npc_name" value={drawer.name} />
+            <input type="file" name="portrait" accept="image/png,image/jpeg,image/webp" />
+            <button type="submit">Attach private portrait</button>
+          </form>
+        </aside>
+      ) : null}
+    </main>
+  );
+}

@@ -38,6 +38,10 @@ describe("staff routes", () => {
     }
     expect(roleMayOpen(null, "/dm")).toBe(false);
     expect(roleMayOpen("player", "/character")).toBe(true);
+    expect(roleMayOpen("dm", "/dm/live")).toBe(true);
+    expect(roleMayOpen("admin", "/dm/live")).toBe(true);
+    expect(roleMayOpen("curator", "/dm/live")).toBe(false);
+    expect(roleMayOpen("player", "/dm/live")).toBe(false);
   });
 
   it("keeps officer sheets to the dm and an admin", () => {

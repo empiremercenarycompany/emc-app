@@ -2545,6 +2545,73 @@ html[data-display-face="corleone"] :is(h1, h2, h3, .display, .wordmark, .sheet-n
   }
 }
 
+/* Live DM dashboard. Phone first, calm, pictures visible. */
+.dm-live-shell {
+  width: min(100%, 52rem);
+  margin-inline: auto;
+  padding: 1rem;
+}
+.dm-live-top,
+.dm-live-bar,
+.dm-live-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.dm-live-scene img,
+.dm-live-drawer img {
+  width: 100%;
+  max-height: 14rem;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.dm-live-p {
+  margin: 0.35rem 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+}
+.dm-live-link {
+  background: none;
+  border: 0;
+  color: #8cb4ff;
+  padding: 0;
+  min-height: 0;
+  font: inherit;
+}
+.dm-live-drawer {
+  position: fixed;
+  inset: 0;
+  background: var(--color-char);
+  padding: 1rem;
+  overflow: auto;
+  z-index: 40;
+}
+body.dm-live-privacy .app-header,
+body.dm-live-privacy .tab-bar,
+body.dm-live-privacy .feedback-fab,
+body.dm-live-privacy .skip {
+  visibility: hidden;
+}
+.dm-live-hidden {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #1a1613;
+  color: #c4bfb2;
+}
+@media (min-width: 768px) {
+  .dm-live-drawer {
+    inset: 0 0 0 auto;
+    width: min(28rem, 42vw);
+    border-left: 1px solid rgba(210, 176, 122, 0.28);
+  }
+}
+
 /* DM table. Laptop grid, phone accordion. Brand colors only. */
 
 .dm-shell {
