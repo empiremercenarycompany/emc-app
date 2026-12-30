@@ -59,6 +59,7 @@ run_sql -f supabase/tests/growth_raise.test.sql
 run_sql -f supabase/tests/inventory_downtime.test.sql
 run_sql -f supabase/tests/downtime_earn.test.sql
 run_sql -f supabase/tests/auto_mission_progress.test.sql
+run_sql -f supabase/tests/archivist_loot.test.sql
 echo "RLS tests passed"
 
 echo "Test account seed"

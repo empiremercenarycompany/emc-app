@@ -18,6 +18,13 @@ export type SheetItem = {
   armorId: string | null;
   weaponId: string | null;
   shield: boolean;
+  awardQuote?: string | null;
+  awardTime?: string | null;
+  acceptanceQuote?: string | null;
+  acceptanceTime?: string | null;
+  imageSrc?: string | null;
+  dndbeyondUrl?: string | null;
+  dndbeyondKind?: string | null;
 };
 
 export type InventorySettings = {
