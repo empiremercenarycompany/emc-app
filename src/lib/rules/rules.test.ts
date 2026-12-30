@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { utcDate, calendarDate, calendarDaysBetween } from "./dates";
-import { pointBuyCost, POINT_BUY_COSTS, totalPointBuyCost } from "./point-buy";
+import { growthRaiseCost, growthScoreCost, GROWTH_SCORE_COSTS, pointBuyCost, POINT_BUY_COSTS, totalPointBuyCost } from "./point-buy";
 import { isValidStartingArray, scoresFromBonuses, type AbilityScores } from "./starting-array";
 import { checkSpend, poolOf, stepScore, type PoolBalances } from "./pools";
 import { defaultProgressionConfig } from "./config";
@@ -16,7 +16,7 @@ import {
 import { parseDice, rollDice } from "./dice";
 import { publishBlockReason } from "./library";
 import { abilityModifier } from "./modifiers";
-import { affordableIncreases, buildTotal } from "./impact";
+import { affordableIncreases, buildTotal, increaseBankLabel } from "./impact";
 
 const anchor = utcDate(2026, 10, 5);
 const today = utcDate(2026, 10, 25);
@@ -56,12 +56,24 @@ function workout(input: {
 }
 
 describe("point buy and the starting array", () => {
-  it("uses the 5.5e cost table", () => {
+  it("uses the 2024 rules / SRD 5.2 cost table for creation", () => {
     expect(POINT_BUY_COSTS).toEqual({ 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 });
     expect(pointBuyCost(16)).toBeNull();
     expect(pointBuyCost(14)! - pointBuyCost(13)!).toBe(2);
     expect(totalPointBuyCost([15, 15, 15, 8, 8, 8])).toBe(27);
     expect(() => totalPointBuyCost([15, 16])).toThrow(/not on the point-buy table/);
+  });
+
+  it("extends Growth costs through 20 on the same +2 step", () => {
+    expect(GROWTH_SCORE_COSTS).toEqual({
+      8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9,
+      16: 11, 17: 13, 18: 15, 19: 17, 20: 19,
+    });
+    expect(growthScoreCost(16)).toBe(11);
+    expect(growthRaiseCost(15, 16)).toBe(2);
+    expect(growthRaiseCost(16, 17)).toBe(2);
+    expect(growthRaiseCost(19, 20)).toBe(2);
+    expect(growthScoreCost(21)).toBeNull();
   });
 
   it("accepts +2/+1 and three +1s on any abilities", () => {
@@ -133,11 +145,37 @@ describe("attribute pools", () => {
     expect(check.ok && check.poolsAfter.physical).toBe(1);
 
     const high = checkSpend({
-      from: baseScores,
+      from: { ...baseScores, strength: 15 },
       to: { ...baseScores, strength: 16 },
       pools: { physical: 30, constitution: 0, mental: 0, social: 0, free: 0 },
     });
-    expect(high.ok).toBe(false);
+    expect(high.ok).toBe(true);
+    const pastCap = checkSpend({
+      from: { ...baseScores, strength: 20 },
+      to: { ...baseScores, strength: 21 },
+      pools: { physical: 30, constitution: 0, mental: 0, social: 0, free: 0 },
+    });
+    expect(pastCap.ok).toBe(false);
+  });
+
+  it("lets an officer score of 16 stay while another ability rises", () => {
+    const from: AbilityScores = {
+      strength: 8,
+      dexterity: 16,
+      constitution: 11,
+      intelligence: 14,
+      wisdom: 12,
+      charisma: 14,
+    };
+    const check = checkSpend({
+      from,
+      to: { ...from, strength: 9 },
+      pools: { physical: 1, constitution: 0, mental: 0, social: 0, free: 0 },
+    });
+    expect(check.ok).toBe(true);
+    expect(affordableIncreases(from, { physical: 1, constitution: 0, mental: 0, social: 0, free: 0 })).toEqual([
+      { ability: "strength", from: 8, to: 9, cost: 1, pool: "physical", from_pool: 1, from_free: 0 },
+    ]);
   });
 
   it("draws Strength and Dexterity from the same Physical balance", () => {
@@ -179,13 +217,24 @@ describe("attribute pools", () => {
 
   it("lists the increases the current pools can buy", () => {
     expect(affordableIncreases(baseScores, { physical: 1, constitution: 0, mental: 2, social: 0, free: 1 })).toEqual([
-      { ability: "strength", from: 8, to: 9, cost: 1, pool: "physical" },
-      { ability: "dexterity", from: 8, to: 9, cost: 1, pool: "physical" },
-      { ability: "constitution", from: 8, to: 9, cost: 1, pool: "free" },
-      { ability: "intelligence", from: 8, to: 9, cost: 1, pool: "mental" },
-      { ability: "wisdom", from: 8, to: 9, cost: 1, pool: "mental" },
-      { ability: "charisma", from: 8, to: 9, cost: 1, pool: "free" },
+      { ability: "strength", from: 8, to: 9, cost: 1, pool: "physical", from_pool: 1, from_free: 0 },
+      { ability: "dexterity", from: 8, to: 9, cost: 1, pool: "physical", from_pool: 1, from_free: 0 },
+      { ability: "constitution", from: 8, to: 9, cost: 1, pool: "free", from_pool: 0, from_free: 1 },
+      { ability: "intelligence", from: 8, to: 9, cost: 1, pool: "mental", from_pool: 1, from_free: 0 },
+      { ability: "wisdom", from: 8, to: 9, cost: 1, pool: "mental", from_pool: 1, from_free: 0 },
+      { ability: "charisma", from: 8, to: 9, cost: 1, pool: "free", from_pool: 0, from_free: 1 },
     ]);
+  });
+
+  it("lists a raise when the ability pool and Attendance Growth together cover the cost", () => {
+    const scores: AbilityScores = { ...baseScores, strength: 14 };
+    expect(affordableIncreases(scores, { physical: 1, constitution: 0, mental: 0, social: 0, free: 1 })).toContainEqual(
+      { ability: "strength", from: 14, to: 15, cost: 2, pool: "physical", from_pool: 1, from_free: 1 },
+    );
+    expect(increaseBankLabel(
+      { pool: "physical", cost: 2, from_pool: 1, from_free: 1 },
+      { physical: "workouts", free: "attendance" },
+    )).toBe("workouts and attendance");
   });
 });
 

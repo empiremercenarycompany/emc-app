@@ -126,6 +126,8 @@ export type Affordable = {
   to: number;
   cost: number;
   pool: string;
+  from_pool?: number;
+  from_free?: number;
 };
 
 export type Impact = {
