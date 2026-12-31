@@ -41,6 +41,14 @@ export function paidSlotLine(rec: ConfirmRec): string {
   return SLOT_WORDS[key] || "";
 }
 
+/** Uses the slot already on the letter. There is no squad name on this record. */
+export function paidSeatLockedLine(rec: ConfirmRec): string {
+  const slot = paidSlotLine(rec);
+  return slot
+    ? `Your seat in the squad and the time you chose, ${slot}, is locked in.`
+    : "Your seat in the squad and the time you chose is locked in.";
+}
+
 function escapeHtml(s: string): string {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -54,6 +62,7 @@ export function renderPaid(rec: ConfirmRec = {}): {
 } {
   const name = firstName(rec);
   const slot = paidSlotLine(rec);
+  const locked = paidSeatLockedLine(rec);
   const email = String(rec.email || "").trim().toLowerCase();
   const asked = slot
     ? `Your slot is ${slot}, every other Saturday. Depending on that slot, your first session is January 2 or January 9, 2027.`
@@ -63,7 +72,7 @@ export function renderPaid(rec: ConfirmRec = {}): {
     "",
     "The Empire Mercenary Company has accepted your enlistment. Your spot is locked in.",
     "",
-    `${asked} The new adventure opens Saturday, January 2, 2027. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.`,
+    `${asked} The new adventure opens Saturday, January 2, 2027. ${locked}`,
     "",
     "Come to Empire Strength and Fitness, 1539 E Piper St, Idaho Falls. The Company meets in its own clubhouse, with its own entrance. You walk into a game room, not a weight room.",
     "",
@@ -78,12 +87,12 @@ export function renderPaid(rec: ConfirmRec = {}): {
     "YOUR PLACE",
     "--------------------------------",
     ...(slot ? [`Slot: ${slot}`] : []),
-    "First session: January 2 or January 9, 2027, depending on your slot. Staff confirm your Saturday time within 2 days.",
+    "First session: January 2 or January 9, 2027, depending on your slot.",
     "Where: Empire Strength and Fitness, 1539 E Piper St, Idaho Falls",
     "        The clubhouse has its own entrance. You walk into a game room, not a weight room.",
     "Bring: Nothing. Your mini, character sheet, and dice are waiting at your first session.",
     "Payment: Your first month is paid, and your spot is locked in.",
-    "         Staff confirm your Saturday time within 2 days.",
+    `         ${locked}`,
     "         $120/month includes the gym membership.",
     "         $60/month is for current Empire members.",
     `App: ${APP_URL}, using ${email}`,
@@ -119,17 +128,17 @@ export function renderPaid(rec: ConfirmRec = {}): {
     <p style="margin:0 0 18px;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:1.25;font-weight:bold;color:#111111;">Your enlistment is accepted</p>
     <p style="margin:0 0 14px;">${escapeHtml(name)},</p>
     <p style="margin:0 0 14px;">The Empire Mercenary Company has accepted your enlistment. Your spot is locked in.</p>
-    <p style="margin:0 0 14px;">${escapeHtml(asked)} The new adventure opens Saturday, January 2, 2027. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.</p>
+    <p style="margin:0 0 14px;">${escapeHtml(asked)} The new adventure opens Saturday, January 2, 2027. ${escapeHtml(locked)}</p>
     <p style="margin:0 0 14px;">Come to Empire Strength and Fitness, 1539 E Piper St, Idaho Falls. The Company meets in its own clubhouse, with its own entrance. You walk into a game room, not a weight room.</p>
     <p style="margin:0 0 14px;">You bring nothing. Your mini, character sheet, and dice are waiting at your first session. No D&amp;D experience is needed. A professional Dungeon Master teaches the game as you play, and we use the 2024 D&amp;D rules.</p>
     <p style="margin:0 0 14px;">One monthly price covers workout programming from a coach and a seat at a professional Dungeon Master's table. $120 includes your Empire Strength and Fitness membership. $60 is for current Empire members. If your gym membership ends, your EMC rate moves to $120, which includes the gym membership.</p>
     <p style="margin:0 0 18px;">Watch your email for your invite to the EMC app. Use this same email (${escapeHtml(email)}).<br>Or open <a href="${APP_URL}" style="color:#B11217;">emc.thegiantdungeonmaster.com</a>. The app signs you in with a link emailed to you. You can set goals in the app before your squad first meets. The Company's <a href="${TERMS_URL}" style="color:#B11217;">terms</a> take effect January 2, 2027, and you can start on those goals before then.</p>
     <div style="margin:0 0 18px;padding:16px 16px 14px;background:#F4F1E8;border:1px solid #8A7A58;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.45;color:#111111;">
       <p style="margin:0 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:bold;color:#5C4A32;">Your place</p>
-      <p style="margin:0 0 8px;">${slotRow}<strong>First session:</strong> January 2 or January 9, 2027, depending on your slot. Staff confirm your Saturday time within 2 days.</p>
+      <p style="margin:0 0 8px;">${slotRow}<strong>First session:</strong> January 2 or January 9, 2027, depending on your slot.</p>
       <p style="margin:0 0 8px;"><strong>Where:</strong> Empire Strength and Fitness, 1539 E Piper St, Idaho Falls. The clubhouse has its own entrance. You walk into a game room, not a weight room.</p>
       <p style="margin:0 0 8px;"><strong>Bring:</strong> Nothing. Your mini, character sheet, and dice are waiting at your first session.</p>
-      <p style="margin:0 0 8px;"><strong>Payment:</strong> Your first month is paid, and your spot is locked in. Staff confirm your Saturday time within 2 days. $120/month includes the gym membership. $60/month is for current Empire members.</p>
+      <p style="margin:0 0 8px;"><strong>Payment:</strong> Your first month is paid, and your spot is locked in. ${escapeHtml(locked)} $120/month includes the gym membership. $60/month is for current Empire members.</p>
       <p style="margin:0 0 8px;"><strong>App:</strong> <a href="${APP_URL}" style="color:#B11217;">emc.thegiantdungeonmaster.com</a>, using ${escapeHtml(email)}</p>
       <p style="margin:0;"><strong>Terms:</strong> <a href="${TERMS_URL}" style="color:#B11217;">empiremercenarycompany.com/terms</a> (effective January 2, 2027)<br>
       <strong>Contact:</strong> <a href="mailto:${DEFAULT_FROM}" style="color:#B11217;">${DEFAULT_FROM}</a></p>

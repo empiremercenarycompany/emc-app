@@ -36,18 +36,21 @@ describe("player confirmation template", () => {
   it("renders the strategy subject, preheader, and body", () => {
     const message = renderPlayerConfirmation(input);
     expect(message.subject).toBe("We have your enlistment, Recruit");
-    expect(message.preheader).toBe(
-      "Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.",
-    );
+    expect(message.preheader).toBe("Pay. Your seat is locked when payment completes.");
     expect(message.text).toContain("We've received your seat request for the Empire Mercenary Company.");
     expect(message.text).toContain(
-      "You asked for 8–11 AM, at Empire Strength and Fitness, 1539 E Piper St, Idaho Falls. Your squad is set by the session time you choose. Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.",
+      "You asked for 8–11 AM, at Empire Strength and Fitness, 1539 E Piper St, Idaho Falls. Your squad is set by the session time you choose. Pay. Your seat is locked when payment completes.",
     );
     expect(message.text).not.toMatch(/18\+|18 and up|adults-only|adults only/i);
     expect(message.text).not.toContain("If you're 16 or 17, Empire Strength and Fitness may ask you to sign the gym's waiver.");
     expect(message.text).toContain("Nothing is charged when you ENLIST.");
+    expect(message.text).toContain("1. Pick a squad and hold a seat.");
+    expect(message.text).toContain("3. Get your invite to the EMC app.");
+    expect(message.text).not.toContain("Staff confirm your Saturday time within 2 days");
+    expect(message.text).not.toContain("Staff will confirm your seat and time slot");
+    expect(message.text).not.toContain("Staff will confirm your date");
     expect(message.text).toContain(
-      "Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does. Nothing has been charged yet.",
+      "Pay. Your seat is locked when payment completes. Nothing has been charged yet.",
     );
     expect(message.text).toContain(
       "Your rate: $120 a month with your Empire Strength and Fitness membership included, or $60 a month if you're a current Empire member. Staff will confirm which applies when they confirm your seat. Sales tax may be added at checkout.",
@@ -178,13 +181,13 @@ describe("player confirmation send", () => {
     expect(message.subject).toBe("We have your enlistment, Recruit");
     expect(
       message.text.startsWith(
-        "Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.",
+        "Pay. Your seat is locked when payment completes.",
       ),
     ).toBe(
       true,
     );
     expect(message.text).toContain(
-      "Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does. Nothing has been charged yet.",
+      "Pay. Your seat is locked when payment completes. Nothing has been charged yet.",
     );
     expect(message.text).not.toContain("test-smtp-secret");
     const logged = vi.mocked(console.info).mock.calls.flat().join(" ");

@@ -302,9 +302,9 @@ export default async function BarracksPage({
           <p>You start as a commoner, grow by training, and choose a class at the week 6 ceremony.</p>
           <ol className="list-decimal pl-5">
             <li>{viewer.userId ? "Recruitment Papers" : "Sign in"}</li>
-            <li>Pick your Saturday table and rate</li>
-            <li>Pay in the app</li>
-            <li>Staff confirm your Saturday time within 2 days</li>
+            <li>Pick a squad and hold a seat</li>
+            <li>Pay. Your seat is locked when payment completes.</li>
+            <li>Get your invite to the EMC app</li>
           </ol>
         </Panel>
       ) : (

@@ -93,7 +93,7 @@ test("the buff menu names the temporary awards", async ({ page }) => {
   await expect(page.getByText("Advantage on one check")).toBeVisible();
   await expect(
     page.getByText(
-      "Founding Recruit Rate: $120/month with your Empire Strength and Fitness membership included, or $60/month if you're already a current Empire member. Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does. Sales tax may be added at checkout.",
+      "Founding Recruit Rate: $120/month with your Empire Strength and Fitness membership included, or $60/month if you're already a current Empire member. Pay. Your seat is locked when payment completes. Sales tax may be added at checkout.",
     ),
   ).toBeVisible();
 });

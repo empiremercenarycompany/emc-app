@@ -2,8 +2,7 @@
  * Pay-first line from the marketing lead. Use this wherever the payment step
  * is described. Do not promise a refund.
  */
-export const PAYMENT_STEP =
-  "Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.";
+export const PAYMENT_STEP = "Pay. Your seat is locked when payment completes.";
 
 /** Short tax note for a price a player sees. Not a refund promise. */
 export const SALES_TAX_NOTE = "Sales tax may be added at checkout.";
