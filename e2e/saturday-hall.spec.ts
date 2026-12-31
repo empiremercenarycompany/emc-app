@@ -25,7 +25,7 @@ test("a recruit can pick a Saturday table from the keyboard", async ({ page }) =
   const height = await selected.evaluate((element) => element.getBoundingClientRect().height);
   expect(height).toBeGreaterThanOrEqual(44);
   await expect(page.getByText(/You asked for Saturday/)).toBeVisible();
-  await expect(page.getByText("Staff confirm every seat.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Pay. Your seat is locked when payment completes.", { exact: true })).toBeVisible();
   await friend.check();
   await expect(page.getByText("You'll sit together at this table. Your friend has 14 days to ENLIST.")).toBeVisible();
   await page.screenshot({ path: "e2e/screenshots/saturday-hall-phone.png", fullPage: true });

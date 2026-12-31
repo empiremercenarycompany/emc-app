@@ -47,6 +47,7 @@ describe("public payment and age copy", () => {
     expect(confirmationRateLine("current")).toContain("$60 a month");
     expect(confirmationRateLine("current").endsWith(SALES_TAX_NOTE)).toBe(true);
     expect(confirmationRateLine(null)).toContain("Staff will confirm which applies");
+    expect(confirmationRateLine(null)).not.toContain("confirm your seat");
     expect(confirmationRateLine(null).indexOf("$120")).toBeLessThan(confirmationRateLine(null).indexOf("$60"));
     expect(confirmationRateLine(null).endsWith(SALES_TAX_NOTE)).toBe(true);
     expect(PLAN_LABEL_STANDARD).toBe("Gym included: $120/month. Sales tax may be added at checkout.");

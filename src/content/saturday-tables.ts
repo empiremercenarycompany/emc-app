@@ -42,19 +42,19 @@ export const SATURDAY_TABLE_COPY = {
     "This table has only one seat left, so we won't split you up. Ask staff about this table, or pick a table with two open seats.",
   askStaff: "Ask staff",
   pickTwoSeats: "Pick a table with two open seats",
-  askedFor: "You asked for {table_label}. Staff will confirm your seat.",
-  staffConfirm: "Staff confirm every seat.",
+  askedFor: "You asked for {table_label}.",
+  staffConfirm: "Pay. Your seat is locked when payment completes.",
   heading: "Pick your Saturday table",
   subhead:
-    "Your squad is set by the session time you choose. EMC plays every Saturday. Your squad plays every other week. All times are Mountain Time. Every table is 16 and up. Staff confirm every seat.",
+    "Your squad is set by the session time you choose. EMC plays every Saturday. Your squad plays every other week. All times are Mountain Time. Every table is 16 and up.",
   squadByTime: "Your squad is set by the session time you choose.",
   squadForming: "Squad forming",
   notSure:
-    "Not sure which time? Pick the Saturday that fits you best. Each squad plays every other week. You can also say you're okay with any other open table. Staff will confirm your seat.",
+    "Not sure which time? Pick the Saturday that fits you best. Each squad plays every other week. You can also say you're okay with any other open table.",
   anyOpen: "Okay with any other open table",
   emailAsked:
     "You asked for {table_label}, at Empire Strength and Fitness, 1539 E Piper St, Idaho Falls. Your squad is set by the session time you choose. Pay. Your seat is locked when payment completes.",
-  yourTableLine: "Your table: {table_label}. Staff will confirm your seat.",
+  yourTableLine: "Your table: {table_label}.",
   yourTable: "Your table",
   under16:
     "The Empire Mercenary Company is for ages 16 and up. If you're under 16, we'll add you to the teen waitlist and let you know if a teen squad starts.",

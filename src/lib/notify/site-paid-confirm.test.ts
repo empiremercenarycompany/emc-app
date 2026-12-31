@@ -33,15 +33,14 @@ describe("paid confirmation letter", () => {
     expect(paidSlotLine({ seat_slot: "daytime", preferred_slot: "morning" })).toBe("1 to 4 PM");
     expect(paidSlotLine({ seat_slot: "daytime:2027-01-02", preferred_slot: "morning:2027-01-02" })).toBe("1 to 4 PM");
     expect(paidSlotLine({ preferred_slot: "evening:2027-01-09" })).toBe("7 to 10 PM");
-    expect(paidSeatLockedLine(rec)).toBe(
-      "Your seat in the squad and the time you chose, 8 AM to 11 AM, is locked in.",
-    );
-    expect(paidSeatLockedLine({})).toBe("Your seat in the squad and the time you chose is locked in.");
+    expect(paidSeatLockedLine(rec)).toBe("Your seat in the squad is locked in for 8 AM to 11 AM.");
+    expect(paidSeatLockedLine({})).toBe("Your seat in the squad is locked in for the time you chose.");
     const letter = renderPaid(rec);
     expect(letter.subject).toBe("Your enlistment is accepted, Jordan");
     expect(letter.preview).toMatch(/^Your spot is locked in\./);
     expect(letter.text).toContain("Your slot is 8 AM to 11 AM");
-    expect(letter.text).toContain("Your seat in the squad and the time you chose, 8 AM to 11 AM, is locked in.");
+    expect(letter.text).toContain("Your seat in the squad is locked in for 8 AM to 11 AM.");
+    expect(letter.text.split("Your seat in the squad is locked in").length - 1).toBe(1);
     expect(letter.text).toContain("January 2 or January 9, 2027");
     expect(letter.text).toContain("emc.thegiantdungeonmaster.com");
     expect(letter.text).toContain("jordan@example.test");
@@ -52,11 +51,13 @@ describe("paid confirmation letter", () => {
     expect(letter.text).not.toContain("Staff confirm your Saturday time within 2 days");
     expect(letter.text).not.toContain("Your squad is");
     expect(letter.html).toContain("Your enlistment is accepted");
-    expect(letter.html).toContain("Your seat in the squad and the time you chose, 8 AM to 11 AM, is locked in.");
+    expect(letter.html).toContain("Your seat in the squad is locked in for 8 AM to 11 AM.");
+    expect(letter.html.split("Your seat in the squad is locked in").length - 1).toBe(1);
     expect(letter.html).not.toContain("Staff confirm your Saturday time within 2 days");
     const bare = renderPaid({ email: "jordan@example.test" });
-    expect(bare.text).toContain("Your seat in the squad and the time you chose is locked in.");
-    expect(bare.html).toContain("Your seat in the squad and the time you chose is locked in.");
+    expect(bare.text).toContain("Your seat in the squad is locked in for the time you chose.");
+    expect(bare.html).toContain("Your seat in the squad is locked in for the time you chose.");
+    expect(bare.text.split("Your seat in the squad is locked in").length - 1).toBe(1);
   });
 });
 

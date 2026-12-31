@@ -45,8 +45,8 @@ export function paidSlotLine(rec: ConfirmRec): string {
 export function paidSeatLockedLine(rec: ConfirmRec): string {
   const slot = paidSlotLine(rec);
   return slot
-    ? `Your seat in the squad and the time you chose, ${slot}, is locked in.`
-    : "Your seat in the squad and the time you chose is locked in.";
+    ? `Your seat in the squad is locked in for ${slot}.`
+    : "Your seat in the squad is locked in for the time you chose.";
 }
 
 function escapeHtml(s: string): string {
@@ -92,7 +92,6 @@ export function renderPaid(rec: ConfirmRec = {}): {
     "        The clubhouse has its own entrance. You walk into a game room, not a weight room.",
     "Bring: Nothing. Your mini, character sheet, and dice are waiting at your first session.",
     "Payment: Your first month is paid, and your spot is locked in.",
-    `         ${locked}`,
     "         $120/month includes the gym membership.",
     "         $60/month is for current Empire members.",
     `App: ${APP_URL}, using ${email}`,
@@ -138,7 +137,7 @@ export function renderPaid(rec: ConfirmRec = {}): {
       <p style="margin:0 0 8px;">${slotRow}<strong>First session:</strong> January 2 or January 9, 2027, depending on your slot.</p>
       <p style="margin:0 0 8px;"><strong>Where:</strong> Empire Strength and Fitness, 1539 E Piper St, Idaho Falls. The clubhouse has its own entrance. You walk into a game room, not a weight room.</p>
       <p style="margin:0 0 8px;"><strong>Bring:</strong> Nothing. Your mini, character sheet, and dice are waiting at your first session.</p>
-      <p style="margin:0 0 8px;"><strong>Payment:</strong> Your first month is paid, and your spot is locked in. ${escapeHtml(locked)} $120/month includes the gym membership. $60/month is for current Empire members.</p>
+      <p style="margin:0 0 8px;"><strong>Payment:</strong> Your first month is paid, and your spot is locked in. $120/month includes the gym membership. $60/month is for current Empire members.</p>
       <p style="margin:0 0 8px;"><strong>App:</strong> <a href="${APP_URL}" style="color:#B11217;">emc.thegiantdungeonmaster.com</a>, using ${escapeHtml(email)}</p>
       <p style="margin:0;"><strong>Terms:</strong> <a href="${TERMS_URL}" style="color:#B11217;">empiremercenarycompany.com/terms</a> (effective January 2, 2027)<br>
       <strong>Contact:</strong> <a href="mailto:${DEFAULT_FROM}" style="color:#B11217;">${DEFAULT_FROM}</a></p>
