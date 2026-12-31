@@ -49,11 +49,14 @@ describe("player confirmation template", () => {
     expect(message.text).not.toContain("Staff confirm your Saturday time within 2 days");
     expect(message.text).not.toContain("Staff will confirm your seat and time slot");
     expect(message.text).not.toContain("Staff will confirm your date");
+    expect(message.text).not.toContain("when they confirm your seat");
+    expect(message.text).not.toContain("Staff confirm every seat");
+    expect(message.text).not.toContain("Staff will confirm your seat");
     expect(message.text).toContain(
       "Pay. Your seat is locked when payment completes. Nothing has been charged yet.",
     );
     expect(message.text).toContain(
-      "Your rate: $120 a month with your Empire Strength and Fitness membership included, or $60 a month if you're a current Empire member. Staff will confirm which applies when they confirm your seat. Sales tax may be added at checkout.",
+      "Your rate: $120 a month with your Empire Strength and Fitness membership included, or $60 a month if you're a current Empire member. Staff will confirm which applies. Sales tax may be added at checkout.",
     );
     expect(message.text).toContain("you go on the waitlist for it. Staff will find a Saturday time that works.");
     expect(message.text).toContain("Use this same email (recruit@example.test).");

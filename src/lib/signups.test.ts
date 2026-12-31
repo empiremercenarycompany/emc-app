@@ -25,7 +25,7 @@ const row: SignupRecord = {
   verifiedAt: "",
   signupSrc: "gamegrid-writ",
   tableLabel: "Saturday mornings, 8 AM to 11 AM, first game Jan 2, 2027",
-  tableRequest: "Staff confirm every seat.",
+  tableRequest: "Pay. Your seat is locked when payment completes.",
   tableSquad: "CCC",
   withFriend: "no",
   friendName: "",

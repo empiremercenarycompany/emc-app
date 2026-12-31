@@ -108,7 +108,7 @@ export function confirmationRateLine(gymMember: GymMember | null): string {
   if (gymMember === "former" || gymMember === "not_yet") {
     return `Your rate: $120 a month, the Founding Recruit Rate with your Empire Strength and Fitness membership included. ${SALES_TAX_NOTE}`;
   }
-  return `Your rate: $120 a month with your Empire Strength and Fitness membership included, or $60 a month if you're a current Empire member. Staff will confirm which applies when they confirm your seat. ${SALES_TAX_NOTE}`;
+  return `Your rate: $120 a month with your Empire Strength and Fitness membership included, or $60 a month if you're a current Empire member. Staff will confirm which applies. ${SALES_TAX_NOTE}`;
 }
 
 export function gamegridWritLine(src: string | null | undefined): string | null {

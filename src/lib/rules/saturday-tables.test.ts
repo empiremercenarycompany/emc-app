@@ -42,6 +42,11 @@ describe("saturday table copy", () => {
       "Saturday afternoons, 1 PM to 4 PM, first game Jan 2, 2027",
     );
     expect(SATURDAY_TABLE_COPY.subhead).toContain("Every table is 16 and up.");
+    expect(SATURDAY_TABLE_COPY.subhead).not.toContain("Staff confirm every seat");
+    expect(SATURDAY_TABLE_COPY.staffConfirm).toBe("Pay. Your seat is locked when payment completes.");
+    expect(SATURDAY_TABLE_COPY.askedFor).toBe("You asked for {table_label}.");
+    expect(SATURDAY_TABLE_COPY.yourTableLine).toBe("Your table: {table_label}.");
+    expect(SATURDAY_TABLE_COPY.notSure).not.toContain("Staff will confirm your seat");
     const slotCopy = [
       ...Object.values(SATURDAY_TABLE_COPY.labels),
       ...Object.values(SATURDAY_TABLE_COPY.timeHead),
