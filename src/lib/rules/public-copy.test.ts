@@ -30,7 +30,8 @@ describe("public payment and age copy", () => {
   it("uses the schedule payment line and the age rule", () => {
     expect(SCHEDULE_PRICE_COPY.startsWith("Founding Recruit Rate: $120/month")).toBe(true);
     expect(SCHEDULE_PRICE_COPY.indexOf("$120/month")).toBeLessThan(SCHEDULE_PRICE_COPY.indexOf("$60/month"));
-    expect(SCHEDULE_PRICE_COPY).toContain("Pay to lock in your spot. Staff confirm your Saturday time within 2 days. If that time doesn't work, we'll find one that does.");
+    expect(SCHEDULE_PRICE_COPY).toContain("Pay. Your seat is locked when payment completes.");
+    expect(SCHEDULE_PRICE_COPY).not.toContain("Staff confirm your Saturday time within 2 days");
     expect(SCHEDULE_PRICE_COPY.endsWith(SALES_TAX_NOTE)).toBe(true);
     expect(PRICE_ONE_LINE).toBe(
       "$120/month with gym membership included. Current Empire members: $60/month. Sales tax may be added at checkout.",
