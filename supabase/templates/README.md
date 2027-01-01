@@ -2,7 +2,7 @@
 
 These files are not applied. Nothing here is pushed to Supabase. Paste each template into the dashboard by hand.
 
-They are the Confirm signup, Magic Link, and Invite messages. Confirm signup and Magic Link open `/auth/confirm` and do not spend the link until the player presses Continue. Paste those two into the dashboard only after that page is deployed. The wording matches the app button: your sign-in link.
+They are the Confirm signup, Magic Link, and Invite messages. Confirm signup and Magic Link open `/auth/confirm` and do not spend the link until the player presses Continue. The `next` value is URL-encoded so a callback return path cannot split the query. Paste those two into the dashboard only after that page is deployed. The wording matches the app button: your sign-in link.
 
 `invite.html` is the message staff send to invite a player. Paste it by hand as well. Its button uses `{{ .ConfirmationURL }}`.
 

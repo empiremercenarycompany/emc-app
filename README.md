@@ -96,7 +96,7 @@ npm install
 npm run dev
 ```
 
-Open `http://127.0.0.1:3000`. Sign-in emails a link to `/auth/callback`.
+Open `http://127.0.0.1:3000`. Sign-in emails a link to `/auth/confirm`. Older `/auth/callback` links still finish a PKCE session.
 
 With the Supabase CLI, local mail is captured by Inbucket (the CLI prints the port, often 54324). Open the message there. Nothing is sent to a real inbox unless you configure SMTP yourself, and this repo does not.
 

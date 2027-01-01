@@ -20,6 +20,13 @@ describe("sign-in return path", () => {
     expect(signInHref("/dm/live/session-1")).toBe("/sign-in?next=%2Fdm%2Flive%2Fsession-1");
     expect(signInHref("//evil.com")).toBe("/sign-in?next=%2F");
   });
+
+  it("unwraps the email callback so a used link can still return home", () => {
+    expect(safeNextPath("/auth/callback?next=/")).toBe("/");
+    expect(safeNextPath("/auth/callback?next=/intake")).toBe("/intake");
+    expect(safeNextPath("https://emc.example.test/auth/callback?next=/goals")).toBe("/goals");
+    expect(safeNextPath(["/auth/callback?next=/", "/"])).toBe("/");
+  });
 });
 
 describe("confirm link type", () => {

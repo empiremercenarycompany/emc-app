@@ -1,30 +1,36 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { signInError } from "@/lib/rules/auth-error";
+import { retryAfterSeconds, signInError, signInWaitMessage } from "@/lib/rules/auth-error";
 import { createBrowser } from "@/lib/supabase/browser";
 import { MISSING_ENV } from "@/lib/supabase/env";
+
+const DEFAULT_COOLDOWN_MS = 60_000;
+const RATE_LIMIT = /rate limit|only request this after|too many requests/i;
 
 export function SignInForm({ nextPath = "/" }: { nextPath?: string }) {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(false);
-  const [sentAt, setSentAt] = useState<number | null>(null);
+  const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
   const [now, setNow] = useState(0);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-  const canResend = sentAt != null && now - sentAt >= 30_000;
+  const remainingMs = cooldownUntil != null ? Math.max(0, cooldownUntil - now) : 0;
+  const remainingSeconds = Math.ceil(remainingMs / 1000);
+  const canResend = remainingMs <= 0;
 
   useEffect(() => {
-    if (!sent) return;
+    if (!sent && cooldownUntil == null) return;
     statusRef.current?.focus();
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [sent]);
+  }, [sent, cooldownUntil]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (sent && !canResend) return;
     const supabase = createBrowser();
     if (!supabase) {
       setMessage(MISSING_ENV);
@@ -37,16 +43,29 @@ export function SignInForm({ nextPath = "/" }: { nextPath?: string }) {
     });
     setPending(false);
     if (error) {
-      setSent(false);
-      setSentAt(null);
-      setMessage(signInError(error.message));
+      const limited = RATE_LIMIT.test(error.message);
+      const seconds = retryAfterSeconds(error.message) ?? (limited ? 60 : null);
+      setMessage(seconds ? signInWaitMessage(seconds) : signInError(error.message));
+      if (seconds) {
+        setSent(true);
+        setNow(Date.now());
+        setCooldownUntil(Date.now() + seconds * 1000);
+      }
       return;
     }
     setSent(true);
-    setSentAt(Date.now());
     setNow(Date.now());
+    setCooldownUntil(Date.now() + DEFAULT_COOLDOWN_MS);
     setMessage(null);
   }
+
+  const sendLabel = pending
+    ? "Opening the gates..."
+    : sent
+      ? canResend
+        ? "Send the link again"
+        : `Send the link again in ${remainingSeconds}s`
+      : "Send my sign-in link";
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
@@ -63,8 +82,8 @@ export function SignInForm({ nextPath = "/" }: { nextPath?: string }) {
         />
       </label>
       <p className="text-sm text-mute">Open the link in Safari or Chrome, not inside your mail app.</p>
-      <button className="primary" disabled={pending || !configured} type="submit">
-        {pending ? "Opening the gates..." : "Send my sign-in link"}
+      <button className="primary" disabled={pending || !configured || (sent && !canResend)} type="submit">
+        {sendLabel}
       </button>
       <p className="text-sm text-mute">Already with the Company? The same link brings you back.</p>
       <p className="text-sm text-mute">Enlisted on empiremercenarycompany.com? Use the same email.</p>
@@ -79,9 +98,6 @@ export function SignInForm({ nextPath = "/" }: { nextPath?: string }) {
             Check your email. The link is for {email}.
           </p>
           <p>Check spam if it is not in your inbox.</p>
-          <button type="submit" disabled={pending || !canResend}>
-            {canResend ? "Send the link again" : "Send the link again in a moment"}
-          </button>
         </>
       ) : null}
     </form>

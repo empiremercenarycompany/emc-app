@@ -3,7 +3,7 @@ import { DevLogin } from "@/components/dev-login";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Page } from "@/components/ui";
 import { SignInForm } from "@/components/sign-in-form";
-import { safeNextPath } from "@/lib/auth-next";
+import { LINK_USED_OR_EXPIRED, safeNextPath } from "@/lib/auth-next";
 import { devLoginAllowed } from "@/lib/dev-login";
 
 export default async function SignInPage({
@@ -22,11 +22,11 @@ export default async function SignInPage({
       lede="Enter your email and we'll send you a sign-in link. No password needed."
       leading={<ThemeToggle />}
     >
-      {params.error ? (
-        <p role="alert">That link has to be opened in the same browser that asked for it. Request another below.</p>
-      ) : null}
-      <SignInForm nextPath={nextPath} />
-      {devLogin ? <DevLogin nextPath={nextPath} /> : null}
+      <div className="flex flex-col gap-3">
+        {params.error ? <p role="alert">{LINK_USED_OR_EXPIRED}</p> : null}
+        <SignInForm nextPath={nextPath} />
+        {devLogin ? <DevLogin nextPath={nextPath} /> : null}
+      </div>
     </Page>
   );
 }

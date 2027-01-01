@@ -1,5 +1,5 @@
 /* EMC shell cache. Offline log sync is not implemented. */
-const CACHE = "emc-shell-v6";
+const CACHE = "emc-shell-v7";
 const SHELL = ["/", "/offline", "/sign-in", "/about", "/dice", "/library", "/manifest.webmanifest", "/favicon.png", "/favicon.ico", "/brand/EMC_logo_master-app-mark-dark_2026-11-13_FINAL.svg", "/brand/EMC_logo_small-mark_2026-11-13_FINAL.svg"];
 
 self.addEventListener("install", (event) => {
@@ -45,6 +45,9 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
+    // Auth redirects must stay browser navigations. Following them here keeps
+    // the address bar on /auth/callback after the session already opened.
+    if (url.pathname.startsWith("/auth/")) return;
     event.respondWith(
       fetch(request).catch(async () => {
         const cache = await caches.open(CACHE);
