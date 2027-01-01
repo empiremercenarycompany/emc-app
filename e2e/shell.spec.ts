@@ -56,25 +56,30 @@ test("sign-in asks for an email link", async ({ page }) => {
   await expect(page.getByText(/stay off until the Company configures them/)).toHaveCount(0);
   await page.goto("/sign-in?error=link");
   await expect(
-    page.getByText("That link has to be opened in the same browser that asked for it. Request another below."),
+    page.getByText("That link expired or was already used. Request another."),
   ).toBeVisible();
 });
 
 test("confirm waits for Continue and the old callback still answers", async ({ page }) => {
   await page.goto("/auth/confirm?token_hash=example-token&type=email&next=//evil.com");
   await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
-  await expect(page.getByText("That link did not sign you in. Request another.")).toHaveCount(0);
+  await expect(page.getByText("That link expired or was already used. Request another.")).toHaveCount(0);
   await expect(page.locator("input[name=next]")).toHaveValue("/");
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("That link did not sign you in. Request another.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Request a new link" })).toHaveAttribute("href", "/sign-in");
+  await expect(page.getByText("That link expired or was already used. Request another.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send my sign-in link" })).toBeVisible();
 
   await page.goto("/auth/confirm");
   await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Request a new link" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send my sign-in link" })).toBeVisible();
+
+  await page.goto("/auth/callback?token_hash=example-token&type=email&next=/intake");
+  await expect(page).toHaveURL(/\/auth\/confirm\?/);
+  await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
+  await expect(page.locator("input[name=next]")).toHaveValue("/intake");
 
   await page.goto("/auth/callback?next=//evil.com");
-  await expect(page).toHaveURL(/\/sign-in\?error=link$/);
+  await expect(page).toHaveURL(/\/sign-in\?error=link/);
 });
 
 test("table muster is closed to a player", async ({ page }) => {
