@@ -21,7 +21,7 @@ function linkedText(
         const hit = ordered.find((name) => name.toLowerCase() === part.toLowerCase());
         if (!hit) return <span key={index}>{part}</span>;
         return (
-          <button key={index} type="button" className="dm-live-link" onClick={() => onNpcName(hit)}>
+          <button key={index} type="button" className="dm-live-chip" onClick={() => onNpcName(hit)}>
             {part}
           </button>
         );

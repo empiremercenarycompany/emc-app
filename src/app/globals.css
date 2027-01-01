@@ -2606,12 +2606,95 @@ html[data-display-face="corleone"] :is(h1, h2, h3, .display, .wordmark, .sheet-n
   min-height: 0;
   font: inherit;
 }
-.dm-live-header p {
-  margin: 0.2rem 0;
+.dm-live-field {
+  display: grid;
+  grid-template-columns: 8.75rem minmax(0, 1fr);
+  gap: 0.15rem 0.75rem;
+  align-items: baseline;
+  margin: 0.35rem 0;
 }
 
-.dm-live-header .dm-live-link {
-  margin-right: 0.45rem;
+.dm-live-k {
+  color: #8d8478;
+  font-family: var(--font-condensed), "Nunito Sans", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dm-live-v {
+  color: inherit;
+  font-weight: 400;
+  text-transform: none;
+}
+
+.dm-live-names {
+  display: inline;
+}
+
+.dm-live-sep {
+  color: inherit;
+}
+
+button.dm-live-chip,
+.dm-live-chip {
+  display: inline;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1d4f91;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: inherit;
+  text-transform: none;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+button.dm-live-chip:focus-visible,
+.dm-live-chip:focus-visible {
+  outline: 2px solid #1d4f91;
+  outline-offset: 2px;
+}
+
+.dm-live-role {
+  margin: 0.15rem 0 0.6rem;
+  color: #8d8478;
+}
+
+.dm-live-story {
+  margin-top: 0.8rem;
+}
+
+.dm-live-portrait-form {
+  margin-top: 0.8rem;
+}
+
+.dm-live-portrait-button {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  text-transform: none;
+}
+
+.dm-live-portrait-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+@media (max-width: 40rem) {
+  .dm-live-field {
+    grid-template-columns: 1fr;
+    gap: 0.05rem;
+  }
 }
 
 .dm-live-portrait-fallback {
@@ -2633,9 +2716,26 @@ html[data-display-face="corleone"] :is(h1, h2, h3, .display, .wordmark, .sheet-n
   inset: 0;
   background: var(--color-char);
   color: var(--color-parchment);
-  padding: 1rem;
+  padding: 1.35rem 1.4rem 1.75rem;
   overflow: auto;
   z-index: 40;
+}
+
+.dm-live-drawer h2 {
+  margin: 0.85rem 0 0.35rem;
+}
+
+.dm-live-drawer .dm-live-field {
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+}
+
+.dm-live-drawer .dm-live-k,
+.dm-live-drawer .dm-live-role {
+  color: #c4bfb2;
+}
+
+.dm-live-drawer button.dm-live-chip {
+  color: #8cb4ff;
 }
 
 .dm-live-drawer .text-mute {
@@ -4639,6 +4739,63 @@ html[data-theme="light"] .dm-live-drawer .text-mute {
   color: #c4bfb2;
 }
 
-html[data-theme="light"] .dm-live-drawer button.dm-live-link {
+html[data-theme="light"] .dm-live-drawer button.dm-live-link,
+html[data-theme="light"] .dm-live-drawer button.dm-live-chip {
   color: #8cb4ff;
+  text-transform: none;
+}
+
+html[data-theme="light"] .dm-live-drawer .dm-live-k,
+html[data-theme="light"] .dm-live-drawer .dm-live-role {
+  color: #c4bfb2;
+}
+
+html[data-theme="light"] .dm-live-shell button.dm-live-chip.dm-live-chip,
+html[data-theme="light"] .dm-live-shell .dm-live-chip.dm-live-chip {
+  color: #1d4f91;
+  background: none;
+  border: 0;
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: underline;
+}
+
+html[data-theme="light"] .dm-live-drawer button.dm-live-chip.dm-live-chip {
+  color: #8cb4ff;
+}
+
+html[data-theme="light"] .dm-live-drawer button.dm-live-close.secondary,
+html[data-theme="light"] .dm-live-drawer label.button.dm-live-portrait-button {
+  color: #f3e6c8;
+  border-color: rgba(243, 230, 200, 0.55);
+  background: transparent;
+}
+
+html .dm-live-drawer label.button.dm-live-portrait-button,
+html[data-theme="light"] .dm-live-drawer label.button.dm-live-portrait-button {
+  font-family: "Nunito Sans", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+html .dm-live-drawer button.dm-live-chip.dm-live-chip:focus-visible,
+html[data-theme="light"] .dm-live-drawer button.dm-live-chip.dm-live-chip:focus-visible,
+html[data-theme="light"] .dm-live-shell button.dm-live-chip.dm-live-chip:focus-visible {
+  outline: 2px solid #1d4f91;
+  outline-offset: 2px;
+}
+
+html .dm-live-drawer button.dm-live-chip.dm-live-chip:focus-visible,
+html[data-theme="light"] .dm-live-drawer button.dm-live-chip.dm-live-chip:focus-visible {
+  outline-color: #8cb4ff;
+}
+
+@media (max-width: 40rem) {
+  .dm-live-drawer .dm-live-field {
+    grid-template-columns: 1fr;
+  }
 }

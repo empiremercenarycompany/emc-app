@@ -541,7 +541,7 @@ export function LiveBoard(props: {
       </section>
       {drawer ? (
         <aside className="dm-live-drawer">
-          <button type="button" className="secondary" style={{ color: "#f3e6c8" }} onClick={() => setDrawer(null)}>
+          <button type="button" className="secondary dm-live-close" onClick={() => setDrawer(null)}>
             Close
           </button>
           <NpcPortrait
@@ -550,21 +550,20 @@ export function LiveBoard(props: {
             images={props.snapshot.images}
           />
           <h2>{drawer.role && /partner|\&/i.test(drawer.role) ? `${drawer.name} and ${drawer.role}` : drawer.name}</h2>
+          {drawer.role ? <LabeledValue label="Role" value={drawer.role} /> : null}
           {prepPanelLines(drawer).map((line) => (
-            <p key={line.label}>
-              <span className="text-mute">{line.label}</span> {line.value}
-            </p>
+            <LabeledValue key={line.label} label={line.label} value={line.value} />
           ))}
           {drawer.secrets.map((secret) => (
             <p key={secret}>{secret}</p>
           ))}
-          <section>
+          <section className="dm-live-story">
             <h3>Story role</h3>
             {scenesForNpc(drawer, props.snapshot.scenes).map((item) => (
               <p key={item.id}>
                 <button
                   type="button"
-                  className="dm-live-link"
+                  className="dm-live-chip"
                   style={{ color: "#8cb4ff" }}
                   onClick={() => {
                     setDrawer(null);
@@ -575,24 +574,34 @@ export function LiveBoard(props: {
                 </button>
               </p>
             ))}
-            {storyPanelLines(drawer, matchGlossary(drawer, props.dossiers)).map((line) => (
-              <p key={line.label}>
-                <span className="text-mute">{line.label}</span> {line.value}
-              </p>
-            ))}
+            {drawer.storyRole ? <LabeledValue label="Story Role" value={drawer.storyRole} /> : null}
           </section>
+          {drawer.canonTies ? <LabeledValue label="Canon Ties" value={drawer.canonTies} /> : null}
+          {storyPanelLines(drawer, matchGlossary(drawer, props.dossiers))
+            .filter((line) => line.label !== "Canon Ties" && line.label !== "Story Role")
+            .map((line) => (
+              <LabeledValue key={line.label} label={line.label} value={line.value} />
+            ))}
           {drawer.statBlocks.map((block) => (
             <RichText key={block.id} paragraphs={block.paragraphs} onInternal={openInternal} />
           ))}
           <form
+            className="dm-live-portrait-form"
             action={async (formData) => {
               await attachNpcPortrait(formData);
             }}
           >
             <input type="hidden" name="session_id" value={props.session.id} />
             <input type="hidden" name="npc_name" value={drawer.name} />
-            <input type="file" name="portrait" accept="image/png,image/jpeg,image/webp" />
-            <button type="submit">Attach private portrait</button>
+            <label className="button dm-live-portrait-button">
+              Add portrait
+              <input
+                type="file"
+                name="portrait"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(event) => event.currentTarget.form?.requestSubmit()}
+              />
+            </label>
           </form>
         </aside>
       ) : null}
@@ -632,41 +641,92 @@ function SceneHeader({
   return (
     <div className="dm-live-header">
       {rows.map((row) => (
-        <p key={row.label}>
-          <span className="text-mute">{row.label}</span>{" "}
-          {row.people
-            ? splitPeople(row.value).map((part) => {
-                const exact = npcs.find((npc) => npcNames(npc).some((name) => name.toLowerCase() === part.toLowerCase()));
-                if (exact) {
-                  return (
-                    <button key={part} type="button" className="dm-live-link" onClick={() => onNpc(exact)}>
-                      {part}
-                    </button>
-                  );
-                }
-                const mentioned = npcs.flatMap((npc) => npcNames(npc)).sort((a, b) => b.length - a.length);
-                const pattern = mentioned.length ? new RegExp(`(${mentioned.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi") : null;
-                if (!pattern || !pattern.test(part)) return <span key={part}>{part} </span>;
-                return (
-                  <span key={part}>
-                    {part.split(pattern).map((piece, index) => {
-                      const npc = npcs.find((item) => npcNames(item).some((name) => name.toLowerCase() === piece.toLowerCase()));
-                      return npc ? (
-                        <button key={`${piece}-${index}`} type="button" className="dm-live-link" onClick={() => onNpc(npc)}>
-                          {piece}
-                        </button>
-                      ) : (
-                        <span key={`${piece}-${index}`}>{piece}</span>
-                      );
-                    })}{" "}
-                  </span>
-                );
-              })
-            : row.value}
-        </p>
+        <div key={row.label} className="dm-live-field">
+          <span className="dm-live-k">{row.label}</span>
+          <span className="dm-live-v">
+            {row.people ? <PeopleNames value={row.value} npcs={npcs} onNpc={onNpc} /> : row.value}
+          </span>
+        </div>
       ))}
     </div>
   );
+}
+
+function LabeledValue({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="dm-live-field">
+      <span className="dm-live-k">{label}</span>
+      <span className="dm-live-v">{value}</span>
+    </div>
+  );
+}
+
+function PeopleNames({
+  value,
+  npcs,
+  onNpc,
+}: {
+  value: string;
+  npcs: PrepNpc[];
+  onNpc: (npc: PrepNpc) => void;
+}) {
+  const parts = splitPeople(value);
+  return (
+    <span className="dm-live-names">
+      {parts.map((part, partIndex) => {
+        const exact = npcs.find((npc) => npcNames(npc).some((name) => name.toLowerCase() === part.toLowerCase()));
+        const node = exact ? (
+          <button type="button" className="dm-live-chip" onClick={() => onNpc(exact)}>
+            {part}
+          </button>
+        ) : (
+          <MentionText text={part} npcs={npcs} onNpc={onNpc} />
+        );
+        return (
+          <span key={`${part}-${partIndex}`}>
+            {partIndex > 0 ? <span className="dm-live-sep">, </span> : null}
+            {node}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+function MentionText({
+  text,
+  npcs,
+  onNpc,
+}: {
+  text: string;
+  npcs: PrepNpc[];
+  onNpc: (npc: PrepNpc) => void;
+}) {
+  const mentioned = npcs.flatMap((npc) => npcNames(npc)).sort((a, b) => b.length - a.length);
+  if (mentioned.length === 0) return <>{text}</>;
+  const pattern = new RegExp(`(${mentioned.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
+  const pieces = text.split(pattern);
+  const nodes = [];
+  let previousWasName = false;
+  for (let index = 0; index < pieces.length; index += 1) {
+    const piece = pieces[index] ?? "";
+    const npc = npcs.find((item) => npcNames(item).some((name) => name.toLowerCase() === piece.toLowerCase()));
+    if (npc) {
+      if (previousWasName) nodes.push(<span key={`sep-${index}`} className="dm-live-sep">, </span>);
+      nodes.push(
+        <button key={`${piece}-${index}`} type="button" className="dm-live-chip" onClick={() => onNpc(npc)}>
+          {piece}
+        </button>,
+      );
+      previousWasName = true;
+      continue;
+    }
+    if (!piece) continue;
+    if (previousWasName && piece.trim() === "") continue;
+    nodes.push(<span key={`${piece}-${index}`}>{piece}</span>);
+    previousWasName = false;
+  }
+  return <>{nodes}</>;
 }
 
 function NpcPortrait({

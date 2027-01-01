@@ -180,7 +180,6 @@ function pushLine(lines: PanelLine[], label: string, value: string | null | unde
 
 export function prepPanelLines(npc: PrepNpc): PanelLine[] {
   const lines: PanelLine[] = [];
-  pushLine(lines, "Role", npc.role);
   pushLine(lines, "Look", npc.look);
   pushLine(lines, "Voice", npc.voice);
   pushLine(lines, "Character Memory Card", npc.memoryCard);
