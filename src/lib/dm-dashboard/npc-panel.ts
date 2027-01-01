@@ -135,11 +135,118 @@ export function npcNames(npc: PrepNpc): string[] {
   return names.filter(Boolean);
 }
 
+function nameTokens(name: string): string[] {
+  const tokens = name
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  if (tokens[0] === "the") tokens.shift();
+  return tokens;
+}
+
+function sameTokens(left: string[], right: string[]): boolean {
+  return left.length === right.length && left.every((token, index) => token === right[index]);
+}
+
+function tokenPrefix(query: string[], known: string[]): boolean {
+  return query.length > 0 && query.length <= known.length && query.every((token, index) => token === known[index]);
+}
+
+function tokenSuffix(query: string[], known: string[]): boolean {
+  if (query.length === 0 || query.length > known.length) return false;
+  const offset = known.length - query.length;
+  return query.every((token, index) => token === known[offset + index]);
+}
+
+function tokenSubset(query: string[], known: string[]): boolean {
+  return query.length > 0 && query.every((token) => known.includes(token));
+}
+
+function usableQuery(tokens: string[]): boolean {
+  return tokens.join("").length >= 3;
+}
+
+function npcMatches(npc: PrepNpc, query: string[], mode: "exact" | "partial"): boolean {
+  return npcNames(npc).some((name) => {
+    const known = nameTokens(name);
+    if (known.length === 0) return false;
+    if (mode === "exact") return sameTokens(query, known);
+    return tokenPrefix(query, known) || tokenSuffix(query, known) || tokenSubset(query, known);
+  });
+}
+
 export function findNpc(npcs: PrepNpc[], text: string): PrepNpc | null {
-  const needle = text.trim().toLowerCase();
-  if (!needle) return null;
-  const hits = npcs.filter((npc) => npcNames(npc).some((name) => name.toLowerCase() === needle || needle.includes(name.toLowerCase())));
-  return hits.length === 1 ? hits[0] : hits.sort((a, b) => b.name.length - a.name.length)[0] ?? null;
+  const query = nameTokens(text);
+  if (!usableQuery(query)) return null;
+  const exact = npcs.filter((npc) => npcMatches(npc, query, "exact"));
+  if (exact.length === 1) return exact[0] ?? null;
+  if (exact.length > 1) return null;
+  const partial = npcs.filter((npc) => npcMatches(npc, query, "partial"));
+  return partial.length === 1 ? partial[0] ?? null : null;
+}
+
+export function linkableNpcNames(npcs: PrepNpc[]): string[] {
+  const names = new Set<string>();
+  for (const npc of npcs) {
+    for (const name of npcNames(npc)) {
+      names.add(name);
+      const tokens = name.trim().split(/\s+/).filter(Boolean);
+      const start = tokens[0]?.toLowerCase() === "the" ? 1 : 0;
+      for (let index = start; index < tokens.length; index += 1) {
+        const suffix = tokens.slice(index).join(" ");
+        if (findNpc(npcs, suffix)?.id === npc.id) names.add(suffix);
+      }
+      for (let index = tokens.length - 1; index > start; index -= 1) {
+        const prefix = tokens.slice(start, index).join(" ");
+        if (findNpc(npcs, prefix)?.id === npc.id) names.add(prefix);
+      }
+    }
+  }
+  return [...names];
+}
+
+function looksLikeNamedFoe(name: string): boolean {
+  const trimmed = name.trim();
+  if (trimmed.length < 3 || trimmed.split(/\s+/).length > 5) return false;
+  if (!/[A-Z]/.test(trimmed)) return false;
+  return !/^(the\s+)?(party|squad|players|characters|company)$/i.test(trimmed);
+}
+
+function stubNpc(name: string): PrepNpc {
+  return {
+    id: `who-${slugifyName(name)}`,
+    name,
+    names: [name],
+    role: null,
+    look: null,
+    manner: null,
+    voice: null,
+    backstory: null,
+    memoryCard: null,
+    obsession: null,
+    flaw: null,
+    line: null,
+    canonTies: null,
+    storyRole: null,
+    lines: null,
+    tonight: null,
+    secrets: [],
+    portraitImageId: null,
+    statBlocks: [],
+    paragraphs: [],
+  };
+}
+
+export function withWhoCreatures(snapshot: PrepSnapshot): PrepSnapshot {
+  const npcs = [...snapshot.npcs];
+  for (const scene of snapshot.scenes) {
+    for (const name of splitPeople(scene.who)) {
+      if (!looksLikeNamedFoe(name) || findNpc(npcs, name)) continue;
+      npcs.push(stubNpc(name));
+    }
+  }
+  return { ...snapshot, npcs };
 }
 
 export function splitPeople(value: string | null | undefined): string[] {
@@ -155,10 +262,12 @@ function mentions(text: string, name: string): boolean {
   return new RegExp(`(?:^|[^A-Za-z0-9])${escaped}(?:$|[^A-Za-z0-9])`, "i").test(text);
 }
 
-export function scenesForNpc(npc: PrepNpc, scenes: PrepScene[]): { id: string; title: string }[] {
+export function scenesForNpc(npc: PrepNpc, scenes: PrepScene[], npcs: PrepNpc[] = [npc]): { id: string; title: string }[] {
   return scenes
     .filter((scene) => {
-      const hay = [scene.who, scene.people, scene.npcs.join(", "), scene.encounter, ...scene.paragraphs.map((paragraph) => paragraph.text)].filter(Boolean).join("\n");
+      const listed = [...splitPeople(scene.who), ...splitPeople(scene.people), ...scene.npcs];
+      if (listed.some((name) => findNpc(npcs, name)?.id === npc.id)) return true;
+      const hay = [scene.encounter, ...scene.paragraphs.map((paragraph) => paragraph.text)].filter(Boolean).join("\n");
       return npcNames(npc).some((name) => mentions(hay, name));
     })
     .map((scene) => ({ id: scene.id, title: scene.title }));
@@ -210,6 +319,6 @@ export function storyPanelLines(npc: PrepNpc, glossary: GlossaryPanelRow | null)
 
 export function hydrateSnapshotNpcs(snapshot: PrepSnapshot, read: (paragraphs: PrepSnapshot["tabs"][number]["paragraphs"]) => PrepNpc[]): PrepSnapshot {
   const tab = snapshot.tabs.find((item) => item.kind === "npcs");
-  if (!tab) return snapshot;
-  return { ...snapshot, npcs: read(tab.paragraphs) };
+  const npcs = tab ? read(tab.paragraphs) : snapshot.npcs;
+  return withWhoCreatures({ ...snapshot, npcs });
 }

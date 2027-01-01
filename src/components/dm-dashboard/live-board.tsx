@@ -19,6 +19,7 @@ import { isSceneHeaderParagraph } from "@/lib/dm-dashboard/parse";
 import {
   findNpc,
   firstPortrait,
+  linkableNpcNames,
   matchGlossary,
   npcNames,
   prepPanelLines,
@@ -262,7 +263,7 @@ export function LiveBoard(props: {
   );
   const readAloud = scene?.paragraphs.filter((paragraph) => paragraph.kind === "read-aloud") ?? [];
   const prose = scene?.paragraphs.filter((paragraph) => !isSceneHeaderParagraph(paragraph) && paragraph.kind !== "environment") ?? [];
-  const npcButtons = props.snapshot.npcs.flatMap((npc) => npcNames(npc));
+  const npcButtons = linkableNpcNames(props.snapshot.npcs);
 
   return (
     <main id="main" className="dm-live-shell">
@@ -559,7 +560,7 @@ export function LiveBoard(props: {
           ))}
           <section className="dm-live-story">
             <h3>Story role</h3>
-            {scenesForNpc(drawer, props.snapshot.scenes).map((item) => (
+            {scenesForNpc(drawer, props.snapshot.scenes, props.snapshot.npcs).map((item) => (
               <p key={item.id}>
                 <button
                   type="button"
@@ -674,7 +675,7 @@ function PeopleNames({
   return (
     <span className="dm-live-names">
       {parts.map((part, partIndex) => {
-        const exact = npcs.find((npc) => npcNames(npc).some((name) => name.toLowerCase() === part.toLowerCase()));
+        const exact = findNpc(npcs, part);
         const node = exact ? (
           <button type="button" className="dm-live-chip" onClick={() => onNpc(exact)}>
             {part}
@@ -702,7 +703,7 @@ function MentionText({
   npcs: PrepNpc[];
   onNpc: (npc: PrepNpc) => void;
 }) {
-  const mentioned = npcs.flatMap((npc) => npcNames(npc)).sort((a, b) => b.length - a.length);
+  const mentioned = linkableNpcNames(npcs).sort((a, b) => b.length - a.length);
   if (mentioned.length === 0) return <>{text}</>;
   const pattern = new RegExp(`(${mentioned.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
   const pieces = text.split(pattern);
@@ -710,7 +711,7 @@ function MentionText({
   let previousWasName = false;
   for (let index = 0; index < pieces.length; index += 1) {
     const piece = pieces[index] ?? "";
-    const npc = npcs.find((item) => npcNames(item).some((name) => name.toLowerCase() === piece.toLowerCase()));
+    const npc = findNpc(npcs, piece);
     if (npc) {
       if (previousWasName) nodes.push(<span key={`sep-${index}`} className="dm-live-sep">, </span>);
       nodes.push(

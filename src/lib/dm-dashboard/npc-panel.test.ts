@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { zipSync, strToU8 } from "fflate";
 import { parseNpcs, parsePrepDocx } from "./parse";
-import { findNpc, firstPortrait, npcHeading, prepPanelLines, readNpcLabel, scenesForNpc, splitPeople, vaultImagePath, vaultNoteKind } from "./npc-panel";
+import { findNpc, firstPortrait, hydrateSnapshotNpcs, npcHeading, prepPanelLines, readNpcLabel, scenesForNpc, splitPeople, vaultImagePath, vaultNoteKind, withWhoCreatures } from "./npc-panel";
 
 function docx(paragraphs: string): Uint8Array {
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -93,5 +93,84 @@ describe("named NPC headings", () => {
     expect(findNpc(result.snapshot.npcs, "Robin")?.name).toBe("Watchman Pell Dunmore");
     expect(scenesForNpc(chief!, result.snapshot.scenes).map((scene) => scene.title)).toEqual(["Scene 1 · The gate"]);
     expect(parseNpcs(result.snapshot.tabs.find((tab) => tab.kind === "npcs")?.paragraphs ?? [], [])).toHaveLength(2);
+  });
+});
+
+describe("tolerant NPC names", () => {
+  const npcs = [
+    { id: "ilya", name: "Dockmaster Ilya Quen", names: ["Dockmaster Ilya Quen"] },
+    { id: "sera", name: "Captain Sera Quill", names: ["Captain Sera Quill"] },
+    { id: "wraith", name: "Harbor Wraith", names: ["Harbor Wraith"] },
+  ].map((npc) => ({
+    ...npc,
+    role: null,
+    look: null,
+    manner: null,
+    voice: null,
+    backstory: null,
+    memoryCard: null,
+    obsession: null,
+    flaw: null,
+    line: null,
+    canonTies: null,
+    storyRole: null,
+    lines: null,
+    tonight: null,
+    secrets: [],
+    portraitImageId: null,
+    statBlocks: [],
+    paragraphs: [],
+  }));
+
+  it("matches case, a leading The, and an unambiguous prefix, suffix, or token subset", () => {
+    expect(findNpc(npcs, "dockmaster ilya quen")?.name).toBe("Dockmaster Ilya Quen");
+    expect(findNpc(npcs, "The Harbor Wraith")?.name).toBe("Harbor Wraith");
+    expect(findNpc(npcs, "Ilya Quen")?.name).toBe("Dockmaster Ilya Quen");
+    expect(findNpc(npcs, "Dockmaster Ilya")?.name).toBe("Dockmaster Ilya Quen");
+    expect(findNpc(npcs, "Dockmaster Quen")?.name).toBe("Dockmaster Ilya Quen");
+    expect(findNpc(npcs, "Sera")?.name).toBe("Captain Sera Quill");
+  });
+
+  it("leaves an ambiguous short name unlinked", () => {
+    const shared = [
+      ...npcs,
+      {
+        ...npcs[0]!,
+        id: "oren",
+        name: "Smith Oren Quen",
+        names: ["Smith Oren Quen"],
+      },
+    ];
+    expect(findNpc(shared, "Quen")).toBeNull();
+    expect(findNpc(shared, "Ilya Quen")?.name).toBe("Dockmaster Ilya Quen");
+  });
+
+  it("adds a named foe from Who and links the same name on the NPCs line", () => {
+    const bytes = docx(
+      [
+        p("DM Knowledge", "Heading1"),
+        p("Status: LOCKED"),
+        p("Episode Flow", "Heading1"),
+        p("Scene 5 · The reef", "Heading3"),
+        p("Where: The reef. Who: The party, The Tide Maw. Encounter: The Tide Maw. From: Start. Next: End. Nova Board: Surf. Music: Low brass. One-shots: None."),
+        p("NPCs: Tide Maw"),
+        p("Stat Blocks & NPCs", "Heading1"),
+        p("Named NPCs (the reef)", "Heading2"),
+        p("Dockmaster Ilya Quen (Harbor Master)", "Heading3"),
+        p("Look: Salt coat."),
+        p("Permanent Voice Anchor: Slow."),
+      ].join(""),
+    );
+    const result = parsePrepDocx(bytes);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const hydrated = hydrateSnapshotNpcs(result.snapshot, (paragraphs) => parseNpcs(paragraphs, []));
+    expect(hydrated.npcs.map((npc) => npc.name)).toEqual(["Dockmaster Ilya Quen", "The Tide Maw"]);
+    expect(findNpc(hydrated.npcs, "Tide Maw")?.name).toBe("The Tide Maw");
+    const scene = hydrated.scenes[0];
+    expect(scene?.npcs).toEqual(["Tide Maw"]);
+    expect(findNpc(hydrated.npcs, scene?.npcs[0] ?? "")?.name).toBe("The Tide Maw");
+    expect(scenesForNpc(hydrated.npcs[1]!, hydrated.scenes, hydrated.npcs).map((item) => item.title)).toEqual(["Scene 5 · The reef"]);
+    expect(withWhoCreatures(hydrated).npcs).toHaveLength(2);
   });
 });
