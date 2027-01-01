@@ -88,11 +88,18 @@ export type PrepImage = {
 export type PrepNpc = {
   id: string;
   name: string;
+  names: string[];
   role: string | null;
   look: string | null;
   manner: string | null;
   voice: string | null;
   backstory: string | null;
+  memoryCard: string | null;
+  obsession: string | null;
+  flaw: string | null;
+  line: string | null;
+  canonTies: string | null;
+  storyRole: string | null;
   lines: string | null;
   tonight: string | null;
   secrets: string[];

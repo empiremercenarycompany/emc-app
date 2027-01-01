@@ -15,7 +15,19 @@ import {
   saveSignoff,
 } from "@/lib/actions/dm-dashboard";
 import { actualStartMinutes, elapsedPlayMinutes, paceForScene, parseClockMinutes, shiftClockLabel } from "@/lib/dm-dashboard/clock";
-import type { PrepNpc, PrepSnapshot } from "@/lib/dm-dashboard/types";
+import { isSceneHeaderParagraph } from "@/lib/dm-dashboard/parse";
+import {
+  findNpc,
+  firstPortrait,
+  matchGlossary,
+  npcNames,
+  prepPanelLines,
+  scenesForNpc,
+  splitPeople,
+  storyPanelLines,
+  type GlossaryPanelRow,
+} from "@/lib/dm-dashboard/npc-panel";
+import type { PrepNpc, PrepScene, PrepSnapshot } from "@/lib/dm-dashboard/types";
 
 type LiveRow = {
   squadId: string | null;
@@ -41,7 +53,7 @@ export function LiveBoard(props: {
   characters: { id: string; name: string; squadId: string | null }[];
   signoffs: { key: string; decision: string }[];
   queue: { key: string; title: string; source: string }[];
-  dossiers: { name: string; looks: string; voice: string; personality: string; secrets: string }[];
+  dossiers: GlossaryPanelRow[];
   soundAssets: SoundAsset[];
   soundMappings: SavedMapping[];
   combatAssetId: string | null;
@@ -248,7 +260,9 @@ export function LiveBoard(props: {
   const sceneImage = props.snapshot.images.find(
     (image) => scene?.imageIds.includes(image.id) || scene?.imageIds.includes(`media/${image.name}`) || scene?.imageIds.includes(image.name),
   );
-  const readAloud = scene?.paragraphs.filter((paragraph) => paragraph.kind === "read-aloud" || paragraph.kind === "environment") ?? [];
+  const readAloud = scene?.paragraphs.filter((paragraph) => paragraph.kind === "read-aloud") ?? [];
+  const prose = scene?.paragraphs.filter((paragraph) => !isSceneHeaderParagraph(paragraph) && paragraph.kind !== "environment") ?? [];
+  const npcButtons = props.snapshot.npcs.flatMap((npc) => npcNames(npc));
 
   return (
     <main id="main" className="dm-live-shell">
@@ -352,12 +366,12 @@ export function LiveBoard(props: {
             {scene.priority ?? ""}
           </p>
           <p>{shiftClockLabel(scene.clockLabel, plannedStart, actualMinutes) ?? scene.clockLabel}</p>
-          {scene.environment ? <p className="dm-live-environment">{scene.environment}</p> : null}
-          {scene.people ? <p className="dm-live-environment">{scene.people}</p> : <p className="text-mute">People in the room: blank</p>}
-          {scene.music ? <p>Music: {scene.music}</p> : null}
-          {scene.nova ? <p>Nova Board: {scene.nova}</p> : null}
-          {readAloud.length ? <RichText paragraphs={readAloud} onInternal={openInternal} /> : null}
-          {scene.trim ? <p>Trim: {scene.trim}</p> : null}
+          <SceneHeader
+            scene={scene}
+            npcs={props.snapshot.npcs}
+            onNpc={(npc) => setDrawer(npc)}
+          />
+          {readAloud.length ? <RichText paragraphs={readAloud} onInternal={openInternal} npcNames={npcButtons} onNpcName={(name) => { const npc = findNpc(props.snapshot.npcs, name); if (npc) setDrawer(npc); }} /> : null}
           {scene.checks.map((check) => (
             <p key={check.source}>
               Check: {check.skill ?? "skill blank"} DC {check.dc ?? "blank"}
@@ -365,30 +379,25 @@ export function LiveBoard(props: {
               {check.fail ? ` · Fail: ${check.fail}` : ""}
             </p>
           ))}
-          <p>
-            NPCs:{" "}
-            {(scene.npcs.length ? scene.npcs : scene.who ? [scene.who] : []).map((name) => {
-              const npc = props.snapshot.npcs.find((item) => item.name === name || name.includes(item.name));
-              return (
-                <button key={name} type="button" className="secondary" onClick={() => npc && setDrawer(npc)}>
-                  {name}
-                </button>
-              );
-            })}
-          </p>
-          {scene.statBlocks.length ? <p>Stat blocks: {scene.statBlocks.join(", ")}</p> : null}
-          {scene.maps.length ? <p>Maps: {scene.maps.join(", ")}</p> : null}
-          {scene.encounter && scene.encounter !== "none"
+          {scene.encounter && !/^none\b/i.test(scene.encounter)
             ? props.snapshot.npcs
                 .flatMap((npc) => npc.statBlocks)
-                .filter((block) => scene.encounter && block.title.includes(scene.encounter))
+                .filter((block) => scene.encounter && block.title.toLowerCase().includes(scene.encounter.toLowerCase()))
                 .map((block) => (
                   <button key={block.id} type="button" onClick={() => setDrawer(props.snapshot.npcs.find((npc) => npc.statBlocks.some((item) => item.id === block.id)) ?? null)}>
                     {block.title}
                   </button>
                 ))
             : null}
-          <RichText paragraphs={scene.paragraphs} onInternal={openInternal} />
+          <RichText
+            paragraphs={prose}
+            onInternal={openInternal}
+            npcNames={npcButtons}
+            onNpcName={(name) => {
+              const npc = findNpc(props.snapshot.npcs, name);
+              if (npc) setDrawer(npc);
+            }}
+          />
           <div className="dm-live-nav">
             <button type="button" disabled={sceneIndex <= 0} onClick={() => go(props.snapshot.scenes[sceneIndex - 1].id)}>
               Previous
@@ -518,66 +527,239 @@ export function LiveBoard(props: {
             <article key={tab.id} id={tab.id}>
               <h2>{tab.kind === "knowledge" ? "DM Knowledge" : tab.title}</h2>
               {tab.kind === "history" ? <p className="text-mute">Read-only history. Not planned prep.</p> : null}
-              <RichText paragraphs={tab.paragraphs} onInternal={openInternal} />
+              <RichText
+                paragraphs={tab.paragraphs}
+                onInternal={openInternal}
+                npcNames={npcButtons}
+                onNpcName={(name) => {
+                  const npc = findNpc(props.snapshot.npcs, name);
+                  if (npc) setDrawer(npc);
+                }}
+              />
             </article>
           ))}
       </section>
       {drawer ? (
         <aside className="dm-live-drawer">
-          <button type="button" className="secondary" onClick={() => setDrawer(null)}>
+          <button type="button" className="secondary dm-live-close" onClick={() => setDrawer(null)}>
             Close
           </button>
-          {(() => {
-            const saved = props.savedPortraits.find((image) => image.npcName === drawer.name);
-            const portrait = props.snapshot.images.find(
-              (image) =>
-                image.id === drawer.portraitImageId ||
-                `media/${image.name}` === drawer.portraitImageId ||
-                image.name === drawer.portraitImageId,
-            );
-            const src = saved
-              ? `data:${saved.mime};base64,${saved.bytesBase64}`
-              : portrait?.bytesBase64
-                ? `data:${portrait.mime};base64,${portrait.bytesBase64}`
-                : null;
-            return src ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img alt="" src={src} />
-            ) : (
-              <p>No portrait.</p>
-            );
-          })()}
-          <h2>{drawer.name}</h2>
-          <p>Look: {drawer.look ?? ""}</p>
-          <p>Manner: {drawer.manner ?? ""}</p>
-          <p>Voice: {drawer.voice ?? ""}</p>
-          <p>Backstory: {drawer.backstory ?? ""}</p>
-          <p>Lines: {drawer.lines ?? ""}</p>
+          <NpcPortrait
+            npc={drawer}
+            saved={props.savedPortraits}
+            images={props.snapshot.images}
+          />
+          <h2>{drawer.role && /partner|\&/i.test(drawer.role) ? `${drawer.name} and ${drawer.role}` : drawer.name}</h2>
+          {drawer.role ? <LabeledValue label="Role" value={drawer.role} /> : null}
+          {prepPanelLines(drawer).map((line) => (
+            <LabeledValue key={line.label} label={line.label} value={line.value} />
+          ))}
           {drawer.secrets.map((secret) => (
             <p key={secret}>{secret}</p>
           ))}
-          {props.dossiers
-            .filter((dossier) => dossier.name === drawer.name)
-            .map((dossier) => (
-              <p key={dossier.name}>
-                Glossary look: {dossier.looks || "blank"}. Prep look: {drawer.look ?? "blank"}.
+          <section className="dm-live-story">
+            <h3>Story role</h3>
+            {scenesForNpc(drawer, props.snapshot.scenes).map((item) => (
+              <p key={item.id}>
+                <button
+                  type="button"
+                  className="dm-live-chip"
+                  style={{ color: "#8cb4ff" }}
+                  onClick={() => {
+                    setDrawer(null);
+                    void go(item.id);
+                  }}
+                >
+                  {item.title}
+                </button>
               </p>
+            ))}
+            {drawer.storyRole ? <LabeledValue label="Story Role" value={drawer.storyRole} /> : null}
+          </section>
+          {drawer.canonTies ? <LabeledValue label="Canon Ties" value={drawer.canonTies} /> : null}
+          {storyPanelLines(drawer, matchGlossary(drawer, props.dossiers))
+            .filter((line) => line.label !== "Canon Ties" && line.label !== "Story Role")
+            .map((line) => (
+              <LabeledValue key={line.label} label={line.label} value={line.value} />
             ))}
           {drawer.statBlocks.map((block) => (
             <RichText key={block.id} paragraphs={block.paragraphs} onInternal={openInternal} />
           ))}
           <form
+            className="dm-live-portrait-form"
             action={async (formData) => {
               await attachNpcPortrait(formData);
             }}
           >
             <input type="hidden" name="session_id" value={props.session.id} />
             <input type="hidden" name="npc_name" value={drawer.name} />
-            <input type="file" name="portrait" accept="image/png,image/jpeg,image/webp" />
-            <button type="submit">Attach private portrait</button>
+            <label className="button dm-live-portrait-button">
+              Add portrait
+              <input
+                type="file"
+                name="portrait"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(event) => event.currentTarget.form?.requestSubmit()}
+              />
+            </label>
           </form>
         </aside>
       ) : null}
     </main>
+  );
+}
+
+function SceneHeader({
+  scene,
+  npcs,
+  onNpc,
+}: {
+  scene: PrepScene;
+  npcs: PrepNpc[];
+  onNpc: (npc: PrepNpc) => void;
+}) {
+  const rows: { label: string; value: string; people?: boolean }[] = [
+    { label: "Scene ID", value: scene.stableId ?? "" },
+    { label: "Planned minutes", value: scene.plannedMinutes != null ? String(scene.plannedMinutes) : "" },
+    { label: "Priority", value: scene.priority ?? "" },
+    { label: "Trim", value: scene.trim ?? "" },
+    { label: "Where", value: scene.where ?? "" },
+    { label: "Who", value: scene.who ?? "", people: true },
+    { label: "Encounter", value: scene.encounter ?? "" },
+    { label: "From", value: scene.from ?? "" },
+    { label: "Next", value: scene.next ?? "" },
+    { label: "Nova Board", value: scene.nova ?? "" },
+    { label: "Music", value: scene.music ?? "" },
+    { label: "One-shots", value: scene.oneShots ?? "" },
+    { label: "NPCs", value: scene.npcs.join(", "), people: true },
+    { label: "Stat blocks", value: scene.statBlocks.join(", "), people: true },
+    { label: "Maps", value: scene.maps.join(", ") },
+    { label: "Handouts", value: scene.handouts.join(", ") },
+    { label: "Environment", value: scene.environment ?? "" },
+    { label: "People in the room", value: scene.people ?? "", people: true },
+  ].filter((row) => row.value.trim());
+  return (
+    <div className="dm-live-header">
+      {rows.map((row) => (
+        <div key={row.label} className="dm-live-field">
+          <span className="dm-live-k">{row.label}</span>
+          <span className="dm-live-v">
+            {row.people ? <PeopleNames value={row.value} npcs={npcs} onNpc={onNpc} /> : row.value}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function LabeledValue({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="dm-live-field">
+      <span className="dm-live-k">{label}</span>
+      <span className="dm-live-v">{value}</span>
+    </div>
+  );
+}
+
+function PeopleNames({
+  value,
+  npcs,
+  onNpc,
+}: {
+  value: string;
+  npcs: PrepNpc[];
+  onNpc: (npc: PrepNpc) => void;
+}) {
+  const parts = splitPeople(value);
+  return (
+    <span className="dm-live-names">
+      {parts.map((part, partIndex) => {
+        const exact = npcs.find((npc) => npcNames(npc).some((name) => name.toLowerCase() === part.toLowerCase()));
+        const node = exact ? (
+          <button type="button" className="dm-live-chip" onClick={() => onNpc(exact)}>
+            {part}
+          </button>
+        ) : (
+          <MentionText text={part} npcs={npcs} onNpc={onNpc} />
+        );
+        return (
+          <span key={`${part}-${partIndex}`}>
+            {partIndex > 0 ? <span className="dm-live-sep">, </span> : null}
+            {node}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+function MentionText({
+  text,
+  npcs,
+  onNpc,
+}: {
+  text: string;
+  npcs: PrepNpc[];
+  onNpc: (npc: PrepNpc) => void;
+}) {
+  const mentioned = npcs.flatMap((npc) => npcNames(npc)).sort((a, b) => b.length - a.length);
+  if (mentioned.length === 0) return <>{text}</>;
+  const pattern = new RegExp(`(${mentioned.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
+  const pieces = text.split(pattern);
+  const nodes = [];
+  let previousWasName = false;
+  for (let index = 0; index < pieces.length; index += 1) {
+    const piece = pieces[index] ?? "";
+    const npc = npcs.find((item) => npcNames(item).some((name) => name.toLowerCase() === piece.toLowerCase()));
+    if (npc) {
+      if (previousWasName) nodes.push(<span key={`sep-${index}`} className="dm-live-sep">, </span>);
+      nodes.push(
+        <button key={`${piece}-${index}`} type="button" className="dm-live-chip" onClick={() => onNpc(npc)}>
+          {piece}
+        </button>,
+      );
+      previousWasName = true;
+      continue;
+    }
+    if (!piece) continue;
+    if (previousWasName && piece.trim() === "") continue;
+    nodes.push(<span key={`${piece}-${index}`}>{piece}</span>);
+    previousWasName = false;
+  }
+  return <>{nodes}</>;
+}
+
+function NpcPortrait({
+  npc,
+  saved,
+  images,
+}: {
+  npc: PrepNpc;
+  saved: { npcName: string; mime: string; bytesBase64: string }[];
+  images: PrepSnapshot["images"];
+}) {
+  const names = npcNames(npc).map((name) => name.toLowerCase());
+  const savedImage = saved.find((image) => names.includes(image.npcName.toLowerCase()));
+  const docImage = images.find(
+    (image) => image.id === npc.portraitImageId || `media/${image.name}` === npc.portraitImageId || image.name === npc.portraitImageId,
+  );
+  const src = firstPortrait([
+    savedImage ? `data:${savedImage.mime};base64,${savedImage.bytesBase64}` : "",
+    docImage?.bytesBase64 ? `data:${docImage.mime};base64,${docImage.bytesBase64}` : "",
+  ]);
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img alt="" src={src} />;
+  }
+  const initials = npc.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+  return (
+    <div className="dm-live-portrait-fallback" aria-hidden="true">
+      {initials || "NPC"}
+    </div>
   );
 }

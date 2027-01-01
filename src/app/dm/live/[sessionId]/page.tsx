@@ -4,6 +4,8 @@ import { Notice } from "@/components/ui";
 import { roleMayOpen } from "@/lib/access";
 import { signInHref } from "@/lib/auth-next";
 import { loadViewer, setupMessage } from "@/lib/company";
+import { hydrateSnapshotNpcs } from "@/lib/dm-dashboard/npc-panel";
+import { parseNpcs } from "@/lib/dm-dashboard/parse";
 import type { PrepSnapshot } from "@/lib/dm-dashboard/types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -45,7 +47,7 @@ export default async function LiveSessionPage({ params }: { params: Promise<{ se
       supabase.from("story_review_queue").select("id, status, proposed").eq("session_id", sessionId).eq("status", "pending"),
       supabase.from("character_npcs").select("id, name, status").eq("status", "pending"),
       supabase.from("goal_rewards").select("id, status, story_reward").eq("status", "ready"),
-      supabase.from("glossary_entries").select("id, name, kind").eq("guild_id", viewer.guildId),
+      supabase.from("glossary_entries").select("id, name, slug, kind, summary, dm_only").eq("guild_id", viewer.guildId),
       supabase.from("dm_dashboard_images").select("npc_name, mime, bytes").eq("session_id", sessionId),
       supabase.from("dm_sound_assets").select("id, title, author, license, license_url, source_url").eq("guild_id", viewer.guildId).order("title"),
       supabase.from("dm_sound_mappings").select("cue_type, cue_key, cue_label, asset_id, asset_id_b").eq("guild_id", viewer.guildId),
@@ -61,12 +63,12 @@ export default async function LiveSessionPage({ params }: { params: Promise<{ se
       </main>
     );
   }
-  const snapshot = active.parsed as PrepSnapshot;
+  const snapshot = hydrateSnapshotNpcs(active.parsed as PrepSnapshot, (paragraphs) => parseNpcs(paragraphs, []));
   const dossiers = glossary?.length
     ? (
         await supabase
           .from("glossary_dossiers")
-          .select("entry_id, looks, voice, personality, secrets")
+          .select("entry_id, looks, voice, personality, encounters, secrets, banter, dm_only")
           .in(
             "entry_id",
             glossary.map((row) => row.id),
@@ -145,10 +147,16 @@ export default async function LiveSessionPage({ params }: { params: Promise<{ se
         const dossier = (dossiers ?? []).find((row) => row.entry_id === entry.id);
         return {
           name: entry.name,
+          slug: entry.slug,
+          kind: entry.kind,
+          summary: entry.summary,
+          dmOnly: entry.dm_only !== false || dossier?.dm_only !== false,
           looks: dossier?.looks ?? "",
           voice: dossier?.voice ?? "",
           personality: dossier?.personality ?? "",
+          encounters: dossier?.encounters ?? "",
           secrets: dossier?.secrets ?? "",
+          banter: Array.isArray(dossier?.banter) ? dossier.banter.join("\n") : "",
         };
       })}
     />
