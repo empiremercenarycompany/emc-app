@@ -21,7 +21,7 @@ Squads: Test Squad
 Characters: Piper Vale, Rowan Mox
 ```
 
-`Status: LOCKED` is required before intake will accept the file. Session date, start time, and squads are how intake finds the session. A squad may be written as its full name or its abbreviation, in any capitalization, such as `Cold Cut Crew` or `CCC`.
+`Status: LOCKED` is required before intake will accept the file. Session date, start time, and squads are how intake finds the session. A squad may be written as its stored name, short code, or a known alias, in any capitalization or punctuation, such as `Cold Cut Crew`, `CCC`, `Red Bull Monster Squad`, `RBMS`, or `RBM`.
 
 When one prep doc is shared by every session that day, write `Sessions: all` with the session date. Intake attaches that doc to each session that day. Each session keeps its own scene, clock, notes, and reveals. Sending the file again updates every one of those sessions.
 

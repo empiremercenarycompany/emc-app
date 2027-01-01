@@ -54,6 +54,8 @@ describe("session match", () => {
     expect(matchName("cold cut crew", squads)?.id).toBe("ccc");
     expect(matchName("RED BULL MONSTER", squads)?.id).toBe("rbm");
     expect(matchName("rbm", squads)?.id).toBe("rbm");
+    expect(matchName("RBMS", squads)?.id).toBe("rbm");
+    expect(matchName("Red Bull Monster Squad", squads)?.id).toBe("rbm");
     expect(matchName("Red Bull Monster Squad", [{ id: "rbm", name: "Red Bull Monster" }])?.id).toBe("rbm");
   });
 
