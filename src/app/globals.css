@@ -2725,6 +2725,26 @@ button.dm-live-chip:focus-visible,
   margin: 0.85rem 0 0.35rem;
 }
 
+.dm-live-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.15rem 0 0.45rem;
+}
+
+.dm-live-badge {
+  display: inline-block;
+  padding: 0.12rem 0.4rem;
+  border: 1px solid rgba(196, 191, 178, 0.45);
+  border-radius: 999px;
+  color: #c4bfb2;
+  font-family: var(--font-condensed), "Nunito Sans", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .dm-live-drawer .dm-live-field {
   grid-template-columns: 9.5rem minmax(0, 1fr);
 }
@@ -4792,6 +4812,11 @@ html[data-theme="light"] .dm-live-shell button.dm-live-chip.dm-live-chip:focus-v
 html .dm-live-drawer button.dm-live-chip.dm-live-chip:focus-visible,
 html[data-theme="light"] .dm-live-drawer button.dm-live-chip.dm-live-chip:focus-visible {
   outline-color: #8cb4ff;
+}
+
+html .dm-live-drawer .dm-live-badge,
+html[data-theme="light"] .dm-live-drawer .dm-live-badge {
+  color: #c4bfb2;
 }
 
 @media (max-width: 40rem) {
