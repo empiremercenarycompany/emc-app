@@ -1,4 +1,5 @@
 import { isPlaceholder, normalizeLabel, splitList, stripLabel } from "@/lib/dm-dashboard/labels";
+import { isNpcSectionHeading, npcHeading, readNpcLabel } from "@/lib/dm-dashboard/npc-panel";
 import { isSafeHref, readDocx, resolveInternalId } from "@/lib/dm-dashboard/ooxml";
 import { parseClockMinutes, parseElapsedRange } from "@/lib/dm-dashboard/clock";
 import type {
@@ -156,8 +157,13 @@ function splitInlineLabels(line: string): string[] {
   return parts.filter(Boolean);
 }
 
-function sceneLines(paragraph: RichParagraph): string[] {
+export function sceneLines(paragraph: RichParagraph): string[] {
   return paragraphLines(paragraph).flatMap((line) => splitInlineLabels(line));
+}
+
+export function isSceneHeaderParagraph(paragraph: RichParagraph): boolean {
+  const lines = sceneLines(paragraph);
+  return lines.length > 0 && lines.every((line) => Boolean(stripLabel(line, SCENE_LABELS)));
 }
 
 function fieldMap(paragraphs: RichParagraph[]): Map<string, string> {
@@ -364,54 +370,79 @@ function attachRevealMeta(scenes: PrepScene[]): void {
   }
 }
 
-function parseNpcs(paragraphs: RichParagraph[], warnings: PrepWarning[]): PrepNpc[] {
+function blankNpc(paragraph: RichParagraph, text: string): PrepNpc {
+  const heading = npcHeading(text);
+  return {
+    id: paragraph.bookmark ?? paragraph.id,
+    name: heading.names[0] ?? text,
+    names: heading.names,
+    role: heading.role,
+    look: null,
+    manner: null,
+    voice: null,
+    backstory: null,
+    memoryCard: null,
+    obsession: null,
+    flaw: null,
+    line: null,
+    canonTies: null,
+    storyRole: null,
+    lines: null,
+    tonight: null,
+    secrets: [],
+    portraitImageId: paragraph.imageIds[0] ?? null,
+    statBlocks: [],
+    paragraphs: [paragraph],
+  };
+}
+
+function applyNpcLine(npc: PrepNpc, text: string, pending: { key: ReturnType<typeof readNpcLabel> extends infer T ? (T extends { key: infer K } ? K : never) : never } | null): typeof pending {
+  const labeled = readNpcLabel(text);
+  if (labeled) {
+    if (labeled.rest && !isPlaceholder(labeled.rest)) npc[labeled.key] = labeled.rest;
+    return labeled.rest ? null : { key: labeled.key };
+  }
+  if (pending && text && !isPlaceholder(text)) {
+    npc[pending.key] = npc[pending.key] ? `${npc[pending.key]}\n${text}` : text;
+  }
+  return pending;
+}
+
+export function parseNpcs(paragraphs: RichParagraph[], warnings: PrepWarning[]): PrepNpc[] {
   const npcs: PrepNpc[] = [];
   let current: PrepNpc | null = null;
   let stat: { id: string; title: string; paragraphs: RichParagraph[] } | null = null;
+  let section = false;
+  let pending: { key: NonNullable<ReturnType<typeof readNpcLabel>>["key"] } | null = null;
   for (const paragraph of paragraphs) {
     const text = paragraph.text.trim();
-    if (paragraph.heading === 2 && text) {
+    if (paragraph.heading === 2 && text && isNpcSectionHeading(text)) {
       if (current) npcs.push(current);
-      const named = text.match(/^(.+?)\s+\((.+)\)$/);
-      current = {
-        id: paragraph.bookmark ?? paragraph.id,
-        name: named?.[1] ?? text,
-        role: named?.[2] ?? null,
-        look: null,
-        manner: null,
-        voice: null,
-        backstory: null,
-        lines: null,
-        tonight: null,
-        secrets: [],
-        portraitImageId: paragraph.imageIds[0] ?? null,
-        statBlocks: [],
-        paragraphs: [paragraph],
-      };
+      current = null;
+      section = true;
       stat = null;
+      pending = null;
+      continue;
+    }
+    if ((paragraph.heading === 2 && text) || (section && paragraph.heading === 3 && text)) {
+      if (current) npcs.push(current);
+      if (paragraph.heading === 2) section = false;
+      current = blankNpc(paragraph, text);
+      stat = null;
+      pending = null;
       continue;
     }
     if (!current) continue;
     current.paragraphs.push(paragraph);
     if (paragraph.imageIds[0] && !current.portraitImageId) current.portraitImageId = paragraph.imageIds[0];
-    if (paragraph.heading === 3) {
+    if (!section && paragraph.heading === 3) {
       stat = { id: paragraph.bookmark ?? paragraph.id, title: text, paragraphs: [paragraph] };
       current.statBlocks.push(stat);
+      pending = null;
       continue;
     }
     if (stat) stat.paragraphs.push(paragraph);
-    const look = stripLabel(text, ["Look, from sources", "Look"]);
-    const manner = stripLabel(text, ["Manner"]);
-    const voice = stripLabel(text, ["Voice anchor (permanent)", "Voice anchor", "Voice"]);
-    const backstory = stripLabel(text, ["Backstory for the DM", "Backstory"]);
-    const lines = stripLabel(text, ["Lines"]);
-    const tonight = stripLabel(text, ["Tonight"]);
-    if (look) current.look = isPlaceholder(look.rest) ? null : look.rest;
-    if (manner) current.manner = manner.rest;
-    if (voice) current.voice = isPlaceholder(voice.rest) ? null : voice.rest;
-    if (backstory) current.backstory = backstory.rest;
-    if (lines) current.lines = lines.rest;
-    if (tonight) current.tonight = tonight.rest;
+    pending = applyNpcLine(current, text, pending);
     if (paragraph.kind === "secret" || /\[dm-only\]/i.test(text)) current.secrets.push(text);
   }
   if (current) npcs.push(current);

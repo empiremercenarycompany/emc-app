@@ -1,11 +1,45 @@
+import type { CSSProperties } from "react";
 import type { RichParagraph } from "@/lib/dm-dashboard/types";
+
+function escapeName(name: string): string {
+  return name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function linkedText(
+  text: string,
+  names: string[],
+  onNpcName: ((name: string) => void) | undefined,
+  style: CSSProperties,
+) {
+  if (!onNpcName || names.length === 0 || !text) return <span style={style}>{text}</span>;
+  const ordered = [...names].sort((a, b) => b.length - a.length);
+  const pattern = new RegExp(`(${ordered.map(escapeName).join("|")})`, "gi");
+  const parts = text.split(pattern);
+  return (
+    <span style={style}>
+      {parts.map((part, index) => {
+        const hit = ordered.find((name) => name.toLowerCase() === part.toLowerCase());
+        if (!hit) return <span key={index}>{part}</span>;
+        return (
+          <button key={index} type="button" className="dm-live-link" onClick={() => onNpcName(hit)}>
+            {part}
+          </button>
+        );
+      })}
+    </span>
+  );
+}
 
 export function RichText({
   paragraphs,
   onInternal,
+  npcNames = [],
+  onNpcName,
 }: {
   paragraphs: RichParagraph[];
   onInternal?: (id: string) => void;
+  npcNames?: string[];
+  onNpcName?: (name: string) => void;
 }) {
   return (
     <div className="dm-live-copy">
@@ -47,8 +81,8 @@ export function RichText({
               );
             }
             return (
-              <span key={index} style={style}>
-                {run.text}
+              <span key={index}>
+                {linkedText(run.text, npcNames, onNpcName, style)}
                 {run.unresolved ? " (unresolved link)" : ""}
               </span>
             );

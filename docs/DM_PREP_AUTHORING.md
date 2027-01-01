@@ -89,6 +89,25 @@ Rebuttal: A token is easier to track as loot.
 Mitigation: Ask the table which reward they want.
 ```
 
+## NPCs
+
+On the Stat Blocks and NPCs tab, a heading `Named NPCs` can hold one heading per person:
+
+```
+Named NPCs (the watch)
+Chief Mara Venn (Watch Chief)
+Look: Grey coat and a brass badge.
+Permanent Voice Anchor: Low and even.
+Character Memory Card: Keeps the gate key on a red cord.
+Core Obsession: The missing wheel.
+Fatal Flaw: Trusts a sealed letter.
+Line He Won't Cross: Will not open the loft.
+Canon Ties: The copper workshop.
+Sample Lines: The gate stays shut.
+```
+
+The parenthetical on the person heading is the role. A heading that names two people, such as `Watchman Pell Dunmore (& Partner Robin)`, opens as those people.
+
 ## Images
 
 Name each image in text (`Image: portrait-mira`) and embed the picture near that line. Portraits, scene pictures, and maps all use the same label.

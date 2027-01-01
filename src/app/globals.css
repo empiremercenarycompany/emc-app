@@ -2606,13 +2606,52 @@ html[data-display-face="corleone"] :is(h1, h2, h3, .display, .wordmark, .sheet-n
   min-height: 0;
   font: inherit;
 }
+.dm-live-header p {
+  margin: 0.2rem 0;
+}
+
+.dm-live-header .dm-live-link {
+  margin-right: 0.45rem;
+}
+
+.dm-live-portrait-fallback {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 12px;
+  border: 1px solid rgba(210, 176, 122, 0.35);
+  background: rgba(210, 176, 122, 0.12);
+  color: var(--color-bronze-lt);
+  font-family: var(--font-condensed), "Nunito Sans", sans-serif;
+  font-size: 1.6rem;
+  letter-spacing: 0.08em;
+}
+
 .dm-live-drawer {
   position: fixed;
   inset: 0;
   background: var(--color-char);
+  color: var(--color-parchment);
   padding: 1rem;
   overflow: auto;
   z-index: 40;
+}
+
+.dm-live-drawer .text-mute {
+  color: #c4bfb2;
+}
+
+html .dm-live-drawer :is(h2, h3, p, button, label) {
+  color: #f3e6c8;
+}
+
+html .dm-live-drawer .text-mute {
+  color: #c4bfb2;
+}
+
+html .dm-live-drawer .dm-live-link {
+  color: #8cb4ff;
 }
 body.dm-live-privacy .app-header,
 body.dm-live-privacy .tab-bar,
@@ -3332,6 +3371,18 @@ html[data-theme="light"] :is(h1, h2, h3, .display, .wordmark, .sheet-name, .shee
   color: var(--ink);
 }
 
+html[data-theme="light"] .dm-live-drawer :is(h2, h3, p, button, label) {
+  color: #f3e6c8;
+}
+
+html[data-theme="light"] .dm-live-drawer .text-mute {
+  color: #c4bfb2;
+}
+
+html[data-theme="light"] .dm-live-drawer .dm-live-link {
+  color: #8cb4ff;
+}
+
 html[data-theme="light"] .site-footer,
 html[data-theme="light"] .site-footer .signoff,
 html[data-theme="light"] .site-footer-links a {
@@ -3434,6 +3485,14 @@ html[data-theme="light"] :is(button, .button, button.secondary, .button.secondar
   color: var(--ink);
   border-color: var(--line);
   background: transparent;
+}
+
+html[data-theme="light"] .dm-live-drawer button {
+  color: #f3e6c8;
+}
+
+html[data-theme="light"] .dm-live-drawer .dm-live-link {
+  color: #8cb4ff;
 }
 
 html[data-theme="light"] :is(button.primary, .button.primary, .sheet-panel-pop button.primary, .sheet-panel-pop .button.primary) {
@@ -4569,4 +4628,17 @@ button.weapon-row,
   border: 0;
   margin: 0;
   padding: 0;
+}
+
+html[data-theme="light"] .dm-live-drawer,
+html[data-theme="light"] .dm-live-drawer :is(h2, h3, p, button, label) {
+  color: #f3e6c8;
+}
+
+html[data-theme="light"] .dm-live-drawer .text-mute {
+  color: #c4bfb2;
+}
+
+html[data-theme="light"] .dm-live-drawer button.dm-live-link {
+  color: #8cb4ff;
 }
