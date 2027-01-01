@@ -36,7 +36,7 @@ curl -sS -X POST "$APP_ORIGIN/api/dm/prep-intake" \
 
 ## Matching
 
-Intake requires `Status: LOCKED`. It matches one company session by session date and start time in America/Denver. Squads disambiguate when more than one session shares that time. A squad name matches the full name or the abbreviation, ignoring capitalization. A session with no squad does not match every squad, and an unknown squad does not fall back to every session that day. If the match is not unique, the file waits in the DM inbox, and the DM can assign it to a session.
+Intake requires `Status: LOCKED`. It matches one company session by session date and start time in America/Denver. Squads disambiguate when more than one session shares that time. Matching is alias-aware and ignores capitalization and punctuation. `RBM`, `RBMS`, `Red Bull Monster Squad`, and `Red Bull Monster` match the RBM squad. `CCC`, `Cold Cut Crew`, and `Cold Cut` match the CCC squad. A squad also matches its stored name and short code. The alias list lives in `public.dm_squad_aliases`. Apply `supabase/migrations/20270101011500_dm_squad_alias_matching.sql` before relying on the new aliases. This repo change does not apply that migration. A session with no squad does not match every squad, and an unknown squad does not fall back to every session that day. If the match is not unique, the file waits in the DM inbox, and the DM can assign it to a session.
 
 `Sessions: all` with a session date attaches the doc to every session that day. Each session keeps its own live state. Sending the same file again updates every one of those sessions.
 

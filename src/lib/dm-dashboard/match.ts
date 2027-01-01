@@ -1,13 +1,14 @@
 import { parseClockMinutes } from "@/lib/dm-dashboard/clock";
+import { squadAliases, squadCanonicalCode, squadNameKey } from "@/lib/dm-dashboard/squad-aliases";
 
 export type NamedRecord = { id: string; name: string; aliases?: string[] };
 
 function key(value: string): string {
-  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return squadNameKey(value);
 }
 
 function squadKey(value: string): string {
-  return key(value).replace(/\s+squad$/, "");
+  return squadCanonicalCode(value) ?? "";
 }
 
 function recordNames(record: NamedRecord, loose: boolean): string[] {
@@ -18,11 +19,15 @@ function recordNames(record: NamedRecord, loose: boolean): string[] {
 export function matchName(name: string, records: NamedRecord[]): NamedRecord | null {
   const exact = key(name);
   if (!exact) return null;
-  const exactHits = records.filter((record) => recordNames(record, false).includes(exact) || squadAliases(name).map(key).includes(key(record.name)));
+  const queryCode = squadKey(name);
+  const exactHits = records.filter((record) => {
+    const names = recordNames(record, false);
+    return names.includes(exact) || names.includes(queryCode) || squadKey(record.name) === queryCode;
+  });
   if (exactHits.length === 1) return exactHits[0];
   if (exactHits.length > 1) return null;
   const loose = squadKey(name);
-  const looseHits = records.filter((record) => recordNames(record, true).includes(loose));
+  const looseHits = records.filter((record) => recordNames(record, true).includes(loose) || squadKey(record.name) === loose);
   return looseHits.length === 1 ? looseHits[0] : null;
 }
 
@@ -40,16 +45,7 @@ export type SessionCandidate = {
 
 export type SquadCandidate = { id: string; name: string; aliases?: string[] };
 
-const SQUAD_ALIASES: Record<string, string[]> = {
-  ccc: ["ccc", "cold cut crew", "cold cut"],
-  "cold cut crew": ["ccc", "cold cut crew", "cold cut"],
-  rbm: ["rbm", "red bull monster", "red bull"],
-  "red bull monster": ["rbm", "red bull monster", "red bull"],
-};
-
-export function squadAliases(name: string): string[] {
-  return SQUAD_ALIASES[key(name)] ?? [name];
-}
+export { squadAliases };
 
 export function denverClockMinutes(iso: string | null | undefined): number | null {
   if (!iso) return null;
