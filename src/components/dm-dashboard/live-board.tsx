@@ -551,6 +551,15 @@ export function LiveBoard(props: {
             images={props.snapshot.images}
           />
           <h2>{drawer.role && /partner|\&/i.test(drawer.role) ? `${drawer.name} and ${drawer.role}` : drawer.name}</h2>
+          {drawer.status?.length ? (
+            <p className="dm-live-status">
+              {drawer.status.map((tag) => (
+                <span key={tag} className="dm-live-badge">
+                  {tag}
+                </span>
+              ))}
+            </p>
+          ) : null}
           {drawer.role ? <LabeledValue label="Role" value={drawer.role} /> : null}
           {prepPanelLines(drawer).map((line) => (
             <LabeledValue key={line.label} label={line.label} value={line.value} />

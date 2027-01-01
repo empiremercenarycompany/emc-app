@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { zipSync, strToU8 } from "fflate";
 import { parseNpcs, parsePrepDocx } from "./parse";
-import { findNpc, firstPortrait, hydrateSnapshotNpcs, npcHeading, prepPanelLines, readNpcLabel, scenesForNpc, splitPeople, vaultImagePath, vaultNoteKind, withWhoCreatures } from "./npc-panel";
+import { findNpc, firstPortrait, hydrateSnapshotNpcs, npcHeading, prepPanelLines, readNpcLabel, repairNpcHeading, scenesForNpc, splitPeople, vaultImagePath, vaultNoteKind, withWhoCreatures } from "./npc-panel";
 
 function docx(paragraphs: string): Uint8Array {
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -36,10 +36,16 @@ describe("vault panel sources", () => {
 
 describe("named NPC headings", () => {
   it("reads the role and splits a shared heading", () => {
-    expect(npcHeading("Chief Mara Venn (Watch Chief)")).toEqual({ names: ["Chief Mara Venn"], role: "Watch Chief" });
+    expect(npcHeading("Chief Mara Venn (Watch Chief)")).toEqual({ names: ["Chief Mara Venn"], role: "Watch Chief", status: [] });
     expect(npcHeading("Watchman Pell Dunmore (& Partner Robin)")).toEqual({
       names: ["Watchman Pell Dunmore", "Partner Robin", "Robin"],
       role: "Partner Robin",
+      status: [],
+    });
+    expect(npcHeading("Sella Marr (Net-Mender) (PROPOSED)")).toEqual({
+      names: ["Sella Marr"],
+      role: "Net-Mender",
+      status: ["PROPOSED"],
     });
     expect(readNpcLabel("Permanent Voice Anchor (Pell): Low and even.")).toEqual({ key: "voice", rest: "Low and even." });
     expect(splitPeople("Chief Mara Venn, Watchman Pell Dunmore and Robin")).toEqual([
@@ -104,6 +110,7 @@ describe("tolerant NPC names", () => {
   ].map((npc) => ({
     ...npc,
     role: null,
+    status: [],
     look: null,
     manner: null,
     voice: null,
@@ -172,5 +179,49 @@ describe("tolerant NPC names", () => {
     expect(findNpc(hydrated.npcs, scene?.npcs[0] ?? "")?.name).toBe("The Tide Maw");
     expect(scenesForNpc(hydrated.npcs[1]!, hydrated.scenes, hydrated.npcs).map((item) => item.title)).toEqual(["Scene 5 · The reef"]);
     expect(withWhoCreatures(hydrated).npcs).toHaveLength(2);
+  });
+
+  it("keeps a trailing status group out of Role, including on an already stored snapshot", () => {
+    const bytes = docx(
+      [
+        p("DM Knowledge", "Heading1"),
+        p("Status: LOCKED"),
+        p("Episode Flow", "Heading1"),
+        p("Scene 1 · The nets", "Heading3"),
+        p("Where: The quay. Who: Sella Marr. Encounter: None. From: Start. Next: End. Nova Board: Nets. Music: Low brass. One-shots: None."),
+        p("Stat Blocks & NPCs", "Heading1"),
+        p("Named NPCs (the quay)", "Heading2"),
+        p("Sella Marr (Net-Mender) (PROPOSED)", "Heading3"),
+        p("Look: Tarred gloves."),
+        p("Permanent Voice Anchor: Bright."),
+        p("Hesta Venn (Rope-Walker) (PROPOSED)", "Heading3"),
+        p("Look: Bare feet."),
+        p("Permanent Voice Anchor: Quiet."),
+      ].join(""),
+    );
+    const result = parsePrepDocx(bytes);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.snapshot.npcs.map((npc) => ({ name: npc.name, role: npc.role, status: npc.status }))).toEqual([
+      { name: "Sella Marr", role: "Net-Mender", status: ["PROPOSED"] },
+      { name: "Hesta Venn", role: "Rope-Walker", status: ["PROPOSED"] },
+    ]);
+    const stored = {
+      ...result.snapshot,
+      npcs: result.snapshot.npcs.map((npc) => ({ ...npc, role: `${npc.role}) (PROPOSED`, status: [] })),
+    };
+    const hydrated = hydrateSnapshotNpcs(stored, (paragraphs) => parseNpcs(paragraphs, []));
+    expect(hydrated.npcs.map((npc) => ({ name: npc.name, role: npc.role, status: npc.status }))).toEqual([
+      { name: "Sella Marr", role: "Net-Mender", status: ["PROPOSED"] },
+      { name: "Hesta Venn", role: "Rope-Walker", status: ["PROPOSED"] },
+    ]);
+    const repaired = repairNpcHeading({
+      ...result.snapshot.npcs[0]!,
+      role: "Net-Mender) (PROPOSED",
+      status: [],
+      paragraphs: [],
+    });
+    expect(repaired.role).toBe("Net-Mender");
+    expect(repaired.status).toEqual(["PROPOSED"]);
   });
 });

@@ -90,6 +90,7 @@ export type PrepNpc = {
   name: string;
   names: string[];
   role: string | null;
+  status?: string[] | null;
   look: string | null;
   manner: string | null;
   voice: string | null;

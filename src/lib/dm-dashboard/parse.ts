@@ -377,6 +377,7 @@ function blankNpc(paragraph: RichParagraph, text: string): PrepNpc {
     name: heading.names[0] ?? text,
     names: heading.names,
     role: heading.role,
+    status: heading.status,
     look: null,
     manner: null,
     voice: null,

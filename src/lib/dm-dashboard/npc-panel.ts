@@ -113,17 +113,42 @@ export function readNpcLabel(text: string): { key: (typeof NPC_LABELS)[number]["
   return null;
 }
 
-export function npcHeading(text: string): { names: string[]; role: string | null } {
+export function npcHeading(text: string): { names: string[]; role: string | null; status: string[] } {
   const trimmed = text.trim();
-  const named = trimmed.match(/^(.+?)\s+\((.+)\)$/);
-  if (!named) return { names: [trimmed], role: null };
-  const inner = named[2].trim();
+  const groups: string[] = [];
+  let rest = trimmed;
+  while (true) {
+    const match = rest.match(/^(.*\S)\s+\(([^()]*)\)\s*$/);
+    if (!match) break;
+    groups.unshift(match[2].trim());
+    rest = match[1].trim();
+  }
+  if (groups.length === 0 || !rest) return { names: [trimmed], role: null, status: [] };
+  const [inner, ...status] = groups;
   if (/^&/.test(inner) || /\bpartner\b/i.test(inner)) {
     const partner = inner.replace(/^&\s*/, "").trim();
     const short = partner.replace(/^partner\s+/i, "").trim();
-    return { names: [named[1].trim(), partner, short].filter((name, index, all) => name && all.indexOf(name) === index), role: partner };
+    return { names: [rest, partner, short].filter((name, index, all) => name && all.indexOf(name) === index), role: partner, status };
   }
-  return { names: [named[1].trim()], role: inner };
+  return { names: [rest], role: inner || null, status };
+}
+
+export function repairNpcHeading(npc: PrepNpc): PrepNpc {
+  const heading = npc.paragraphs.find((paragraph) => paragraph.heading === 3)?.text ?? npc.paragraphs[0]?.text;
+  if (heading?.trim()) {
+    const parsed = npcHeading(heading);
+    return { ...npc, name: parsed.names[0] ?? npc.name, names: parsed.names.length ? parsed.names : npc.names, role: parsed.role, status: parsed.status };
+  }
+  const broken = npc.role?.match(/^(.*?)\)\s+\((.+)$/);
+  if (!broken) return { ...npc, status: npc.status ?? [] };
+  return {
+    ...npc,
+    role: broken[1].trim() || null,
+    status: broken[2]
+      .split(/\)\s+\(/)
+      .map((part) => part.replace(/\)$/, "").trim())
+      .filter(Boolean),
+  };
 }
 
 export function isNpcSectionHeading(text: string): boolean {
@@ -219,6 +244,7 @@ function stubNpc(name: string): PrepNpc {
     name,
     names: [name],
     role: null,
+    status: [],
     look: null,
     manner: null,
     voice: null,
@@ -319,6 +345,6 @@ export function storyPanelLines(npc: PrepNpc, glossary: GlossaryPanelRow | null)
 
 export function hydrateSnapshotNpcs(snapshot: PrepSnapshot, read: (paragraphs: PrepSnapshot["tabs"][number]["paragraphs"]) => PrepNpc[]): PrepSnapshot {
   const tab = snapshot.tabs.find((item) => item.kind === "npcs");
-  const npcs = tab ? read(tab.paragraphs) : snapshot.npcs;
+  const npcs = (tab ? read(tab.paragraphs) : snapshot.npcs).map(repairNpcHeading);
   return withWhoCreatures({ ...snapshot, npcs });
 }
